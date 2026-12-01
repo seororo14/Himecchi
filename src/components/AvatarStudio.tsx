@@ -406,7 +406,7 @@ export const AvatarStudio: React.FC<AvatarStudioProps> = ({
                     }`}
                   >
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider">
+                      <div className="flex items-center justify-between gap-1 text-xs font-extrabold uppercase tracking-wider">
                         <span
                           className={
                             item.rarity === 'eksklusif'
@@ -424,12 +424,31 @@ export const AvatarStudio: React.FC<AvatarStudioProps> = ({
                         </span>
                       </div>
 
-                      <div className="h-24 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-2">
+                      <div className="h-24 rounded-xl bg-white border border-slate-200 flex items-center justify-center p-2 relative">
                         <img
                           src={item.imagePath}
                           alt={item.name}
                           className="pixel-sprite w-18 h-18 object-contain"
                         />
+                        <span className="absolute bottom-1.5 right-1.5 text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
+                          {item.slot === 'back'
+                            ? 'Punggung'
+                            : item.slot === 'glove'
+                            ? 'Sarung Tangan'
+                            : item.slot === 'tail'
+                            ? 'Ekor'
+                            : item.slot === 'eyes'
+                            ? 'Mata'
+                            : item.slot === 'head'
+                            ? 'Kepala'
+                            : item.slot === 'hand'
+                            ? 'Tangan'
+                            : item.slot === 'aura'
+                            ? 'Aura'
+                            : item.slot === 'pet'
+                            ? 'Sahabat'
+                            : 'Dada'}
+                        </span>
                       </div>
 
                       <div className="font-display text-base font-extrabold text-[#152440] leading-tight">

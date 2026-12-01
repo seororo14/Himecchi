@@ -36,9 +36,12 @@ export const HumanAvatar: React.FC<HumanAvatarProps> = ({
     equippedItems.find((item) => item.slot === slot);
 
   const auraItem = getSlotItem('aura');
+  const backItem = getSlotItem('back');
+  const tailItem = getSlotItem('tail');
   const headItem = getSlotItem('head');
   const eyesItem = getSlotItem('eyes');
   const chestItem = getSlotItem('chest');
+  const gloveItem = getSlotItem('glove');
   const handItem = getSlotItem('hand');
   const petItem = getSlotItem('pet');
 
@@ -52,16 +55,34 @@ export const HumanAvatar: React.FC<HumanAvatarProps> = ({
       className={`relative select-none inline-flex items-center justify-center ${SIZE_CLASSES[size]} ${className}`}
       aria-label="Avatar Siswa"
     >
-      {/* Back Aura Layer (Sayap Merah Putih / Aura Es) */}
+      {/* Back Aura Layer (Lingkaran Aura Es) */}
       {auraItem && (
         <img
           src={auraItem.imagePath}
           alt={auraItem.name}
-          className={`pixel-sprite pointer-events-none absolute object-contain ${
-            auraItem.id === 'acc_4'
-              ? 'inset-0 w-full h-full opacity-90 scale-110'
-              : 'top-[18%] left-1/2 -translate-x-1/2 w-[92%] h-[58%] opacity-95'
+          className="pixel-sprite pointer-events-none absolute z-0 inset-0 w-full h-full opacity-90 scale-110 object-contain"
+        />
+      )}
+
+      {/* Back Accessory Layer (Kristal Salju Punggung & Mahkota Bola Api Surya) */}
+      {backItem && (
+        <img
+          src={backItem.imagePath}
+          alt={backItem.name}
+          className={`pixel-sprite pointer-events-none absolute z-0 left-1/2 -translate-x-1/2 object-contain ${
+            backItem.id === 'acc_9'
+              ? '-top-[3%] w-[118%] h-[74%] opacity-95'
+              : 'top-[8%] w-[124%] h-[72%] opacity-95'
           }`}
+        />
+      )}
+
+      {/* Tail Layer behind hip/legs (Ekor Cambuk Api) */}
+      {tailItem && (
+        <img
+          src={tailItem.imagePath}
+          alt={tailItem.name}
+          className="pixel-sprite pointer-events-none absolute z-0 top-[48%] right-[3%] w-[46%] h-[42%] object-contain"
         />
       )}
 
@@ -429,15 +450,26 @@ export const HumanAvatar: React.FC<HumanAvatarProps> = ({
         />
       )}
 
+      {gloveItem && (
+        <>
+          <img
+            src={gloveItem.imagePath}
+            alt={gloveItem.name}
+            className="pixel-sprite pointer-events-none absolute z-20 top-[48%] left-[13.5%] -rotate-6 w-[24%] h-[21%] object-contain"
+          />
+          <img
+            src={gloveItem.imagePath}
+            alt={gloveItem.name}
+            className="pixel-sprite pointer-events-none absolute z-20 top-[48%] right-[13.5%] rotate-6 -scale-x-100 w-[24%] h-[21%] object-contain"
+          />
+        </>
+      )}
+
       {handItem && (
         <img
           src={handItem.imagePath}
           alt={handItem.name}
-          className={`pixel-sprite pointer-events-none absolute z-20 object-contain ${
-            handItem.id === 'acc_1'
-              ? 'top-[40%] -right-[6%] w-[44%] h-[36%] rotate-[-12deg]'
-              : 'top-[32%] -left-[8%] w-[46%] h-[42%]'
-          }`}
+          className="pixel-sprite pointer-events-none absolute z-20 top-[40%] -right-[6%] w-[44%] h-[36%] rotate-[-12deg] object-contain"
         />
       )}
 

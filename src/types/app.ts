@@ -14,7 +14,16 @@ export type HairStyleId = 'pendek_rapi' | 'belah_tengah' | 'kuncir_dua' | 'ikal_
 export type ShirtStyleId = 'seragam_merah_putih' | 'kaos_sains' | 'jaket_eksplorer' | 'sweater_pelangi' | 'rompi_juara';
 export type PantStyleId = 'celana_pendek' | 'celana_panjang' | 'rok_lipat' | 'cargo_petualang' | 'training_sport';
 
-export type AccessorySlot = 'head' | 'eyes' | 'chest' | 'aura' | 'hand' | 'pet';
+export type AccessorySlot =
+  | 'head'
+  | 'eyes'
+  | 'chest'
+  | 'aura'
+  | 'back'
+  | 'hand'
+  | 'glove'
+  | 'tail'
+  | 'pet';
 
 export interface AvatarConfig {
   hairStyle: HairStyleId;
