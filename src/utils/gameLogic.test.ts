@@ -204,3 +204,33 @@ test('purchaseAccessory enforces coins, prevents duplicates, and swaps accessori
     assert.deepEqual(toggled.equippedAccessories, []);
   }
 });
+
+test('PSAS IPA bank contains all 40 questions with multiple narratives and prepares randomized 12-question exams per level', async () => {
+  const { PSAS_QUESTION_BANK } = await import('../data/psasBank.ts');
+  assert.equal(PSAS_QUESTION_BANK.length, 40);
+
+  for (const item of PSAS_QUESTION_BANK) {
+    assert.ok(item.narratives.length >= 3, `${item.id} should have 3 narrative variants`);
+    assert.equal(item.options.length, 4, `${item.id} should have 4 options`);
+    assert.ok(item.correctIndex >= 0 && item.correctIndex < 4);
+  }
+
+  for (const lvl of ['mudah', 'sedang', 'wni_sulit'] as const) {
+    const examA = preparePsasExam(PSAS_QUESTION_BANK, lvl, 12, makeSeededRng(101));
+    const examB = preparePsasExam(PSAS_QUESTION_BANK, lvl, 12, makeSeededRng(202));
+    assert.equal(examA.length, 12);
+    assert.equal(examB.length, 12);
+    // All drawn strictly from target level
+    assert.ok(examA.every((q) => q.level === lvl));
+    // Randomized order differs between seeds
+    assert.notDeepEqual(
+      examA.map((q) => q.id),
+      examB.map((q) => q.id)
+    );
+    // Exact correct option preserved after option shuffling
+    for (const q of examA) {
+      const orig = PSAS_QUESTION_BANK.find((b) => b.id === q.id)!;
+      assert.equal(q.options[q.correctIndex], orig.options[orig.correctIndex]);
+    }
+  }
+});

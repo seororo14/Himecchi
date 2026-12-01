@@ -293,7 +293,7 @@ export default function App() {
 
       <footer className="border-t border-slate-200 bg-white/80 py-5 px-4 text-center text-xs font-semibold text-slate-500">
         Petualangan IPAS Kelas 5 • Sumber Materi: Buku IPAS Kelas V (Bab 7 &amp;
-        Bab 8) &amp; Bank Soal B. Indonesia PSAS Kelas 5
+        Bab 8) &amp; Bank Soal PSAS IPA Semester Ganjil Kelas 5
       </footer>
     </div>
   );

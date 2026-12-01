@@ -99,6 +99,7 @@ export function preparePsasExam(
       correctIndex: Math.max(0, newCorrectIndex),
       explanation: item.explanation,
       hasInfografik: item.hasInfografik,
+      hasShadowDiagram: item.hasShadowDiagram,
     };
   });
 }

@@ -167,6 +167,7 @@ export interface PsasBankItem {
   correctIndex: number;
   explanation: string;
   hasInfografik?: boolean;
+  hasShadowDiagram?: boolean;
 }
 
 export interface PreparedPsasQuestion {
@@ -180,6 +181,7 @@ export interface PreparedPsasQuestion {
   correctIndex: number;
   explanation: string;
   hasInfografik?: boolean;
+  hasShadowDiagram?: boolean;
 }
 
 export interface SimChallenge {

@@ -11,9 +11,6 @@ import {
   RotateCcw,
   ShieldCheck,
   Shuffle,
-  Users,
-  Sparkles,
-  HeartHandshake,
   XCircle,
 } from 'lucide-react';
 import { IPAS_CHAPTERS } from '../data/ipasChapters';
@@ -41,81 +38,79 @@ const LEVEL_INFO: Array<{
     id: 'mudah',
     title: 'Level Mudah',
     badge: 'Dasar & Pemahaman',
-    desc: 'Fokus pada identifikasi ciri fisik tokoh, sinonim, antonim, puisi akrostik, KBBI, daftar isi, dan kalimat tanya dasar.',
-    questionCount: 10,
+    desc: 'Menguji sifat dasar cahaya, bagian mata (pupil & lensa), sumber bunyi, pita suara, medium bunyi, USG, dan hewan ekolokasi.',
+    questionCount: 12,
     coinBonus: 40,
   },
   {
     id: 'sedang',
     title: 'Level Sedang',
     badge: 'Aplikasi & Konteks',
-    desc: 'Menguji sifat nonfisik, amanat cerita, melengkapi akrostik, alur penerbitan buku, majas metafora/personifikasi, dan infografik.',
-    questionCount: 10,
+    desc: 'Menguji pengelompokan benda bening, diagram bayangan senter, dispersi pelangi, gaung vs gema, peredam bunyi, dan ruang hampa.',
+    questionCount: 12,
     coinBonus: 65,
   },
   {
     id: 'wni_sulit',
     title: 'Level WNI Sulit',
-    badge: 'HOTS & Analisis Mendalam',
-    desc: 'Tantangan tingkat tinggi! Variasi soal analisis imbuhan me- (KPTS vs gugus konsonan), penyuntingan majas, dan sintesis infografik.',
-    questionCount: 10,
+    badge: 'HOTS Isian & Uraian',
+    desc: 'Tantangan tinggi dari bagian Isian & Uraian PSAS IPA: cepat rambat medium, nada vs desah, radio astronot, daya akomodasi mata, serta analisis uraian.',
+    questionCount: 12,
     coinBonus: 100,
   },
 ];
 
-const InfografikHobiCard: React.FC = () => (
-  <div className="rounded-2xl border-2 border-teal-300 bg-gradient-to-br from-teal-50 via-white to-amber-50 p-4 sm:p-5 space-y-3 shadow-2xs">
-    <div className="flex items-center justify-between gap-2 border-b border-teal-200 pb-2">
-      <div className="font-display text-lg font-extrabold text-teal-900">
-        Infografik: Manfaat Hobi Positif untuk Siswa
+const DiagramBayanganBola: React.FC = () => (
+  <div className="rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-sky-50 p-4 sm:p-5 space-y-3 shadow-2xs">
+    <div className="flex items-center justify-between gap-2 border-b border-amber-200 pb-2">
+      <div className="font-display text-base sm:text-lg font-extrabold text-[#152440]">
+        Diagram Percobaan: Senter &amp; Bayangan Bola (Soal No. 4)
       </div>
-      <span className="text-xs font-extrabold uppercase tracking-wider text-teal-700">
-        Sumber Bacaan
+      <span className="text-xs font-extrabold uppercase tracking-wider text-amber-700">
+        Ilustrasi Soal
       </span>
     </div>
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <div className="rounded-xl bg-white border border-teal-200 p-3 flex items-start gap-2.5">
-        <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-          <HeartHandshake className="w-5 h-5" />
-        </div>
-        <div>
-          <div className="font-extrabold text-sm text-[#152440]">
-            1. Mengurangi Stres
-          </div>
-          <p className="text-xs text-slate-600 mt-0.5">
-            Pikiran lebih rileks dan segar setelah belajar atau ujian.
-          </p>
-        </div>
-      </div>
+    <svg
+      viewBox="0 0 640 165"
+      className="w-full h-auto rounded-xl bg-white border border-slate-200"
+      role="img"
+      aria-label="Perbandingan bayangan bola pendek dan bayangan bola panjang oleh senter"
+    >
+      {/* Panel Kiri: Sudut datang lebih tegak / jauh -> bayangan lebih kecil/pendek */}
+      <rect x="8" y="8" width="304" height="149" rx="10" fill="#F8FAFC" />
+      <text x="160" y="28" textAnchor="middle" fontSize="12" fontWeight="700" fill="#334155">
+        Posisi A (Cahaya lebih tinggi / jauh)
+      </text>
+      {/* Senter kiri */}
+      <rect x="26" y="64" width="34" height="16" rx="4" fill="#475569" transform="rotate(14 43 72)" />
+      <polygon points="58,69 240,48 240,124 58,83" fill="#FDE68A" opacity="0.48" />
+      {/* Bola */}
+      <circle cx="155" cy="96" r="22" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.5" />
+      <polygon points="155,83 163,91 159,102 149,102 146,91" fill="#1E293B" />
+      {/* Layar / lantai & bayangan pendek */}
+      <rect x="236" y="42" width="12" height="96" rx="4" fill="#CBD5E1" />
+      <ellipse cx="242" cy="100" rx="4" ry="22" fill="#0F172A" opacity="0.82" />
+      <text x="275" y="104" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0F172A">
+        Pendek
+      </text>
 
-      <div className="rounded-xl bg-white border border-teal-200 p-3 flex items-start gap-2.5">
-        <div className="w-9 h-9 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
-          <Sparkles className="w-5 h-5" />
-        </div>
-        <div>
-          <div className="font-extrabold text-sm text-[#152440]">
-            2. Meningkatkan Keterampilan
-          </div>
-          <p className="text-xs text-slate-600 mt-0.5">
-            Mengasah bakat menulis, melukis, olahraga, dan kreativitas.
-          </p>
-        </div>
-      </div>
-
-      <div className="rounded-xl bg-white border border-teal-200 p-3 flex items-start gap-2.5">
-        <div className="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
-          <Users className="w-5 h-5" />
-        </div>
-        <div>
-          <div className="font-extrabold text-sm text-[#152440]">
-            3. Menambah Pertemanan
-          </div>
-          <p className="text-xs text-slate-600 mt-0.5">
-            Bertemu sahabat baru yang memiliki kegemaran yang sama.
-          </p>
-        </div>
-      </div>
-    </div>
+      {/* Panel Kanan: Senter lebih dekat & rendah -> bayangan besar/panjang */}
+      <rect x="328" y="8" width="304" height="149" rx="10" fill="#F8FAFC" />
+      <text x="480" y="28" textAnchor="middle" fontSize="12" fontWeight="700" fill="#334155">
+        Posisi B (Sudut datang lebih dekat)
+      </text>
+      <rect x="348" y="82" width="38" height="18" rx="4" fill="#475569" />
+      <polygon points="386,84 568,42 568,142 386,98" fill="#FDE68A" opacity="0.55" />
+      {/* Bola dekat senter */}
+      <circle cx="486" cy="94" r="24" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.5" />
+      <polygon points="486,80 495,89 491,101 480,101 477,89" fill="#1E293B" />
+      {/* Bayangan besar/panjang */}
+      <rect x="564" y="38" width="12" height="106" rx="4" fill="#CBD5E1" />
+      <ellipse cx="570" cy="94" rx="5" ry="38" fill="#0F172A" opacity="0.88" />
+      <text x="602" y="98" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0F172A">
+        Panjang
+      </text>
+    </svg>
   </div>
 );
 
@@ -173,7 +168,7 @@ export const SimulasiPsas: React.FC<SimulasiPsasProps> = ({
                 Akses Terkunci • Progres Terstruktur
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#152440]">
-                Simulasi Ujian PSAS Bahasa Indonesia Kelas 5
+                Simulasi Ujian PSAS IPA Kelas 5
               </h1>
               <p className="text-sm sm:text-base text-slate-600">
                 Selesaikan seluruh topik pada{' '}
@@ -294,10 +289,10 @@ export const SimulasiPsas: React.FC<SimulasiPsasProps> = ({
               <div className="space-y-1">
                 <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4" />
-                  Terbuka • Bank Soal B. Indo PSAS Kelas 5
+                  Terbuka • Bank Soal PSAS IPA Semester Ganjil Kelas 5
                 </div>
                 <h1 className="font-display text-3xl font-extrabold text-[#152440]">
-                  Simulasi Ujian PSAS Bahasa Indonesia
+                  Simulasi Ujian PSAS IPA (40 Soal Resmi)
                 </h1>
                 <p className="text-slate-600 text-sm sm:text-base max-w-3xl">
                   Pilih tingkat kesulitan ujian! Sistem anti-kecurangan otomatis{' '}
@@ -394,7 +389,7 @@ export const SimulasiPsas: React.FC<SimulasiPsasProps> = ({
               </div>
             </div>
 
-            {questions[currentIdx].hasInfografik && <InfografikHobiCard />}
+            {questions[currentIdx].hasShadowDiagram && <DiagramBayanganBola />}
 
             <div className="font-display text-lg sm:text-xl font-extrabold text-[#152440] whitespace-pre-line leading-relaxed">
               {questions[currentIdx].prompt}
