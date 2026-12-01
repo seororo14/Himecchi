@@ -1,0 +1,1644 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Cahaya dan Bunyi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: judul, pilihan bab, daftar simulasi, meja lab gelap (kanvas + tombol), lalu penjelasan dua kolom */
+:root{
+  --bg:#edf2f9; --surface:#ffffff; --ink:#152440; --muted:#50617e; --line:#d2ddec;
+  --cahaya:#a85500; --cahaya-fill:#ffc23d; --bunyi:#08736d; --bunyi-fill:#4fd8cc;
+  --stage:#0c1530;
+  --display:"Baloo 2","Trebuchet MS",sans-serif;
+  --body:"Nunito",system-ui,sans-serif;
+  --acc:var(--cahaya); --acc-fill:var(--cahaya-fill); --on-fill:#2a1a00;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1728; --surface:#18233a; --ink:#e9effb; --muted:#a8b7d3; --line:#2d3b59;
+    --cahaya:#ffc54a; --bunyi:#5fe0d4; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1728; --surface:#18233a; --ink:#e9effb; --muted:#a8b7d3; --line:#2d3b59;
+  --cahaya:#ffc54a; --bunyi:#5fe0d4; color-scheme:dark;
+}
+body[data-bab="7"]{--acc:var(--cahaya);--acc-fill:var(--cahaya-fill);--on-fill:#2a1a00}
+body[data-bab="8"]{--acc:var(--bunyi);--acc-fill:var(--bunyi-fill);--on-fill:#00302c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--body)}
+.wrap{max-width:940px;margin:0 auto;padding:20px 16px 48px}
+h1,h2,h3{font-family:var(--display);line-height:1.2;margin:0;text-wrap:balance}
+h1{font-size:clamp(26px,5vw,38px)}
+.sub{margin:4px 0 0;color:var(--muted)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.bab{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 12px}
+.bab button{border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;text-align:left;line-height:1.3}
+.bab button b{display:block;font-family:var(--display);font-size:19px}
+.bab button span{font-size:14px;color:var(--muted)}
+.bab button[data-b="7"][aria-pressed="true"]{border-color:var(--cahaya-fill);background:var(--cahaya-fill);color:#2a1a00}
+.bab button[data-b="8"][aria-pressed="true"]{border-color:var(--bunyi-fill);background:var(--bunyi-fill);color:#00302c}
+.bab button[aria-pressed="true"] span{color:inherit}
+.daftar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.daftar button{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 14px;font-weight:700;font-size:15px}
+.daftar button[aria-current="true"]{border-color:var(--acc);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.sim h2{font-size:clamp(22px,4vw,29px);color:var(--acc)}
+.lead{margin:4px 0 14px;max-width:65ch}
+.lab{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.stage{background:var(--stage);line-height:0}
+.stage canvas{display:block;width:100%;touch-action:pan-y}
+.baca{padding:12px 16px;border-bottom:1px solid var(--line);min-height:64px;font-variant-numeric:tabular-nums}
+.baca b{color:var(--acc)}
+.baca .besar{font-family:var(--display);font-size:21px}
+.kontrol{display:flex;flex-wrap:wrap;gap:14px 22px;padding:14px 16px;align-items:flex-end}
+.kontrol:empty{display:none}
+.ctl{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ctl.geser{flex:1 1 230px}
+.ctl label,.ctl .nama{font-weight:800;font-size:14px}
+.ctl label output{font-weight:600;color:var(--muted);margin-left:6px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
+.pilih{display:flex;flex-wrap:wrap;gap:6px}
+.pilih button,.tombol{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 13px;font-weight:700;font-size:15px}
+.pilih button[aria-pressed="true"]{background:var(--acc-fill);border-color:var(--acc-fill);color:var(--on-fill)}
+.tombol.utama{background:var(--acc-fill);border-color:var(--acc-fill);color:var(--on-fill);font-size:16px;padding:8px 20px}
+select{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 10px;font-weight:700;font-size:15px}
+.jelas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;margin-top:16px}
+.kartu{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.kartu h3{font-size:19px;margin-bottom:4px}
+.kartu p{margin:6px 0}
+.kartu ol,.kartu ul{margin:6px 0;padding-left:22px}
+.kartu li{margin:3px 0}
+.kartu.hukum{border:2px solid var(--acc)}
+.rumus{font-family:var(--display);font-size:19px;background:var(--bg);border-radius:10px;padding:8px 12px;text-align:center}
+.pindah{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+.pindah button[hidden]{display:block;visibility:hidden}
+footer{margin-top:34px;border-top:1px solid var(--line);padding-top:14px;font-size:14px;color:var(--muted)}
+footer summary{cursor:pointer;font-weight:800;color:var(--ink)}
+@media (max-width:520px){.bab button b{font-size:17px}.bab button span{font-size:12.5px}body{font-size:16px}}
+</style>
+</head>
+<body data-bab="7">
+<div class="wrap">
+  <header>
+    <h1>Lab Cahaya dan Bunyi</h1>
+    <p class="sub">IPAS Kelas 5. Geser, tarik, dan dengarkan. Semua angka di sini dihitung dengan rumus fisika.</p>
+  </header>
+  <div class="bab" role="group" aria-label="Pilih bab">
+    <button type="button" data-b="7"><b>Bab 7: Cahaya</b><span>Bermain dengan Cahaya</span></button>
+    <button type="button" data-b="8"><b>Bab 8: Bunyi</b><span>Ramai karena Bunyi</span></button>
+  </div>
+  <nav class="daftar" id="daftar" aria-label="Daftar simulasi"></nav>
+  <main id="isi"></main>
+  <footer>
+    <p>Materi disusun dari buku <i>Ilmu Pengetahuan Alam dan Sosial untuk SD/MI Kelas V</i> (Edisi Revisi), Kemendikbudristek, 2024, Bab 7 dan 8.</p>
+    <details>
+      <summary>Catatan untuk guru: penyederhanaan yang dipakai</summary>
+      <ul>
+        <li>Cahaya digambar sebagai sinar lurus (optika geometri). Sumber cahaya dianggap sebuah titik, sehingga tepi bayangan tajam. Difraksi diabaikan.</li>
+        <li>Angka cahaya yang lolos pada tiap bahan, dan daya serap bunyi, adalah nilai kira-kira. Nilai asli bergantung pada tebal dan jenis bahan.</li>
+        <li>Posisi matahari memakai rumus deklinasi Spencer. Jam yang dipakai adalah jam matahari, bukan WIB/WITA/WIT. Tanggal hari tanpa bayangan bisa bergeser sekitar satu hari.</li>
+        <li>Pembiasan memakai Hukum Snellius dengan indeks bias yang berbeda untuk tiap warna (persamaan Cauchy).</li>
+        <li>Kuat bunyi terhadap jarak memakai hukum kuadrat terbalik di tempat terbuka tanpa pantulan dan angin.</li>
+        <li>Waktu gaung ruangan memakai rumus Sabine, T = 0,161 × V ÷ A. Ini perkiraan untuk ruangan biasa.</li>
+        <li>Cepat rambat bunyi yang dipakai: udara 343 m/s (20 °C), air tawar 1.482 m/s, air laut 1.500 m/s, batang besi sekitar 5.100 m/s.</li>
+      </ul>
+    </details>
+  </footer>
+</div>
+<script>
+"use strict";
+/* ===== Alat bantu umum ===== */
+const SIMS = [];
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const rad = d => d * Math.PI / 180;
+const deg = r => r * 180 / Math.PI;
+const fmt = (x, d = 0) => x.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+const FONT = 'Nunito, system-ui, sans-serif';
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const k in attrs) {
+    if (k === 'html') n.innerHTML = attrs[k];
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), attrs[k]);
+    else n.setAttribute(k, attrs[k]);
+  }
+  n.append(...kids);
+  return n;
+}
+
+/* ===== Menggambar ===== */
+function garis(c, x1, y1, x2, y2, warna, lebar = 2, putus) {
+  c.save(); c.strokeStyle = warna; c.lineWidth = lebar; c.lineCap = 'round';
+  if (putus) c.setLineDash(putus);
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); c.restore();
+}
+function jalur(c, titik, warna, lebar = 2) {
+  c.strokeStyle = warna; c.lineWidth = lebar; c.lineJoin = 'round'; c.beginPath();
+  titik.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y));
+  c.stroke();
+}
+function bulat(c, x, y, r, warna) { c.fillStyle = warna; c.beginPath(); c.arc(x, y, Math.max(0, r), 0, 2 * Math.PI); c.fill(); }
+function kotak(c, x, y, w, h, r, warna) {
+  c.fillStyle = warna; c.beginPath();
+  if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h);
+  c.fill();
+}
+function tulis(c, s, x, y, o = {}) {
+  c.save();
+  c.font = `${o.tebal || 700} ${o.ukuran || 13}px ${FONT}`;
+  c.fillStyle = o.warna || '#dce6ff';
+  c.textAlign = o.rata || 'center';
+  c.textBaseline = 'middle';
+  c.fillText(s, x, y);
+  c.restore();
+}
+function panah(c, x1, y1, x2, y2, warna, lebar = 2) {
+  garis(c, x1, y1, x2, y2, warna, lebar);
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  c.fillStyle = warna; c.beginPath(); c.moveTo(x2, y2);
+  c.lineTo(x2 - 9 * Math.cos(a - .45), y2 - 9 * Math.sin(a - .45));
+  c.lineTo(x2 - 9 * Math.cos(a + .45), y2 - 9 * Math.sin(a + .45));
+  c.fill();
+}
+function mata(c, x, y, s = 1, arah = -1) {
+  c.save(); c.translate(x, y); c.scale(s * -arah, s);
+  c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-16, 0); c.quadraticCurveTo(0, -17, 16, 0); c.quadraticCurveTo(0, 17, -16, 0); c.fill();
+  bulat(c, 4, 0, 7, '#2f6fb5'); bulat(c, 5, 0, 3.5, '#06122b'); bulat(c, 3, -2.5, 1.8, '#fff');
+  c.restore();
+}
+function anak(c, x, y, s = 1, baju = '#4fd8cc') {
+  c.save(); c.translate(x, y); c.scale(s, s);
+  kotak(c, -10, -4, 20, 26, 8, baju);
+  bulat(c, 0, -15, 12, '#f2c19a');
+  c.fillStyle = '#2b1c14'; c.beginPath(); c.arc(0, -17, 12.5, Math.PI, 2 * Math.PI); c.fill();
+  bulat(c, -4, -13, 1.7, '#2b1c14'); bulat(c, 4, -13, 1.7, '#2b1c14');
+  garis(c, -5, 22, -6, 34, '#8fa3d1', 5); garis(c, 5, 22, 6, 34, '#8fa3d1', 5);
+  c.restore();
+}
+
+/* ===== Panggung (kanvas) ===== */
+function buatPanggung(canvas, tinggi) {
+  const st = { canvas, c: canvas.getContext('2d'), W: 0, H: 0 };
+  st.ukur = () => {
+    const W = Math.max(280, canvas.parentElement.clientWidth);
+    const H = Math.round(tinggi(W));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (W === st.W && H === st.H) return false;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.style.height = H + 'px';
+    st.c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    st.W = W; st.H = H;
+    return true;
+  };
+  /* tarik({kena(p) -> pegangan|null, geser(p, pegangan)}) */
+  st.tarik = ({ kena, geser }) => {
+    const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    const ada = h => h !== null && h !== undefined && h !== false;
+    let aktif = null;
+    canvas.addEventListener('pointerdown', e => {
+      const p = pos(e), h = kena(p);
+      if (!ada(h)) return;
+      aktif = h; canvas.setPointerCapture(e.pointerId); geser(p, h); e.preventDefault();
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (ada(aktif)) geser(pos(e), aktif);
+      else canvas.style.cursor = ada(kena(pos(e))) ? 'grab' : 'default';
+    });
+    const lepas = () => { aktif = null; };
+    canvas.addEventListener('pointerup', lepas);
+    canvas.addEventListener('pointercancel', lepas);
+    canvas.addEventListener('touchstart', e => { if (ada(kena(pos(e.touches[0])))) e.preventDefault(); }, { passive: false });
+  };
+  return st;
+}
+
+/* ===== Tombol dan penggeser ===== */
+let nomorId = 0;
+function buatUI(kontrol, baca) {
+  let terakhir = '';
+  return {
+    geser({ label, min, max, step = 1, nilai, tampil = v => v, ubah }) {
+      const id = 'g' + (++nomorId);
+      const out = el('output');
+      const input = el('input', { type: 'range', id, min, max, step });
+      input.value = nilai;
+      const segar = () => { out.textContent = tampil(+input.value); };
+      input.addEventListener('input', () => { segar(); ubah(+input.value); });
+      segar();
+      const wadah = el('div', { class: 'ctl geser' }, el('label', { for: id }, label, out), input);
+      kontrol.append(wadah);
+      return { wadah, ambil: () => +input.value, atur(v) { input.value = v; segar(); } };
+    },
+    pilih({ label, opsi, nilai, ubah }) {
+      const baris = el('div', { class: 'pilih', role: 'group', 'aria-label': label });
+      const tandai = v => [...baris.children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
+      opsi.forEach(([v, teks]) => {
+        const b = el('button', { type: 'button', 'data-v': v }, teks);
+        b.addEventListener('click', () => { tandai(v); ubah(v); });
+        baris.append(b);
+      });
+      tandai(nilai);
+      const wadah = el('div', { class: 'ctl' }, el('span', { class: 'nama' }, label), baris);
+      kontrol.append(wadah);
+      return { wadah, atur: tandai };
+    },
+    daftar({ label, opsi, nilai, ubah }) {
+      const id = 'd' + (++nomorId);
+      const s = el('select', { id });
+      opsi.forEach(([v, teks]) => s.append(el('option', { value: v }, teks)));
+      s.value = nilai;
+      s.addEventListener('change', () => ubah(s.value));
+      const wadah = el('div', { class: 'ctl' }, el('label', { for: id }, label), s);
+      kontrol.append(wadah);
+      return { wadah };
+    },
+    saklar({ label, nilai = false, ubah }) {
+      const b = el('button', { type: 'button', class: 'tombol' });
+      let on = nilai;
+      const segar = () => { b.textContent = `${label}: ${on ? 'ada' : 'tidak ada'}`; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('utama', on); };
+      b.addEventListener('click', () => { on = !on; segar(); ubah(on); });
+      segar(); kontrol.append(b);
+      return b;
+    },
+    tombol(teks, klik, utama) {
+      const b = el('button', { type: 'button', class: 'tombol' + (utama ? ' utama' : '') }, teks);
+      b.addEventListener('click', klik);
+      kontrol.append(b);
+      return b;
+    },
+    tulis(html) { if (html !== terakhir) { terakhir = html; baca.innerHTML = html; } }
+  };
+}
+const tampilkan = (kendali, ya) => { kendali.wadah.style.display = ya ? '' : 'none'; };
+
+/* ===== Suara (Web Audio) ===== */
+const Suara = {
+  ctx: null, sumber: new Set(),
+  ambil() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!this.ctx) this.ctx = new AC();
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    return this.ctx;
+  },
+  catat(s) { this.sumber.add(s); s.onended = () => this.sumber.delete(s); return s; },
+  putar(data, kuat = 1, tunda = 0, tujuan) {
+    const a = this.ambil(); if (!a) return;
+    const buf = a.createBuffer(1, data.length, a.sampleRate);
+    buf.getChannelData(0).set(data);
+    const s = a.createBufferSource(), g = a.createGain();
+    s.buffer = buf; g.gain.value = kuat;
+    s.connect(g); g.connect(tujuan || a.destination);
+    this.catat(s).start(a.currentTime + tunda);
+  },
+  /* membuat gelombang bunyi dari fungsi waktu */
+  gelombang(lama, f) {
+    const a = this.ambil(); if (!a) return new Float32Array(1);
+    const sr = a.sampleRate, d = new Float32Array(Math.ceil(lama * sr));
+    for (let i = 0; i < d.length; i++) d[i] = f(i / sr);
+    return d;
+  },
+  lonceng() {
+    const bagian = [[620, 1, 1.4], [1240 * 1.02, .55, 1], [1680, .4, .7], [2540, .25, .45]];
+    return this.gelombang(2, t => bagian.reduce((s, [f, a, tau]) => s + a * Math.sin(2 * Math.PI * f * t) * Math.exp(-t / tau * 2), 0) * .4 * Math.min(1, t / .004));
+  },
+  diam() { this.sumber.forEach(s => { try { s.stop(); } catch (e) { /* sudah berhenti */ } }); this.sumber.clear(); }
+};
+
+/* ===== 1. Cahaya merambat lurus ===== */
+SIMS.push({
+  id: 'lurus', bab: 7, tab: 'Merambat lurus',
+  judul: 'Cahaya berjalan lurus',
+  lead: 'Ada lilin, tiga karton berlubang, dan satu mata. Bisakah mata melihat lilin?',
+  tinggi: W => clamp(W * .5, 300, 420),
+  coba: ['Tarik karton ke atas atau ke bawah (atau pakai penggeser).', 'Sejajarkan ketiga lubang sampai mata bisa melihat lilin.', 'Geser satu lubang sedikit saja. Apa yang terjadi?'],
+  kenapa: '<p>Cahaya dari lilin menyebar ke banyak arah, tetapi <b>setiap berkas selalu berjalan lurus</b>. Cahaya tidak bisa berbelok sendiri untuk mencari lubang.</p><p>Mata baru melihat lilin kalau ada garis lurus dari api ke mata yang tidak terhalang.</p>',
+  hukum: { nama: 'Hukum perambatan lurus cahaya', rumus: 'Di zat yang sama, cahaya merambat lurus', arti: 'Cahaya sangat cepat, sekitar 300.000 km setiap detik. Cahaya Matahari sampai ke Bumi dalam kira-kira 8 menit 20 detik.' },
+  sekitar: 'Sorot senter di ruang gelap, sinar matahari yang masuk lewat celah genting, dan lampu mercusuar terlihat sebagai garis lurus.',
+  mulai(st, ui) {
+    const lubang = [0, 17, 0], R = 5;
+    const g = lubang.map((v, i) => ui.geser({ label: `Lubang karton ${i + 1}`, min: -30, max: 30, nilai: v, tampil: x => x === 0 ? 'pas di tengah' : `${Math.abs(x)} cm ke ${x > 0 ? 'atas' : 'bawah'}`, ubah: x => { lubang[i] = x; } }));
+    ui.tombol('Luruskan semua', () => lubang.forEach((_, i) => { lubang[i] = 0; g[i].atur(0); }), true);
+    ui.tombol('Acak lubang', () => lubang.forEach((_, i) => { lubang[i] = Math.round(Math.random() * 40 - 20); g[i].atur(lubang[i]); }));
+    const geo = () => { const { W, H } = st; return { u: H / 100, y0: H * .56, xL: W * .08, xE: W * .9, xs: [W * .3, W * .5, W * .7] }; };
+    st.tarik({
+      kena: p => { const i = geo().xs.findIndex(x => Math.abs(p.x - x) < 26); return i < 0 ? null : i; },
+      geser: (p, i) => { const { u, y0 } = geo(); lubang[i] = clamp(Math.round((y0 - p.y) / u), -30, 30); g[i].atur(lubang[i]); }
+    });
+    let waktu = 0;
+    return {
+      gambar(dt) {
+        waktu += dt;
+        const { c, W, H } = st, { u, y0, xL, xE, xs } = geo();
+        c.clearRect(0, 0, W, H);
+        /* garis mana yang lolos: irisan rentang kemiringan */
+        let lo = -1e9, hi = 1e9, tahan = 0;
+        xs.forEach((x, i) => {
+          const dx = x - xL;
+          lo = Math.max(lo, (lubang[i] - R) * u / dx); hi = Math.min(hi, (lubang[i] + R) * u / dx);
+          if (lo > hi && !tahan) tahan = i + 1;
+        });
+        const p = 3 * u / (xE - xL);
+        const terlihat = lo <= hi && lo <= p && hi >= -p;
+        /* sinar: dilacak satu per satu */
+        for (let k = -90; k <= 90; k++) {
+          const m = k / 90 * (38 * u) / (xs[0] - xL);
+          let akhir = xE;
+          for (let i = 0; i < 3; i++) {
+            const tinggiSinar = m * (xs[i] - xL);
+            if (Math.abs(tinggiSinar - lubang[i] * u) > R * u) { akhir = xs[i]; break; }
+          }
+          garis(c, xL, y0, akhir, y0 - m * (akhir - xL), akhir === xE ? 'rgba(255,224,120,.8)' : 'rgba(255,205,80,.17)', akhir === xE ? 1.6 : 1);
+        }
+        garis(c, xL, y0, xE, y0, 'rgba(255,255,255,.25)', 1, [4, 6]);
+        /* lilin */
+        kotak(c, xL - 8, y0 + 8, 16, H - y0 - 18, 3, '#e9e2d0');
+        const api = 1 + .08 * Math.sin(waktu * 11);
+        const cahaya = c.createRadialGradient(xL, y0, 2, xL, y0, 34);
+        cahaya.addColorStop(0, 'rgba(255,220,110,.9)'); cahaya.addColorStop(1, 'rgba(255,180,40,0)');
+        bulat(c, xL, y0, 34, cahaya);
+        c.fillStyle = '#ffd34d'; c.beginPath(); c.ellipse(xL, y0, 6, 11 * api, 0, 0, 7); c.fill();
+        /* karton */
+        xs.forEach((x, i) => {
+          const yh = y0 - lubang[i] * u;
+          kotak(c, x - 6, 18, 12, Math.max(0, yh - R * u - 18), 3, '#b9854c');
+          kotak(c, x - 6, yh + R * u, 12, Math.max(0, H - 10 - yh - R * u), 3, '#b9854c');
+          tulis(c, `${i + 1}`, x, 10);
+          panah(c, x + 15, yh - 4, x + 15, yh - 22, '#8fa3d1', 1.5);
+          panah(c, x + 15, yh + 4, x + 15, yh + 22, '#8fa3d1', 1.5);
+        });
+        mata(c, xE + 14, y0, 1, -1);
+        /* apa yang dilihat mata */
+        const vx = W - 52, vy = 48;
+        bulat(c, vx, vy, 34, terlihat ? '#3a2d12' : '#02050e');
+        c.strokeStyle = '#8fa3d1'; c.lineWidth = 2; c.beginPath(); c.arc(vx, vy, 34, 0, 7); c.stroke();
+        if (terlihat) { c.fillStyle = '#ffd34d'; c.beginPath(); c.ellipse(vx, vy - 2, 7, 13 * api, 0, 0, 7); c.fill(); }
+        tulis(c, 'yang dilihat mata', vx, vy + 46, { ukuran: 11 });
+        ui.tulis(terlihat
+          ? '<span class="besar"><b>Lilin terlihat!</b></span><br>Ketiga lubang berada di satu garis lurus dengan api dan mata.'
+          : `<span class="besar"><b>Lilin tidak terlihat.</b></span><br>Cahaya tertahan${tahan ? ` di karton ${tahan}` : ' sebelum sampai ke mata'}.`);
+      }
+    };
+  }
+});
+
+/* ===== 2. Bening, buram, gelap ===== */
+SIMS.push({
+  id: 'tembus', bab: 7, tab: 'Bening, buram, gelap',
+  judul: 'Tembus atau tidak?',
+  lead: 'Arahkan senter ke berbagai bahan. Lihat dinding di belakangnya, lalu intip lewat bahan itu.',
+  tinggi: W => W < 560 ? 410 : 330,
+  coba: ['Pilih satu bahan. Tebak dulu: bening, buram, atau gelap?', 'Bandingkan terang dinding di belakang tiap bahan.', 'Bahan mana yang cocok untuk jendela kamar mandi?'],
+  kenapa: '<p>Saat cahaya mengenai benda, cahaya bisa <b>diteruskan</b>, <b>dipantulkan</b>, atau <b>diserap</b>.</p><ul><li><b>Bening:</b> hampir semua cahaya lewat dengan rapi, jadi benda di baliknya jelas.</li><li><b>Buram:</b> hanya sebagian yang lewat dan arahnya diacak, jadi terlihat samar.</li><li><b>Gelap:</b> cahaya tidak lewat, jadi terbentuk bayangan pekat.</li></ul>',
+  hukum: { nama: 'Kekekalan energi cahaya', rumus: 'cahaya datang = diteruskan + dipantulkan + diserap', arti: 'Energi cahaya tidak hilang begitu saja. Kaca bening pun memantulkan sedikit cahaya, karena itu kamu bisa melihat bayanganmu di kaca jendela.' },
+  sekitar: 'Kaca jendela dibuat bening agar ruangan terang. Kaca kamar mandi dibuat buram. Tirai dan tembok dibuat gelap agar cahaya dan pandangan terhalang.',
+  mulai(st, ui) {
+    const bahan = {
+      kaca: ['Kaca jendela', 'bening', .9, 0, 'rgba(170,220,255,.35)'],
+      mika: ['Plastik mika', 'bening', .88, 0, 'rgba(210,240,255,.3)'],
+      roti: ['Kertas roti', 'buram', .6, 11, 'rgba(240,232,205,.92)'],
+      es: ['Kaca es', 'buram', .75, 7, 'rgba(210,228,240,.8)'],
+      kain: ['Kain tipis', 'buram', .4, 5, 'rgba(235,160,180,.85)'],
+      karton: ['Karton tebal', 'gelap', 0, 0, '#a4743f'],
+      kayu: ['Papan kayu', 'gelap', 0, 0, '#7a4a25'],
+      foil: ['Aluminium foil', 'gelap', 0, 0, '#c3c9d1']
+    };
+    let pilihan = 'kaca';
+    ui.pilih({ label: 'Pilih bahan', nilai: pilihan, opsi: Object.entries(bahan).map(([k, v]) => [k, v[0]]), ubah: v => { pilihan = v; } });
+    /* gambar yang akan diintip */
+    const asli = el('canvas'); asli.width = 220; asli.height = 160;
+    const a = asli.getContext('2d');
+    a.fillStyle = '#9fd4ff'; a.fillRect(0, 0, 220, 160);
+    bulat(a, 180, 34, 18, '#ffd23f');
+    a.fillStyle = '#58a85a'; a.fillRect(0, 118, 220, 42);
+    a.fillStyle = '#fff3dd'; a.fillRect(42, 70, 74, 56);
+    a.fillStyle = '#d94f3d'; a.beginPath(); a.moveTo(32, 74); a.lineTo(79, 34); a.lineTo(126, 74); a.fill();
+    a.fillStyle = '#7a4a25'; a.fillRect(68, 94, 22, 32);
+    a.fillStyle = '#2f6fb5'; a.fillRect(48, 82, 15, 15); a.fillRect(95, 82, 15, 15);
+    anak(a, 160, 108, 1.1, '#e8590c');
+    return {
+      gambar() {
+        const { c, W, H } = st, [nama, jenis, T, acak, warna] = bahan[pilihan];
+        c.clearRect(0, 0, W, H);
+        const sempit = W < 560;
+        const aw = sempit ? W : W * .58, y = sempit ? 105 : H * .5;
+        const xS = 40, xB = aw * .5, xD = aw - 30;
+        c.fillStyle = 'rgba(255,225,120,.34)';
+        c.beginPath(); c.moveTo(xS, y - 9); c.lineTo(xB, y - 38); c.lineTo(xB, y + 38); c.lineTo(xS, y + 9); c.fill();
+        /* dinding */
+        kotak(c, xD, y - 90, 18, 180, 4, '#46537a');
+        const r = 38 * (xD - xS) / (xB - xS);
+        const rr = Math.min(r, 84);
+        c.save(); c.beginPath(); c.rect(xB, y - 100, xD - xB + 18, 200); c.clip();
+        c.fillStyle = `rgba(255,225,120,${.34 * T})`;
+        c.beginPath(); c.moveTo(xB, y - 38); c.lineTo(xD, y - rr); c.lineTo(xD, y + rr); c.lineTo(xB, y + 38); c.fill();
+        c.restore();
+        kotak(c, xD, y - rr, 18, 2 * rr, 3, `rgba(255,232,140,${T})`);
+        if (T === 0) kotak(c, xD, y - rr, 18, 2 * rr, 3, '#10182f');
+        kotak(c, 8, y - 14, xS - 8, 28, 6, '#9aa8cc'); kotak(c, xS - 6, y - 18, 10, 36, 3, '#ffd96a');
+        kotak(c, xB - 6, y - 52, 12, 104, 3, warna);
+        tulis(c, 'senter', 26, y + 32); tulis(c, nama, xB, y - 66); tulis(c, 'dinding', xD - 6, y + 104);
+        tulis(c, `kira-kira ${fmt(T * 100)}% cahaya lewat`, xB, y + 70, { warna: '#ffd96a' });
+        /* jendela intip */
+        const iw = sempit ? Math.min(240, W - 40) : Math.min(260, W - aw - 40), ih = iw * 160 / 220;
+        const ix = sempit ? (W - iw) / 2 : aw + (W - aw - iw) / 2, iy = sempit ? H - ih - 14 : (H - ih) / 2 + 10;
+        tulis(c, 'Diintip lewat bahan ini', ix + iw / 2, iy - 14);
+        c.save(); c.beginPath(); c.rect(ix, iy, iw, ih); c.clip();
+        if (T === 0) { c.fillStyle = warna; c.fillRect(ix, iy, iw, ih); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(ix, iy, iw, ih); }
+        else {
+          c.fillStyle = '#9fd4ff'; c.fillRect(ix, iy, iw, ih);
+          const n = acak ? 22 : 1;
+          for (let i = 0; i < n; i++) {
+            const sudut = i * 2.4, jarak = acak * Math.sqrt((i + .5) / n);
+            c.globalAlpha = 1 / (i + 1);
+            c.drawImage(asli, ix + jarak * Math.cos(sudut), iy + jarak * Math.sin(sudut), iw, ih);
+          }
+          c.globalAlpha = 1;
+          c.fillStyle = `rgba(8,14,32,${(1 - T) * .6})`; c.fillRect(ix, iy, iw, ih);
+          if (acak) { c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(ix, iy, iw, ih); }
+        }
+        c.restore();
+        c.strokeStyle = '#8fa3d1'; c.lineWidth = 4; c.strokeRect(ix, iy, iw, ih);
+        const arti = { bening: 'Benda di baliknya terlihat jelas.', buram: 'Benda di baliknya terlihat samar.', gelap: 'Benda di baliknya tidak terlihat. Di dinding ada bayangan.' };
+        ui.tulis(`<span class="besar">${nama}: benda <b>${jenis}</b></span><br>${arti[jenis]}`);
+      }
+    };
+  }
+});
+
+/* ===== 3. Pemantulan ===== */
+SIMS.push({
+  id: 'pantul', bab: 7, tab: 'Memantul',
+  judul: 'Cahaya bisa memantul',
+  lead: 'Tembakkan sinar ke permukaan. Ke mana sinarnya pergi?',
+  tinggi: W => clamp(W * .55, 320, 430),
+  coba: ['Tarik laser ke kiri atau ke kanan. Bandingkan sudut datang dan sudut pantul.', 'Arahkan sinar pantul sampai mengenai bintang.', 'Ganti cermin dengan kertas putih, lalu kain hitam. Apa bedanya?'],
+  kenapa: '<p>Cahaya memantul seperti bola yang dilempar miring ke lantai. Di cermin yang rata, <b>sudut pantul selalu sama besar dengan sudut datang</b>.</p><p>Kertas terlihat halus, padahal jika diperbesar permukaannya kasar. Setiap sinar tetap mengikuti aturan yang sama, tetapi karena permukaannya miring-miring, pantulannya menyebar ke segala arah. Itu sebabnya kamu bisa melihat kertas dari mana saja, tetapi tidak bisa bercermin di situ.</p>',
+  hukum: { nama: 'Hukum pemantulan', rumus: 'sudut datang = sudut pantul', arti: 'Kedua sudut diukur dari garis normal, yaitu garis bayangan yang tegak lurus terhadap permukaan.' },
+  sekitar: 'Bercermin, melihat benda (cahaya memantul dari benda ke mata), dan pemantul cahaya pada sepeda.',
+  mulai(st, ui) {
+    let jenis = 'cermin', i = 40, bintang = 55;
+    ui.pilih({ label: 'Permukaan', nilai: jenis, opsi: [['cermin', 'Cermin'], ['kertas', 'Kertas putih'], ['kain', 'Kain hitam']], ubah: v => { jenis = v; tampilkan({ wadah: tb }, v === 'cermin'); } });
+    const g = ui.geser({ label: 'Sudut datang', min: 0, max: 75, nilai: i, tampil: v => v + '°', ubah: v => { i = v; } });
+    const tb = ui.tombol('Pindahkan bintang', () => { let b; do { b = 10 + Math.round(Math.random() * 60); } while (Math.abs(b - bintang) < 12); bintang = b; });
+    const geo = () => { const { W, H } = st; return { cx: W / 2, y: H - 62, R: Math.min(W * .44, H - 100) }; };
+    st.tarik({
+      kena: p => { if (jenis !== 'cermin') return null; const { cx, y, R } = geo(); return Math.hypot(p.x - (cx - R * Math.sin(rad(i))), p.y - (y - R * Math.cos(rad(i)))) < 44 ? 1 : null; },
+      geser: p => { const { cx, y } = geo(); i = clamp(Math.round(deg(Math.atan2(cx - p.x, y - p.y))), 0, 75); g.atur(i); }
+    });
+    /* permukaan kasar (diperbesar), tetap sama selama simulasi */
+    const kasar = Array.from({ length: 41 }, (_, k) => Math.sin(k * 12.9898) * 43758.5453 % 1 * 9);
+    return {
+      gambar() {
+        const { c, W, H } = st, { cx, y, R } = geo();
+        c.clearRect(0, 0, W, H);
+        const s = Math.sin(rad(i)), k = Math.cos(rad(i));
+        const sx = cx - R * s, sy = y - R * k;
+        if (jenis === 'cermin') {
+          kotak(c, W * .08, y, W * .84, 9, 2, '#bfe3ff');
+          for (let x = W * .08; x < W * .92; x += 14) garis(c, x, y + 20, x + 9, y + 10, '#54648c', 2);
+          garis(c, cx, y, cx, y - R - 20, '#aab8dd', 1.5, [6, 6]);
+          tulis(c, 'garis normal', cx, y - R - 32);
+          garis(c, sx, sy, cx, y, '#ff5a5a', 4); panah(c, sx, sy, (sx + cx) / 2, (sy + y) / 2, '#ff5a5a', 4);
+          garis(c, cx, y, cx + R * s, y - R * k, '#ff5a5a', 4); panah(c, cx, y, cx + R * s * .55, y - R * k * .55, '#ff5a5a', 4);
+          c.save(); c.translate(sx, sy); c.rotate(Math.atan2(y - sy, cx - sx));
+          kotak(c, -30, -9, 34, 18, 5, '#9aa8cc'); kotak(c, 0, -5, 6, 10, 2, '#ff5a5a'); c.restore();
+          tulis(c, 'laser', sx, sy - 26, { ukuran: 12 });
+          const r = Math.min(62, R * .35), atas = -Math.PI / 2;
+          c.lineWidth = 3;
+          c.strokeStyle = '#ffd96a'; c.beginPath(); c.arc(cx, y, r, atas - rad(i), atas); c.stroke();
+          c.strokeStyle = '#6fe3a1'; c.beginPath(); c.arc(cx, y, r, atas, atas + rad(i)); c.stroke();
+          tulis(c, `datang ${i}°`, cx - r - 6, y - 22, { warna: '#ffd96a', rata: 'right' });
+          tulis(c, `pantul ${i}°`, cx + r + 6, y - 22, { warna: '#6fe3a1', rata: 'left' });
+          const bx = cx + R * .8 * Math.sin(rad(bintang)), by = y - R * .8 * Math.cos(rad(bintang));
+          const kena = Math.abs(i - bintang) <= 2;
+          c.fillStyle = kena ? '#ffe14d' : '#7a86a8'; c.beginPath();
+          for (let n = 0; n < 10; n++) { const a = -Math.PI / 2 + n * Math.PI / 5, rr = n % 2 ? 7 : 17; c.lineTo(bx + rr * Math.cos(a), by + rr * Math.sin(a)); }
+          c.fill();
+          ui.tulis(`Sudut datang <b>${i}°</b>, sudut pantul <b>${i}°</b>.<br>${kena ? '<b>Kena bintang!</b> Coba pindahkan bintangnya.' : 'Atur sudut datang sampai sinar pantul mengenai bintang.'}`);
+        } else {
+          const x0 = W * .06, dx = W * .88 / 40;
+          const titik = kasar.map((h, n) => ({ x: x0 + n * dx, y: y + h }));
+          c.fillStyle = jenis === 'kertas' ? '#e9edf5' : '#1d1d27';
+          c.beginPath(); titik.forEach(p => c.lineTo(p.x, p.y)); c.lineTo(titik[40].x, y + 34); c.lineTo(x0, y + 34); c.fill();
+          jalur(c, titik, jenis === 'kertas' ? '#fff' : '#555568', 2);
+          const d = { x: s, y: k };
+          const lebar = Math.min(W * .4, 280);
+          for (let n = 0; n < 9; n++) {
+            const tx = cx - lebar / 2 + n * lebar / 8;
+            const awal = { x: tx - d.x * R * .8, y: y - d.y * R * .8 };
+            let dekat = null;
+            for (let m = 0; m < 40; m++) {
+              const p = titik[m], q = titik[m + 1], ex = q.x - p.x, ey = q.y - p.y;
+              const den = d.x * ey - d.y * ex; if (Math.abs(den) < 1e-9) continue;
+              const t = ((p.x - awal.x) * ey - (p.y - awal.y) * ex) / den;
+              const u = ((p.x - awal.x) * d.y - (p.y - awal.y) * d.x) / den;
+              if (t > 0 && u >= 0 && u <= 1 && (!dekat || t < dekat.t)) {
+                const L = Math.hypot(ex, ey); dekat = { t, nx: ey / L, ny: -ex / L };
+              }
+            }
+            if (!dekat) continue;
+            const h = { x: awal.x + d.x * dekat.t, y: awal.y + d.y * dekat.t };
+            const dot = d.x * dekat.nx + d.y * dekat.ny;
+            let rx = d.x - 2 * dot * dekat.nx, ry = d.y - 2 * dot * dekat.ny;
+            if (ry > -.08) ry = -.08;
+            garis(c, awal.x, awal.y, h.x, h.y, 'rgba(255,90,90,.75)', 2);
+            garis(c, h.x, h.y, h.x + rx * R * .6, h.y + ry * R * .6, jenis === 'kertas' ? 'rgba(111,227,161,.85)' : 'rgba(111,227,161,.13)', 2);
+          }
+          tulis(c, 'permukaan diperbesar', cx, H - 14);
+          ui.tulis(jenis === 'kertas'
+            ? '<b>Pantulan baur:</b> sinar menyebar ke banyak arah. Kertas terlihat dari mana saja.'
+            : '<b>Diserap:</b> kain hitam menyerap hampir semua cahaya, hanya sedikit yang dipantulkan. Karena itu ia terlihat gelap.');
+        }
+      }
+    };
+  }
+});
+
+/* ===== Geometri sinar ===== */
+function potong(o, d, a, b) { /* sinar o+td dengan ruas a-b */
+  const ex = b.x - a.x, ey = b.y - a.y, den = d.x * ey - d.y * ex;
+  if (Math.abs(den) < 1e-9) return null;
+  const t = ((a.x - o.x) * ey - (a.y - o.y) * ex) / den;
+  const u = ((a.x - o.x) * d.y - (a.y - o.y) * d.x) / den;
+  if (t < 1e-6 || u < 0 || u > 1) return null;
+  const L = Math.hypot(ex, ey);
+  return { t, x: o.x + d.x * t, y: o.y + d.y * t, nx: -ey / L, ny: ex / L };
+}
+const pantulkan = (d, n) => { const k = 2 * (d.x * n.x + d.y * n.y); return { x: d.x - k * n.x, y: d.y - k * n.y }; };
+/* Hukum Snellius dalam bentuk vektor. Mengembalikan null bila terjadi pemantulan total. */
+function bias(d, n, n1, n2) {
+  let nx = n.x, ny = n.y, cosI = -(d.x * nx + d.y * ny);
+  if (cosI < 0) { nx = -nx; ny = -ny; cosI = -cosI; }
+  const e = n1 / n2, k = 1 - e * e * (1 - cosI * cosI);
+  if (k < 0) return null;
+  const f = e * cosI - Math.sqrt(k);
+  return { x: e * d.x + f * nx, y: e * d.y + f * ny };
+}
+
+/* ===== 4. Cermin untuk melihat yang tersembunyi ===== */
+SIMS.push({
+  id: 'cermin', bab: 7, tab: 'Periskop dan spion',
+  judul: 'Cermin membantu melihat yang tersembunyi',
+  lead: 'Pasang cermin periskop dengan benar, lalu bandingkan cermin datar dengan cermin cembung di tikungan.',
+  tinggi: W => clamp(W * .65, 380, 440),
+  coba: ['Periskop: putar kedua cermin sampai sinar dari kapal sampai ke mata.', 'Tikungan: ubah cermin dari datar menjadi cembung.', 'Hitung berapa kendaraan yang bisa dilihat pengemudi.'],
+  kenapa: '<p>Di <b>periskop</b>, cahaya dipantulkan dua kali. Cermin atas membelokkan cahaya ke bawah, cermin bawah membelokkannya ke mata. Keduanya harus miring 45° dan sejajar.</p><p><b>Cermin cembung</b> melengkung ke luar. Setiap bagiannya menghadap arah yang sedikit berbeda, sehingga daerah yang terlihat lebih luas. Akibatnya, benda di cermin tampak lebih kecil.</p>',
+  hukum: { nama: 'Hukum pemantulan', rumus: 'sudut datang = sudut pantul', arti: 'Aturan ini berlaku di setiap titik cermin, baik cermin datar maupun cermin lengkung.' },
+  sekitar: 'Periskop kapal selam, cermin cembung di tikungan, dan kaca spion.',
+  mulai(st, ui) {
+    let mode = 'periskop', a1 = 20, a2 = 65, lengkung = 0;
+    ui.pilih({ label: 'Pilih alat', nilai: mode, opsi: [['periskop', 'Periskop'], ['tikungan', 'Cermin tikungan']], ubah: v => { mode = v; atur(); } });
+    const g1 = ui.geser({ label: 'Kemiringan cermin atas', min: 0, max: 90, nilai: a1, tampil: v => v + '°', ubah: v => { a1 = v; } });
+    const g2 = ui.geser({ label: 'Kemiringan cermin bawah', min: 0, max: 90, nilai: a2, tampil: v => v + '°', ubah: v => { a2 = v; } });
+    const gl = ui.geser({ label: 'Bentuk cermin', min: 0, max: 100, nilai: 0, tampil: v => v === 0 ? 'datar' : v < 50 ? 'agak cembung' : 'sangat cembung', ubah: v => { lengkung = v; } });
+    const atur = () => { tampilkan(g1, mode === 'periskop'); tampilkan(g2, mode === 'periskop'); tampilkan(gl, mode === 'tikungan'); };
+    atur();
+    function periskop() {
+      const { c, W, H } = st;
+      const tw = clamp(W * .2, 72, 100), cx = W * .55, kiri = cx - tw / 2, kanan = cx + tw / 2;
+      const atas = 26, bawah = H - 26, y1 = atas + tw / 2, y2 = bawah - tw / 2;
+      const P = (x, y) => ({ x, y });
+      const dinding = [[P(kiri, atas), P(kanan, atas)], [P(kanan, atas), P(kanan, bawah - tw)], [P(kiri, atas + tw), P(kiri, bawah)], [P(kiri, bawah), P(kanan, bawah)]];
+      const cerminR = [[y1, a1], [y2, a2]].map(([y, a]) => { const h = tw * .66, vx = Math.cos(rad(a)) * h, vy = Math.sin(rad(a)) * h; return [P(cx - vx, y - vy), P(cx + vx, y + vy)]; });
+      /* air laut */
+      const permukaan = atas + tw + 34;
+      c.fillStyle = 'rgba(40,120,200,.28)'; c.fillRect(0, permukaan, W, H - permukaan);
+      tulis(c, 'permukaan air', 56, permukaan + 14, { ukuran: 12 });
+      c.fillStyle = '#16213f'; c.fillRect(kiri, atas, tw, bawah - atas);
+      dinding.forEach(([a, b]) => garis(c, a.x, a.y, b.x, b.y, '#93a3c9', 6));
+      cerminR.forEach(([a, b]) => garis(c, a.x, a.y, b.x, b.y, '#bfe3ff', 5));
+      /* kapal */
+      const kx = Math.max(52, kiri - 150);
+      c.fillStyle = '#e8590c'; c.beginPath(); c.moveTo(kx - 30, y1 + 8); c.lineTo(kx + 30, y1 + 8); c.lineTo(kx + 20, y1 + 24); c.lineTo(kx - 20, y1 + 24); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.moveTo(kx, y1 - 26); c.lineTo(kx, y1 + 4); c.lineTo(kx + 24, y1 + 4); c.fill();
+      const ex = Math.min(W - 30, kanan + 70);
+      let sampai = 0;
+      for (let n = -2; n <= 2; n++) {
+        let o = P(kx + 34, y1 + n * tw * .11), d = P(1, 0);
+        const titik = [o];
+        let tiba = false;
+        for (let pantulan = 0; pantulan < 8; pantulan++) {
+          let dekat = null;
+          cerminR.forEach(([a, b]) => { const h = potong(o, d, a, b); if (h && (!dekat || h.t < dekat.t)) dekat = { ...h, kaca: true }; });
+          dinding.forEach(([a, b]) => { const h = potong(o, d, a, b); if (h && (!dekat || h.t < dekat.t)) dekat = { ...h, kaca: false }; });
+          const mt = potong(o, d, P(ex, y2 - tw * .4), P(ex, y2 + tw * .4));
+          if (mt && d.x > .98 && (!dekat || mt.t < dekat.t)) { titik.push(P(ex, mt.y)); tiba = true; break; }
+          if (!dekat) { titik.push(P(o.x + d.x * 900, o.y + d.y * 900)); break; }
+          o = P(dekat.x, dekat.y); titik.push(o);
+          if (!dekat.kaca) break;
+          d = pantulkan(d, { x: dekat.nx, y: dekat.ny });
+        }
+        if (tiba) sampai++;
+        jalur(c, titik, tiba ? '#ffe14d' : 'rgba(255,120,90,.8)', 2);
+      }
+      mata(c, ex + 12, y2, 1, -1);
+      tulis(c, 'mata', ex + 12, y2 + 24);
+      tulis(c, 'kapal', kx, y1 + 38);
+      const ok = sampai === 5;
+      ui.tulis(ok ? '<span class="besar"><b>Kapal terlihat!</b></span><br>Cahaya memantul dua kali dan sampai ke mata. Gambar kapal tetap tegak.'
+        : sampai ? `<span class="besar"><b>Hampir!</b></span><br>Baru ${sampai} dari 5 sinar yang sampai ke mata.`
+          : '<span class="besar"><b>Belum terlihat.</b></span><br>Putar cermin sampai sinar dari kapal masuk ke mata.');
+    }
+    function tikungan() {
+      const { c, W, H } = st;
+      const E = { x: W * .2, y: H - 40 }, M = { x: W * .48, y: H * .2 };
+      const unit = (x, y) => { const L = Math.hypot(x, y); return { x: x / L, y: y / L }; };
+      const masuk = unit(E.x - M.x, E.y - M.y), keluar = unit(1, .55);
+      const n = unit(masuk.x + keluar.x, masuk.y + keluar.y), t = { x: -n.y, y: n.x };
+      const a = 30;
+      const titikCermin = s => { /* s dari -1 sampai 1 */
+        if (lengkung === 0) return { p: { x: M.x + t.x * a * s, y: M.y + t.y * a * s }, n };
+        const R = a * 2 * 100 / lengkung, phi = s * Math.asin(Math.min(1, a / R));
+        const nn = { x: n.x * Math.cos(phi) + t.x * Math.sin(phi), y: n.y * Math.cos(phi) + t.y * Math.sin(phi) };
+        return { p: { x: M.x - n.x * R + nn.x * R, y: M.y - n.y * R + nn.y * R }, n: nn };
+      };
+      const sinar = s => { const q = titikCermin(s); const d = unit(q.p.x - E.x, q.p.y - E.y); return { p: q.p, r: pantulkan(d, q.n) }; };
+      /* gedung penghalang */
+      kotak(c, W * .33, H * .46, W * .2, H * .54, 4, '#4a5578');
+      tulis(c, 'gedung', W * .43, H * .75);
+      const s0 = sinar(-1), s1 = sinar(1), J = 1200;
+      c.fillStyle = 'rgba(111,227,161,.16)'; c.beginPath();
+      c.moveTo(s0.p.x, s0.p.y);
+      let lebar = 0, sebelum = null;
+      for (let k = 0; k <= 40; k++) {
+        const s = sinar(k / 20 - 1), sudut = Math.atan2(s.r.y, s.r.x);
+        if (sebelum !== null) lebar += Math.atan2(Math.sin(sudut - sebelum), Math.cos(sudut - sebelum));
+        sebelum = sudut;
+        c.lineTo(s.p.x + s.r.x * J, s.p.y + s.r.y * J);
+      }
+      c.lineTo(s1.p.x, s1.p.y); c.fill();
+      lebar = Math.abs(deg(lebar));
+      for (let k = 0; k <= 6; k++) {
+        const s = sinar(k / 3 - 1);
+        garis(c, E.x, E.y, s.p.x, s.p.y, 'rgba(255,225,77,.45)', 1.2);
+        garis(c, s.p.x, s.p.y, s.p.x + s.r.x * J, s.p.y + s.r.y * J, 'rgba(111,227,161,.7)', 1.2);
+      }
+      const lengkungan = [];
+      for (let k = 0; k <= 20; k++) lengkungan.push(titikCermin(k / 10 - 1).p);
+      jalur(c, lengkungan, '#bfe3ff', 6);
+      const kendaraan = [[.84, .46, 'motor'], [.88, .74, 'mobil'], [.66, .74, 'sepeda'], [.92, .2, 'truk']];
+      let terlihat = 0;
+      kendaraan.forEach(([fx, fy, nama]) => {
+        const q = { x: W * fx, y: H * fy };
+        let lihat = false;
+        for (let k = 0; k <= 400 && !lihat; k++) {
+          const s = sinar(k / 200 - 1), vx = q.x - s.p.x, vy = q.y - s.p.y;
+          if (vx * s.r.x + vy * s.r.y > 0 && Math.abs(vx * s.r.y - vy * s.r.x) < 13) lihat = true;
+        }
+        if (lihat) terlihat++;
+        kotak(c, q.x - 16, q.y - 11, 32, 22, 6, lihat ? '#ffb02e' : '#5b678c');
+        bulat(c, q.x - 9, q.y + 12, 5, '#dce6ff'); bulat(c, q.x + 9, q.y + 12, 5, '#dce6ff');
+        tulis(c, nama, q.x, q.y - 22, { warna: lihat ? '#ffd96a' : '#8796bd' });
+      });
+      anak(c, E.x, E.y - 8, .95, '#4f8dff');
+      tulis(c, 'pengemudi', E.x, H - 7, { ukuran: 12 });
+      tulis(c, 'cermin', M.x, M.y - 44);
+      ui.tulis(`Lebar daerah pandang: <b>${fmt(lebar)}°</b><br>Kendaraan yang terlihat di cermin: <b>${terlihat} dari 4</b>.`);
+    }
+    return { gambar() { st.c.clearRect(0, 0, st.W, st.H); mode === 'periskop' ? periskop() : tikungan(); } };
+  }
+});
+
+/* ===== 5. Bayangan senter ===== */
+function bentuk(c, jenis, x, y, h) { /* siluet setinggi h, berpusat di (x,y) */
+  c.beginPath();
+  if (jenis === 'bola') c.arc(x, y, h / 2, 0, 7);
+  else if (jenis === 'bintang') {
+    for (let n = 0; n < 10; n++) { const a = -Math.PI / 2 + n * Math.PI / 5, r = (n % 2 ? .23 : .55) * h; c.lineTo(x + r * Math.cos(a), y + h * .05 + r * Math.sin(a)); }
+  } else {
+    c.arc(x, y - h * .31, h * .19, 0, 7);
+    c.moveTo(x, y - h * .16); c.lineTo(x + h * .27, y + h * .3); c.lineTo(x - h * .27, y + h * .3); c.closePath();
+    c.rect(x - h * .15, y + h * .29, h * .1, h * .21); c.rect(x + h * .05, y + h * .29, h * .1, h * .21);
+  }
+  c.fill();
+}
+SIMS.push({
+  id: 'bayangan', bab: 7, tab: 'Bayangan',
+  judul: 'Misteri bayangan',
+  lead: 'Atur jarak, tinggi, dan terang senter. Mana yang mengubah ukuran bayangan?',
+  tinggi: W => W < 560 ? 480 : 340,
+  coba: ['Dekatkan benda ke senter. Bayangannya membesar atau mengecil?', 'Naikkan senter. Bayangan pindah ke mana?', 'Buat bayangan tingginya tepat 60 cm.', 'Terangkan senter. Apakah ukuran bayangan berubah?'],
+  kenapa: '<p>Bayangan muncul karena benda gelap <b>menghalangi cahaya</b> yang berjalan lurus.</p><p>Makin dekat benda ke senter, makin banyak sinar yang terhalang, sehingga bayangan makin besar. Kalau senter dinaikkan, bayangan turun. Kalau senter diturunkan, bayangan naik.</p><p>Senter yang lebih terang hanya membuat dinding lebih terang. <b>Ukuran bayangan tidak berubah.</b></p>',
+  hukum: { nama: 'Segitiga sebangun (akibat cahaya merambat lurus)', rumus: 'tinggi bayangan = tinggi benda × jarak senter ke dinding ÷ jarak senter ke benda', arti: 'Contoh: benda 30 cm, dinding 200 cm dari senter, benda 100 cm dari senter. Bayangannya 30 × 200 ÷ 100 = 60 cm.' },
+  sekitar: 'Wayang kulit: dalang mendekatkan wayang ke lampu agar bayangannya di layar membesar.',
+  mulai(st, ui) {
+    let d = 80, yl = 90, terang = 80, jenis = 'boneka';
+    const D = 200, h = 30, yb = 90;
+    ui.pilih({ label: 'Benda', nilai: jenis, opsi: [['boneka', 'Boneka'], ['bola', 'Bola'], ['bintang', 'Bintang']], ubah: v => { jenis = v; } });
+    const gd = ui.geser({ label: 'Jarak senter ke benda', min: 40, max: 180, nilai: d, tampil: v => v + ' cm', ubah: v => { d = v; } });
+    ui.geser({ label: 'Tinggi senter', min: 70, max: 110, nilai: yl, tampil: v => v + ' cm', ubah: v => { yl = v; } });
+    ui.geser({ label: 'Terang senter', min: 30, max: 100, nilai: terang, tampil: v => v + '%', ubah: v => { terang = v; } });
+    const geo = () => {
+      const { W, H } = st, sempit = W < 560;
+      const sw = sempit ? W : W * .66, sh = sempit ? 260 : H;
+      return { sempit, sw, sh, x0: 24, kx: (sw - 52) / D, lantai: sh - 22, ky: (sh - 40) / 220 };
+    };
+    st.tarik({
+      kena: p => { const g = geo(); return Math.abs(p.x - (g.x0 + d * g.kx)) < 24 && p.y < g.sh ? 1 : null; },
+      geser: p => { const g = geo(); d = clamp(Math.round((p.x - g.x0) / g.kx), 40, 180); gd.atur(d); }
+    });
+    return {
+      gambar() {
+        const { c, W, H } = st, g = geo(), M = D / d;
+        c.clearRect(0, 0, W, H);
+        const X = v => g.x0 + v * g.kx, Y = v => g.lantai - v * g.ky;
+        const atasS = yl + (yb + h / 2 - yl) * M, bawahS = yl + (yb - h / 2 - yl) * M;
+        const L = terang / 100;
+        c.fillStyle = `rgba(255,225,120,${.26 * L})`; c.beginPath(); c.moveTo(X(0), Y(yl)); c.lineTo(X(D), Y(218)); c.lineTo(X(D), Y(0)); c.fill();
+        c.fillStyle = 'rgba(5,9,22,.72)'; c.beginPath(); c.moveTo(X(d), Y(yb + h / 2)); c.lineTo(X(D), Y(atasS)); c.lineTo(X(D), Y(bawahS)); c.lineTo(X(d), Y(yb - h / 2)); c.fill();
+        garis(c, 0, g.lantai, g.sw, g.lantai, '#54648c', 3);
+        kotak(c, X(D), Y(220), 12, 220 * g.ky, 2, `rgba(255,236,170,${.25 + .7 * L})`);
+        kotak(c, X(D), Y(Math.min(220, atasS)), 12, (Math.min(220, atasS) - Math.max(0, bawahS)) * g.ky, 0, '#141c36');
+        garis(c, X(0), Y(yl), X(D), Y(atasS), '#ffd96a', 1.3);
+        garis(c, X(0), Y(yl), X(D), Y(bawahS), '#ffd96a', 1.3);
+        garis(c, X(0) - 8, Y(yl), X(0) - 8, g.lantai, '#54648c', 4);
+        kotak(c, X(0) - 20, Y(yl) - 9, 22, 18, 5, '#9aa8cc'); bulat(c, X(0) + 1, Y(yl), 6, '#ffe58a');
+        garis(c, X(d), Y(yb - h / 2), X(d), g.lantai, '#54648c', 2);
+        c.fillStyle = '#e8590c'; bentuk(c, jenis, X(d), Y(yb), h * g.ky);
+        tulis(c, `${d} cm`, (X(0) + X(d)) / 2, g.lantai + 12, { ukuran: 12 });
+        tulis(c, 'tampak samping', g.sw / 2, 14, { ukuran: 12 });
+        /* tampak depan dinding */
+        const ww = g.sempit ? Math.min(240, W - 40) : W - g.sw - 24;
+        const wh = g.sempit ? H - g.sh - 40 : H - 50;
+        const wx = g.sempit ? (W - ww) / 2 : g.sw + 10, wy = g.sempit ? g.sh + 30 : 34;
+        const k = Math.min(wh / 220, ww / 170);
+        tulis(c, 'dinding dilihat dari depan', wx + ww / 2, wy - 14, { ukuran: 12 });
+        c.save(); c.beginPath(); c.rect(wx, wy, ww, wh); c.clip();
+        c.fillStyle = '#273252'; c.fillRect(wx, wy, ww, wh);
+        const terangDinding = c.createRadialGradient(wx + ww / 2, wy + wh - yl * k, 5, wx + ww / 2, wy + wh - yl * k, 170 * k);
+        terangDinding.addColorStop(0, `rgba(255,240,185,${L})`); terangDinding.addColorStop(1, `rgba(255,225,130,${L * .45})`);
+        c.fillStyle = terangDinding; c.fillRect(wx, wy, ww, wh);
+        c.fillStyle = '#141c36'; bentuk(c, jenis, wx + ww / 2, wy + wh - (yl + (yb - yl) * M) * k, h * M * k);
+        c.restore();
+        const tb = h * M;
+        ui.tulis(`Tinggi bayangan = ${h} × ${D} ÷ ${d} = <span class="besar"><b>${fmt(tb, 1)} cm</b></span><br>Benda ${h} cm, dinding ${D} cm dari senter. Bayangan ${fmt(M, 1)} kali lebih besar dari benda.${Math.abs(tb - 60) < 1 ? ' <b>Tantangan 60 cm berhasil!</b>' : ''}`);
+      }
+    };
+  }
+});
+
+/* ===== 6. Bayangan matahari ===== */
+function deklinasi(N) { /* Spencer, 1971; hasil dalam radian */
+  const g = 2 * Math.PI * (N - 1) / 365;
+  return .006918 - .399912 * Math.cos(g) + .070257 * Math.sin(g) - .006758 * Math.cos(2 * g) + .000907 * Math.sin(2 * g) - .002697 * Math.cos(3 * g) + .00148 * Math.sin(3 * g);
+}
+function matahari(lintang, N, jam) {
+  const f = rad(lintang), d = deklinasi(N), H = rad(15 * (jam - 12));
+  return {
+    timur: -Math.cos(d) * Math.sin(H),
+    utara: Math.cos(f) * Math.sin(d) - Math.sin(f) * Math.cos(d) * Math.cos(H),
+    atas: Math.sin(f) * Math.sin(d) + Math.cos(f) * Math.cos(d) * Math.cos(H)
+  };
+}
+function hariTanpaBayangan(lintang) {
+  const hasil = [];
+  const beda = N => deg(deklinasi(N)) - lintang;
+  for (let N = 1; N <= 365; N++) {
+    const a = beda(N), b = beda(N % 365 + 1);
+    if ((a <= 0 && b > 0) || (a >= 0 && b < 0)) hasil.push(Math.abs(a) < Math.abs(b) ? N : N % 365 + 1);
+  }
+  return hasil;
+}
+const tanggal = N => new Date(2026, 0, N).toLocaleDateString('id-ID', { day: 'numeric', month: 'long' });
+const jamTeks = j => { const m = Math.round(j * 60); return `${String(Math.floor(m / 60)).padStart(2, '0')}.${String(m % 60).padStart(2, '0')}`; };
+SIMS.push({
+  id: 'matahari', bab: 7, tab: 'Jam matahari',
+  judul: 'Bayangan dan Matahari',
+  lead: 'Sebuah tongkat setinggi 1 meter berdiri di lapangan. Bayangannya berubah sepanjang hari.',
+  tinggi: W => W < 560 ? 520 : 340,
+  coba: ['Tekan "Putar satu hari" dan amati bayangannya.', 'Kapan bayangan paling panjang? Kapan paling pendek?', 'Pilih kotamu, lalu tekan "Hari tanpa bayangan".'],
+  kenapa: '<p>Bumi berputar, sehingga Matahari <b>tampak</b> bergerak dari timur ke barat. Bayangan selalu mengarah menjauhi Matahari.</p><p>Pagi dan sore Matahari rendah, bayangan panjang. Siang hari Matahari tinggi, bayangan pendek.</p><p>Di Indonesia, dua kali setahun Matahari berada hampir tepat di atas kepala saat tengah hari. Bayangan tongkat tegak nyaris hilang. Inilah <b>hari tanpa bayangan</b> atau kulminasi.</p>',
+  hukum: { nama: 'Perbandingan pada segitiga bayangan', rumus: 'panjang bayangan = tinggi tongkat ÷ tan(tinggi Matahari)', arti: '"Tinggi Matahari" adalah sudut Matahari dari ufuk. Makin besar sudutnya, makin pendek bayangannya. Pada 45°, bayangan sama panjang dengan tongkatnya.' },
+  sekitar: 'Orang zaman dahulu membaca waktu dari arah bayangan dengan jam matahari. Waktunya bisa berbeda beberapa menit sampai puluhan menit dari jam dinding.',
+  mulai(st, ui) {
+    const kota = { aceh: ['Banda Aceh', 5.55], manado: ['Manado', 1.49], pontianak: ['Pontianak', -.03], jakarta: ['Jakarta', -6.2], surabaya: ['Surabaya', -7.25], kupang: ['Kupang', -10.18] };
+    let k = 'jakarta', N = 335, jam = 9, putar = false;
+    ui.daftar({ label: 'Kota', nilai: k, opsi: Object.entries(kota).map(([a, b]) => [a, b[0]]), ubah: v => { k = v; } });
+    const gj = ui.geser({ label: 'Jam matahari', min: 6, max: 18, step: .1, nilai: jam, tampil: jamTeks, ubah: v => { jam = v; putar = false; } });
+    const gn = ui.geser({ label: 'Tanggal', min: 1, max: 365, nilai: N, tampil: tanggal, ubah: v => { N = v; } });
+    ui.tombol('Putar satu hari', () => { jam = 6; putar = true; }, true);
+    ui.tombol('Hari tanpa bayangan', () => { const h = hariTanpaBayangan(kota[k][1]); N = h.find(x => x !== N) ?? h[0]; jam = 12; putar = false; gn.atur(N); gj.atur(jam); });
+    return {
+      gambar(dt) {
+        if (putar) { jam += dt * 1.5; if (jam >= 18) { jam = 18; putar = false; } gj.atur(jam); }
+        const { c, W, H } = st, sempit = W < 560, lintang = kota[k][1];
+        const s = matahari(lintang, N, jam), tinggiSudut = deg(Math.asin(clamp(s.atas, -1, 1)));
+        c.clearRect(0, 0, W, H);
+        const sw = sempit ? W : W * .6, sh = sempit ? 260 : H, tanah = sh - 56, cx = sw / 2;
+        const cerah = clamp(s.atas * 2.2, 0, 1);
+        c.fillStyle = `rgb(${30 + 100 * cerah},${40 + 150 * cerah},${80 + 160 * cerah})`; c.fillRect(0, 0, sw, tanah);
+        c.fillStyle = '#4f8f4a'; c.fillRect(0, tanah, sw, sh - tanah);
+        const R = Math.min(sw * .42, tanah - 26), sx = cx + s.timur * R, sy = tanah - s.atas * R;
+        const tongkat = Math.min(70, R * .4);
+        if (s.atas > 0) {
+          bulat(c, sx, sy, 22, 'rgba(255,220,80,.35)'); bulat(c, sx, sy, 14, '#ffd23f');
+          const ujung = cx - s.timur / Math.max(s.atas, .02) * tongkat;
+          garis(c, sx, sy, cx, tanah - tongkat, 'rgba(255,230,120,.8)', 1.5, [5, 5]);
+          garis(c, cx, tanah - tongkat, ujung, tanah + 3, 'rgba(255,230,120,.8)', 1.5, [5, 5]);
+          garis(c, cx, tanah + 5, ujung, tanah + 5, '#123016', 8);
+        }
+        garis(c, cx, tanah, cx, tanah - tongkat, '#8a4b1f', 8);
+        tulis(c, 'Barat', 30, tanah + 36); tulis(c, 'Timur', sw - 32, tanah + 36);
+        tulis(c, 'dilihat dari selatan', cx, sh - 14, { ukuran: 12 });
+        /* tampak atas: jam matahari */
+        const tx = sempit ? W / 2 : sw + (W - sw) / 2, ty = sempit ? sh + (H - sh) / 2 - 4 : H / 2 - 4;
+        const r = sempit ? Math.min((H - sh) / 2 - 30, W / 2 - 40) : Math.min((W - sw) / 2 - 26, H / 2 - 34);
+        bulat(c, tx, ty, r, '#25335c');
+        [['U', 0, -1], ['T', 1, 0], ['S', 0, 1], ['B', -1, 0]].forEach(([n, a, b]) => tulis(c, n, tx + a * (r + 12), ty + b * (r + 12)));
+        const meter = r / 3;
+        const ujungAtas = m => { let x = -m.timur / m.atas, y = -m.utara / m.atas; const L = Math.hypot(x, y); if (L > 3) { x *= 3 / L; y *= 3 / L; } return { x: tx + x * meter, y: ty - y * meter, L }; };
+        for (let j = 7; j <= 17; j++) {
+          const m = matahari(lintang, N, j); if (m.atas <= .05) continue;
+          const p = ujungAtas(m); if (p.L > 3) continue;
+          bulat(c, p.x, p.y, 2.5, '#ffd96a');
+          if (j % 2 === 1) tulis(c, `${j}`, p.x, p.y - 10, { ukuran: 11, warna: '#ffd96a' });
+        }
+        let teks;
+        if (s.atas > .005) {
+          const p = ujungAtas(s);
+          garis(c, tx, ty, p.x, p.y, '#05091a', 7);
+          const panjang = Math.hypot(s.timur, s.utara) / s.atas;
+          const arah = ['utara', 'timur laut', 'timur', 'tenggara', 'selatan', 'barat daya', 'barat', 'barat laut'][Math.round((deg(Math.atan2(-s.timur, -s.utara)) + 360) / 45) % 8];
+          teks = `Tinggi Matahari <b>${fmt(tinggiSudut)}°</b>. Panjang bayangan tongkat 1 m: <span class="besar"><b>${panjang > 20 ? 'lebih dari 20 m' : fmt(panjang, 2) + ' m'}</b></span>${panjang < .03 ? ' (hampir tidak ada bayangan!)' : `, ke arah ${arah}`}.`;
+        } else teks = 'Matahari berada di ufuk atau di bawahnya, jadi belum ada bayangan dari sinar matahari.';
+        bulat(c, tx, ty, 5, '#e8590c');
+        tulis(c, 'dilihat dari atas (angka = jam)', tx, ty + r + 28, { ukuran: 12 });
+        ui.tulis(`${teks}<br>Hari tanpa bayangan di ${kota[k][0]}: sekitar <b>${hariTanpaBayangan(lintang).map(tanggal).join('</b> dan <b>')}</b>.`);
+      }
+    };
+  }
+});
+
+/* ===== 7. Prisma dan pelangi ===== */
+/* [panjang gelombang (mikrometer), warna di layar, nama] */
+const SPEKTRUM = [[.700, '#ff3b30', 'Merah'], [.620, '#ff9500', 'Jingga'], [.580, '#ffdd0a', 'Kuning'], [.530, '#34d158', 'Hijau'], [.470, '#2a9dff', 'Biru'], [.445, '#6a6cff', 'Nila'], [.405, '#b455f0', 'Ungu']];
+/* Persamaan Cauchy: n = A + B / λ² */
+const MEDIA = { kerona: [1.5046, .0042], flinta: [1.728, .01342], air: [1.3243, .00311] };
+const indeks = (m, l) => MEDIA[m][0] + MEDIA[m][1] / (l * l);
+SIMS.push({
+  id: 'pelangi', bab: 7, tab: 'Prisma dan pelangi',
+  judul: 'Dari cahaya putih menjadi pelangi',
+  lead: 'Sinar putih masuk ke prisma atau tetes air hujan, lalu keluar berwarna-warni.',
+  tinggi: W => clamp(W * .6, 340, 430),
+  coba: ['Ubah sudut sinar yang masuk ke prisma. Warna mana yang paling banyak berbelok?', 'Ganti bahan prisma. Bahan mana yang pelanginya paling lebar?', 'Pilih "Tetes hujan", lalu tampilkan banyak sinar.'],
+  kenapa: '<p>Cahaya putih adalah <b>campuran banyak warna</b>. Saat pindah dari udara ke kaca atau air secara miring, cahaya berbelok. Ini disebut <b>pembiasan</b>.</p><p>Tiap warna berbelok sedikit berbeda: ungu paling banyak, merah paling sedikit. Karena itu warnanya terpisah.</p><p>Di tetes hujan, cahaya dibiaskan, dipantulkan di bagian belakang tetes, lalu dibiaskan lagi. Jutaan tetes bersama-sama membentuk pelangi.</p>',
+  hukum: { nama: 'Hukum Snellius (pembiasan)', rumus: 'n₁ × sin(sudut datang) = n₂ × sin(sudut bias)', arti: 'n disebut indeks bias, yaitu angka yang menunjukkan seberapa lambat cahaya di zat itu. Udara 1; air sekitar 1,33; kaca sekitar 1,5. Nilai n untuk ungu sedikit lebih besar daripada untuk merah.' },
+  sekitar: 'Pelangi setelah hujan (muncul saat Matahari ada di belakangmu), semprotan air di halaman, dan kilau warna di tepi kaca.',
+  mulai(st, ui) {
+    let mode = 'prisma', sudut = 55, bahan = 'flinta', b = .86, banyak = false;
+    ui.pilih({ label: 'Lihat pada', nilai: mode, opsi: [['prisma', 'Prisma'], ['tetes', 'Tetes hujan']], ubah: v => { mode = v; atur(); } });
+    const gs = ui.geser({ label: 'Sudut sinar masuk', min: 35, max: 80, nilai: sudut, tampil: v => v + '°', ubah: v => { sudut = v; } });
+    const pb = ui.pilih({ label: 'Bahan prisma', nilai: bahan, opsi: [['kerona', 'Kaca biasa'], ['flinta', 'Kaca flinta'], ['air', 'Air']], ubah: v => { bahan = v; } });
+    const gb = ui.geser({ label: 'Tempat sinar mengenai tetes', min: 5, max: 98, nilai: 86, tampil: v => v < 40 ? 'dekat tengah' : v < 75 ? 'agak ke atas' : 'dekat tepi atas', ubah: v => { b = v / 100; } });
+    const tb = ui.tombol('Tampilkan banyak sinar', () => { banyak = !banyak; tb.textContent = banyak ? 'Tampilkan satu sinar' : 'Tampilkan banyak sinar'; });
+    const atur = () => { const p = mode === 'prisma'; tampilkan(gs, p); tampilkan(pb, p); tampilkan(gb, !p); tb.style.display = p ? 'none' : ''; };
+    atur();
+    function prisma() {
+      const { c, W, H } = st;
+      const s = Math.min(W * .42, H * .66), t = s * Math.sqrt(3) / 2, px = W * .4, py = H * .46;
+      const A = { x: px, y: py - t * 2 / 3 }, B = { x: px - s / 2, y: py + t / 3 }, C = { x: px + s / 2, y: py + t / 3 };
+      c.fillStyle = 'rgba(150,200,255,.13)'; c.strokeStyle = '#9cc8ff'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(A.x, A.y); c.lineTo(B.x, B.y); c.lineTo(C.x, C.y); c.closePath(); c.fill(); c.stroke();
+      const masuk = { x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 };
+      const nAB = { x: -Math.cos(rad(30)), y: -Math.sin(rad(30)) };
+      const arah = rad(30 - sudut), d0 = { x: Math.cos(arah), y: Math.sin(arah) };
+      const jauh = masuk.x - 8;
+      const awal = { x: masuk.x - d0.x * jauh / d0.x, y: masuk.y - d0.y * jauh / d0.x };
+      garis(c, awal.x, awal.y, masuk.x, masuk.y, '#fff', 5);
+      garis(c, masuk.x, masuk.y, masuk.x + nAB.x * 70, masuk.y + nAB.y * 70, '#8fa3d1', 1, [4, 4]);
+      const belok = [], berkas = [];
+      let total = 0, xLayar = W - 34;
+      SPEKTRUM.forEach(([l, warna], idx) => {
+        const n = indeks(bahan, l);
+        let d = bias(d0, nAB, 1, n), o = masuk, sisiAwal = 'AB';
+        const titik = [o];
+        for (let k = 0; k < 5; k++) {
+          let kena = null;
+          [['AB', A, B], ['BC', B, C], ['CA', C, A]].forEach(([nama, p, q]) => {
+            if (nama === sisiAwal) return;
+            const h = potong(o, d, p, q); if (h && (!kena || h.t < kena.t)) kena = { ...h, nama };
+          });
+          if (!kena) break;
+          o = { x: kena.x, y: kena.y }; titik.push(o); sisiAwal = kena.nama;
+          const nn = { x: kena.nx, y: kena.ny };
+          const keluar = bias(d, nn, n, 1);
+          if (!keluar) { d = pantulkan(d, nn); if (idx === 0 || idx === 6) total++; continue; }
+          d = keluar;
+          if (d.x > 0 && d.y > 0) xLayar = Math.max(C.x + 24, Math.min(xLayar, o.x + d.x * (H - 20 - o.y) / d.y));
+          let delta = Math.abs(deg(Math.atan2(d.y, d.x)) - (30 - sudut));
+          if (delta > 180) delta = 360 - delta;
+          belok[idx] = delta;
+          berkas[idx] = d;
+          break;
+        }
+        berkas[idx] = { d: berkas[idx], titik, warna };
+      });
+      kotak(c, xLayar, 12, 12, H - 24, 3, '#d9e2f5');
+      berkas.forEach(({ d, titik, warna }) => {
+        if (d) {
+          const o = titik[titik.length - 1];
+          let t2 = d.x > 0 ? (xLayar - o.x) / d.x : 2000;
+          if (d.y > 0) t2 = Math.min(t2, (H - 4 - o.y) / d.y);
+          if (d.y < 0) t2 = Math.min(t2, (4 - o.y) / d.y);
+          const ujung = { x: o.x + d.x * t2, y: o.y + d.y * t2 };
+          titik.push(ujung);
+          jalur(c, titik, warna, 2.2);
+          if (Math.abs(ujung.x - xLayar) < 1) bulat(c, xLayar + 6, ujung.y, 4.5, warna);
+        } else jalur(c, titik, warna, 2.2);
+      });
+      tulis(c, 'sinar putih', 6, clamp(awal.y + 22, 14, H - 14), { rata: 'left' });
+      tulis(c, 'layar', xLayar - 24, 22);
+      const nm = indeks(bahan, .7), nu = indeks(bahan, .405);
+      ui.tulis(total
+        ? '<b>Pemantulan total:</b> sudut di dalam prisma terlalu miring, sehingga cahaya memantul di dalam dulu. Perbesar sudut sinar masuk.'
+        : `Sinar <b>merah</b> berbelok ${fmt(belok[0], 1)}°, sinar <b>ungu</b> berbelok ${fmt(belok[6], 1)}°. Selisihnya <span class="besar"><b>${fmt(belok[6] - belok[0], 1)}°</b></span>.<br>Indeks bias bahan: merah ${fmt(nm, 3)}, ungu ${fmt(nu, 3)}.`);
+    }
+    const lacakTetes = (bb, n, O, R) => {
+      const potongLingkaran = (o, d) => { const t = -2 * ((o.x - O.x) * d.x + (o.y - O.y) * d.y); return { x: o.x + d.x * t, y: o.y + d.y * t }; };
+      const normal = p => ({ x: (p.x - O.x) / R, y: (p.y - O.y) / R });
+      const p1 = { x: O.x - R * Math.sqrt(1 - bb * bb), y: O.y - R * bb };
+      const d1 = bias({ x: 1, y: 0 }, normal(p1), 1, n);
+      const p2 = potongLingkaran(p1, d1);
+      const d2 = pantulkan(d1, normal(p2));
+      const p3 = potongLingkaran(p2, d2);
+      const d3 = bias(d2, normal(p3), n, 1);
+      return { titik: [p1, p2, p3], d: d3, sudut: deg(Math.acos(clamp(-d3.x, -1, 1))) };
+    };
+    function tetes() {
+      const { c, W, H } = st;
+      const R = Math.min(W * .22, H * .27), O = { x: W * .62, y: R + 26 };
+      bulat(c, O.x, O.y, R, 'rgba(100,175,255,.2)');
+      c.strokeStyle = '#9cc8ff'; c.lineWidth = 2; c.beginPath(); c.arc(O.x, O.y, R, 0, 7); c.stroke();
+      const gambarSatu = (bb, idx, alfa, lebar) => {
+        const [l, warna] = SPEKTRUM[idx], h = lacakTetes(bb, indeks('air', l), O, R), p3 = h.titik[2];
+        c.globalAlpha = alfa;
+        jalur(c, [...h.titik, { x: p3.x + h.d.x * 900, y: p3.y + h.d.y * 900 }], warna, lebar);
+        c.globalAlpha = 1;
+        return h;
+      };
+      let teks;
+      if (banyak) {
+        for (let k = 1; k <= 40; k++) {
+          const bb = k / 41;
+          garis(c, 0, O.y - R * bb, O.x - R * Math.sqrt(1 - bb * bb), O.y - R * bb, 'rgba(255,255,255,.28)', 1);
+          gambarSatu(bb, 0, .38, 1.2); gambarSatu(bb, 6, .38, 1.2);
+        }
+      } else {
+        garis(c, 0, O.y - R * b, O.x - R * Math.sqrt(1 - b * b), O.y - R * b, '#fff', 4);
+      }
+      const hasil = banyak ? null : SPEKTRUM.map((_, i) => gambarSatu(b, i, 1, 2));
+      const puncak = idx => { let m = 0; for (let k = 1; k < 1000; k++) m = Math.max(m, lacakTetes(k / 1000, indeks('air', SPEKTRUM[idx][0]), O, R).sudut); return m; };
+      tulis(c, 'sinar matahari', 58, 14);
+      tulis(c, 'tetes air (diperbesar)', O.x, O.y + R + 14);
+      tulis(c, 'sinar keluar ke mata pengamat', W - 8, H - 14, { rata: 'right', ukuran: 12 });
+      teks = banyak
+        ? `Banyak sinar menumpuk di sudut paling besar: merah <b>${fmt(puncak(0), 1)}°</b>, ungu <b>${fmt(puncak(6), 1)}°</b>. Tumpukan cahaya itulah yang kita lihat sebagai pelangi.`
+        : `Sinar keluar pada sudut: merah <b>${fmt(hasil[0].sudut, 1)}°</b>, ungu <b>${fmt(hasil[6].sudut, 1)}°</b> dari arah datangnya.<br>Sudut paling besar yang bisa dicapai: merah ${fmt(puncak(0), 1)}°, ungu ${fmt(puncak(6), 1)}°.`;
+      ui.tulis(teks);
+    }
+    let kunci = '';
+    return {
+      gambar() {
+        const baru = [mode, sudut, bahan, b, banyak, st.W, st.H].join();
+        if (baru === kunci) return;
+        kunci = baru; st.c.clearRect(0, 0, st.W, st.H);
+        mode === 'prisma' ? prisma() : tetes();
+      }
+    };
+  }
+});
+
+/* ===== 8. Campur warna ===== */
+const keLinear = v => v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
+const keLayar = v => v <= .0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - .055;
+SIMS.push({
+  id: 'warna', bab: 7, tab: 'Campur warna',
+  judul: 'Mencampur warna cahaya',
+  lead: 'Tiga senter berwarna menyorot dinding putih di ruang gelap. Setelah itu, putar roda warna.',
+  tinggi: W => clamp(W * .65, 340, 420),
+  coba: ['Tarik lingkaran cahaya agar saling menimpa.', 'Warna apa yang muncul dari merah + hijau?', 'Pilih "Roda warna", lalu percepat putarannya.'],
+  kenapa: '<p>Saat cahaya berwarna ditumpuk, cahayanya <b>bertambah</b>. Merah, hijau, dan biru bersama-sama menjadi putih. Ini berbeda dengan mencampur cat, yang makin lama makin gelap.</p><p>Roda warna yang berputar cepat membuat mata tidak sempat membedakan tiap warna, sehingga semuanya bercampur. Roda kertas biasanya tampak <b>putih kusam atau abu-abu muda</b>, bukan putih terang, karena cat menyerap sebagian cahaya.</p>',
+  hukum: { nama: 'Penjumlahan cahaya (warna aditif)', rumus: 'merah + hijau + biru = putih', arti: 'Mata kita punya tiga jenis sel penangkap warna yang peka terhadap daerah merah, hijau, dan biru.' },
+  sekitar: 'Layar HP dan televisi tersusun dari titik-titik kecil merah, hijau, dan biru. Lampu panggung juga mencampur warna.',
+  mulai(st, ui) {
+    let mode = 'senter', rps = 1, sudutRoda = 0;
+    const kuat = [100, 100, 100];
+    const pusat = [[.5, .35], [.4, .64], [.6, .64]];
+    ui.pilih({ label: 'Percobaan', nilai: mode, opsi: [['senter', 'Tiga senter'], ['roda', 'Roda warna']], ubah: v => { mode = v; atur(); } });
+    const g = ['merah', 'hijau', 'biru'].map((n, i) => ui.geser({ label: 'Senter ' + n, min: 0, max: 100, nilai: 100, tampil: v => v + '%', ubah: v => { kuat[i] = v; } }));
+    const gr = ui.geser({ label: 'Kecepatan putar', min: 0, max: 30, step: .5, nilai: rps, tampil: v => fmt(v, 1) + ' putaran per detik', ubah: v => { rps = v; } });
+    const atur = () => { g.forEach(x => tampilkan(x, mode === 'senter')); tampilkan(gr, mode === 'roda'); };
+    atur();
+    const jari = () => Math.min(st.W * .22, st.H * .27);
+    st.tarik({
+      kena: p => { if (mode !== 'senter') return null; for (let i = 2; i >= 0; i--) if (Math.hypot(p.x - pusat[i][0] * st.W, p.y - pusat[i][1] * st.H) < jari()) return i; return null; },
+      geser: (p, i) => { pusat[i] = [clamp(p.x / st.W, .1, .9), clamp(p.y / st.H, .15, .85)]; }
+    });
+    const cat = ['#d82020', '#ff9a00', '#ffe000', '#00e660', '#00c0f0', '#1e6ae6', '#8a4ae6'];
+    const lin = cat.map(h => [1, 3, 5].map(i => keLinear(parseInt(h.slice(i, i + 2), 16) / 255)));
+    const rgb = v => `rgb(${v.map(x => Math.round(255 * keLayar(x))).join()})`;
+    return {
+      gambar(dt) {
+        const { c, W, H } = st;
+        c.clearRect(0, 0, W, H);
+        if (mode === 'senter') {
+          c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+          c.save(); c.globalCompositeOperation = 'lighter';
+          pusat.forEach(([x, y], i) => {
+            const v = [0, 0, 0]; v[i] = kuat[i] / 100;
+            bulat(c, x * W, y * H, jari(), rgb(v));
+          });
+          c.restore();
+          const ada = kuat.map(k => k >= 50);
+          const nama = { '111': 'putih', '110': 'kuning', '101': 'magenta (merah keunguan)', '011': 'sian (biru muda)', '100': 'merah', '010': 'hijau', '001': 'biru', '000': 'gelap atau redup' };
+          ui.tulis(`Jika ketiga lingkaran bertumpuk, warnanya kira-kira <span class="besar"><b>${nama[ada.map(Number).join('')]}</b></span>.<br>Merah + hijau = kuning. Merah + biru = magenta. Hijau + biru = sian.`);
+        } else {
+          const tau = .05; /* mata menggabungkan cahaya selama kira-kira 1/20 detik */
+          sudutRoda += Math.min(rps, 1.2) * 360 * dt;
+          const sapu = Math.round(clamp(rps * tau, 0, 1) * 360);
+          const warnaDi = a => lin[Math.floor((((a % 360) + 360) % 360) / (360 / 7))];
+          const jumlah = [0, 0, 0], n = Math.max(1, sapu);
+          for (let j = 0; j < n; j++) { const w = warnaDi(-j); for (let k = 0; k < 3; k++) jumlah[k] += w[k]; }
+          const R = Math.min(W * .38, H * .43), cx = W / 2, cy = H / 2;
+          for (let a = 0; a < 360; a++) {
+            c.fillStyle = rgb(jumlah.map(v => v / n));
+            c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R, rad(a + sudutRoda), rad(a + sudutRoda + 1.6)); c.fill();
+            const masuk = warnaDi(a + 1), keluar = warnaDi(a + 1 - n);
+            for (let k = 0; k < 3; k++) jumlah[k] += masuk[k] - keluar[k];
+          }
+          bulat(c, cx, cy, 9, '#2b3557');
+          const rata = [0, 1, 2].map(k => lin.reduce((s, w) => s + w[k], 0) / 7);
+          ui.tulis(sapu >= 360
+            ? `<span class="besar"><b>Semua warna menyatu</b></span><br>Mata melihat satu warna abu-abu muda <span style="display:inline-block;width:1em;height:1em;border-radius:50%;vertical-align:middle;background:${rgb(rata)};border:1px solid #888"></span>, hasil rata-rata ketujuh warna.`
+            : rps === 0 ? 'Roda diam: ketujuh warna terlihat satu per satu.' : 'Warna mulai kabur dan bercampur. Percepat lagi!');
+        }
+      }
+    };
+  }
+});
+
+/* ===== 9. Getaran jadi bunyi ===== */
+const V_UDARA = 343;
+SIMS.push({
+  id: 'getar', bab: 8, tab: 'Getaran',
+  judul: 'Bunyi berasal dari getaran',
+  lead: 'Ubah cepat dan besarnya getaran, lihat udaranya, lalu dengarkan hasilnya. Mulai dengan volume HP atau komputer yang pelan.',
+  tinggi: () => 360,
+  coba: ['Tekan "Bunyikan". Naikkan frekuensi. Nadanya jadi tinggi atau rendah?', 'Naikkan amplitudo. Apa yang berubah: tinggi nada atau kerasnya?', 'Perhatikan titik kuning. Apakah ia ikut berjalan jauh bersama bunyi?'],
+  kenapa: '<p>Pengeras suara bergetar maju mundur dan mendorong udara. Udara menjadi <b>rapat</b> dan <b>renggang</b> bergantian. Pola ini merambat sampai ke gendang telinga.</p><p>Partikel udara hanya bergoyang di tempatnya. Yang berpindah adalah <b>getarannya</b>.</p><ul><li><b>Frekuensi</b> (getaran per detik) menentukan tinggi rendah bunyi.</li><li><b>Amplitudo</b> (besar getaran) menentukan kuat lemah bunyi.</li></ul>',
+  hukum: { nama: 'Persamaan gelombang', rumus: 'cepat rambat = frekuensi × panjang gelombang', arti: 'Satuan frekuensi adalah hertz (Hz). Telinga manusia kira-kira mendengar 20 Hz sampai 20.000 Hz. Kelelawar dan lumba-lumba memakai bunyi yang lebih tinggi lagi (ultrasonik).' },
+  sekitar: 'Peluit dan kicau burung bergetar cepat (nada tinggi). Gong besar bergetar lambat (nada rendah). Pegang lehermu saat berbicara: pita suaramu bergetar.',
+  mulai(st, ui) {
+    let f = 220, amp = .6, osc = null, gain = null, t = 0;
+    const dariGeser = v => Math.round(50 * Math.pow(40, v / 100));
+    const keGeser = x => 100 * Math.log(x / 50) / Math.log(40);
+    const volume = () => .22 * amp * amp;
+    const segar = () => { if (osc) { const n = Suara.ctx.currentTime; osc.frequency.setTargetAtTime(f, n, .02); gain.gain.setTargetAtTime(volume(), n, .02); } };
+    const mati = () => { if (osc) { try { osc.stop(); } catch (e) { /* sudah berhenti */ } osc = null; tombol.textContent = 'Bunyikan'; } };
+    const gf = ui.geser({ label: 'Frekuensi (tinggi rendah)', min: 0, max: 100, step: .1, nilai: keGeser(f), tampil: v => fmt(dariGeser(v)) + ' Hz', ubah: v => { f = dariGeser(v); segar(); } });
+    ui.geser({ label: 'Amplitudo (kuat lemah)', min: 0, max: 100, nilai: amp * 100, tampil: v => v + '%', ubah: v => { amp = v / 100; segar(); } });
+    const tombol = ui.tombol('Bunyikan', () => {
+      if (osc) return mati();
+      const a = Suara.ambil(); if (!a) return;
+      osc = a.createOscillator(); gain = a.createGain();
+      gain.gain.value = 0; osc.frequency.value = f;
+      osc.connect(gain); gain.connect(a.destination);
+      Suara.catat(osc).start();
+      gain.gain.setTargetAtTime(volume(), a.currentTime, .03);
+      tombol.textContent = 'Matikan bunyi';
+    }, true);
+    [['Nada rendah', 110], ['Nada La', 440], ['Nada tinggi', 1500]].forEach(([n, x]) => ui.tombol(n, () => { f = x; gf.atur(keGeser(x)); segar(); }));
+    return {
+      berhenti: mati,
+      gambar(dt) {
+        t += dt;
+        const { c, W } = st;
+        c.clearRect(0, 0, W, st.H);
+        const x0 = 56, lebar = W - x0 - 8, pxm = lebar / 4; /* layar = 4 meter udara */
+        const lambda = V_UDARA / f * pxm, k = 2 * Math.PI / lambda;
+        const omega = 2 * Math.PI * f / 200; /* diperlambat 200 kali */
+        const A = amp * Math.min(14, .8 / k);
+        const geser = x => A * Math.sin(omega * t - k * x);
+        const membran = geser(0);
+        kotak(c, 8, 62, 24, 96, 4, '#58658f');
+        c.fillStyle = '#9aa8cc'; c.beginPath(); c.moveTo(30, 88); c.lineTo(46 + membran, 48); c.lineTo(46 + membran, 172); c.lineTo(30, 132); c.fill();
+        const jarak = 9;
+        for (let baris = 0; baris < 12; baris++) {
+          for (let x = (baris % 3) * 3, n = 0; x < lebar; x += jarak, n++) {
+            const acak = Math.sin(n * 91.7 + baris * 47.3) * 2;
+            bulat(c, x0 + x + acak + geser(x), 52 + baris * 10.5 + acak, 2, 'rgba(160,215,255,.85)');
+          }
+        }
+        const xt = lebar * .45;
+        garis(c, x0 + xt, 36, x0 + xt, 186, 'rgba(255,225,77,.35)', 1, [3, 4]);
+        bulat(c, x0 + xt + geser(xt), 110, 5.5, '#ffe14d');
+        tulis(c, 'udara (gerak diperlambat 200 kali)', x0 + lebar / 2, 20, { ukuran: 12 });
+        /* grafik tekanan: sebanding dengan -ds/dx */
+        const gy = 275, tg = 62;
+        garis(c, x0, gy, x0 + lebar, gy, '#54648c', 1);
+        c.beginPath(); c.strokeStyle = '#4fd8cc'; c.lineWidth = 2.5;
+        for (let x = 0; x <= lebar; x += 1.5) { const y = gy - tg * amp * Math.cos(omega * t - k * x); x ? c.lineTo(x0 + x, y) : c.moveTo(x0, y); }
+        c.stroke();
+        tulis(c, 'rapat', 28, gy - tg * .8, { ukuran: 12 }); tulis(c, 'renggang', 30, gy + tg * .8, { ukuran: 12 });
+        tulis(c, 'grafik tekanan udara', x0 + lebar / 2, 194, { ukuran: 12 });
+        garis(c, x0, 346, x0 + pxm, 346, '#dce6ff', 2); garis(c, x0, 341, x0, 351, '#dce6ff', 2); garis(c, x0 + pxm, 341, x0 + pxm, 351, '#dce6ff', 2);
+        tulis(c, '1 meter', x0 + pxm / 2, 336, { ukuran: 11 });
+        ui.tulis(`Bergetar <span class="besar"><b>${fmt(f)} kali per detik</b></span> (${fmt(f)} Hz): nada ${f < 200 ? 'rendah' : f < 800 ? 'sedang' : 'tinggi'}.<br>Panjang gelombang = ${V_UDARA} ÷ ${fmt(f)} = <b>${fmt(V_UDARA / f, 2)} meter</b>.`);
+      }
+    };
+  }
+});
+
+/* ===== 10. Senar gitar ===== */
+const NADA = [['C', 'Do'], ['C♯', 'Di'], ['D', 'Re'], ['D♯', 'Ri'], ['E', 'Mi'], ['F', 'Fa'], ['F♯', 'Fi'], ['G', 'Sol'], ['G♯', 'Sel'], ['A', 'La'], ['A♯', 'Li'], ['B', 'Si']];
+SIMS.push({
+  id: 'gitar', bab: 8, tab: 'Senar gitar',
+  judul: 'Mengatur nada senar gitar',
+  lead: 'Ubah panjang, kekencangan, dan tebal senar. Lalu petik.',
+  tinggi: () => 260,
+  coba: ['Petik, lalu kencangkan senar dan petik lagi.', 'Pendekkan senar dari 64 cm menjadi 32 cm. Frekuensinya jadi berapa kali?', 'Bandingkan senar tipis dan tebal.', 'Petik pelan lalu kuat. Apakah nadanya berubah?'],
+  kenapa: '<p>Senar yang <b>pendek, kencang, dan tipis</b> bergetar lebih cepat, jadi nadanya tinggi. Senar yang panjang, kendur, dan tebal bergetar lebih lambat, jadi nadanya rendah.</p><p>Memetik lebih kuat membuat simpangan senar lebih besar. Bunyinya lebih <b>keras</b>, tetapi nadanya tetap.</p>',
+  hukum: { nama: 'Hukum Mersenne untuk senar', rumus: 'f = 1 ÷ (2 × L) × √(T ÷ μ)', arti: 'f = frekuensi, L = panjang senar, T = tegangan (kekencangan) dalam newton, μ = massa setiap 1 meter senar. Jika L dijadikan setengah, f menjadi dua kali.' },
+  sekitar: 'Pemain gitar menekan senar untuk memendekkan bagian yang bergetar, dan memutar penala untuk mengencangkannya. Kecapi dan biola bekerja dengan cara serupa.',
+  mulai(st, ui) {
+    let L = 64, T = 70, tebal = 'sedang', petikan = .6, waktuPetik = 0, t = 0;
+    const MU = { tipis: .0004, sedang: .0016, tebal: .006 }; /* kg per meter */
+    const f = () => Math.sqrt(T / MU[tebal]) / (2 * L / 100);
+    ui.geser({ label: 'Panjang senar', min: 30, max: 65, nilai: L, tampil: v => v + ' cm', ubah: v => { L = v; } });
+    ui.geser({ label: 'Kekencangan', min: 30, max: 90, nilai: T, tampil: v => v + ' newton', ubah: v => { T = v; } });
+    ui.pilih({ label: 'Tebal senar', nilai: tebal, opsi: [['tipis', 'Tipis'], ['sedang', 'Sedang'], ['tebal', 'Tebal']], ubah: v => { tebal = v; } });
+    ui.geser({ label: 'Kuat petikan', min: 10, max: 100, nilai: 60, tampil: v => v < 40 ? 'pelan' : v < 75 ? 'sedang' : 'kuat', ubah: v => { petikan = v / 100; } });
+    const petik = () => {
+      waktuPetik = 2.5;
+      const frek = f(), p = .2; /* dipetik pada 1/5 panjang senar */
+      /* deret Fourier senar yang dipetik: amplitudo harmonik ke-n sebanding sin(nπp)/n² */
+      const h = [];
+      for (let n = 1; n <= 14; n++) h.push(Math.sin(n * Math.PI * p) / (n * n));
+      Suara.diam();
+      Suara.putar(Suara.gelombang(2, s => h.reduce((a, v, i) => a + v * Math.sin(2 * Math.PI * (i + 1) * frek * s) * Math.exp(-s * (1.6 + .5 * i)), 0) * Math.min(1, s / .003)), .75 * petikan);
+    };
+    ui.tombol('Petik senar', petik, true);
+    st.tarik({ kena: p => Math.abs(p.y - st.H / 2) < 40 ? 1 : null, geser: () => { if (waktuPetik < 2.2) petik(); } });
+    return {
+      gambar(dt) {
+        t += dt; waktuPetik = Math.max(0, waktuPetik - dt);
+        const { c, W, H } = st;
+        c.clearRect(0, 0, W, H);
+        const panjang = (W - 80) * L / 65, x0 = 40, x1 = x0 + panjang, y = H / 2;
+        kotak(c, 16, y - 56, W - 32, 112, 40, '#8a4b1f');
+        bulat(c, x0 + Math.min(panjang * .8, W - 150), y, 34, '#3a1d0a');
+        const luruh = waktuPetik > 0 ? Math.exp(-(2.5 - waktuPetik) * 1.3) : 0;
+        const A = 42 * petikan * luruh;
+        const fase = 2 * Math.PI * f() / 100 * t; /* diperlambat 100 kali */
+        const lebar = { tipis: 1.5, sedang: 3, tebal: 5.5 }[tebal];
+        [Math.cos(fase), .0].forEach((ayun, idx) => {
+          if (idx === 1 && A < 1) return;
+          c.beginPath(); c.strokeStyle = idx ? 'rgba(255,240,200,.28)' : '#fff2c4'; c.lineWidth = idx ? 1 : lebar;
+          for (const tanda of idx ? [1, -1] : [1]) {
+            for (let i = 0; i <= 60; i++) {
+              const u = i / 60, yy = y + (idx ? tanda : ayun) * A * Math.sin(Math.PI * u);
+              i ? c.lineTo(x0 + u * panjang, yy) : c.moveTo(x0, yy);
+            }
+          }
+          c.stroke();
+        });
+        kotak(c, x0 - 7, y - 24, 8, 48, 2, '#e9e2d0'); kotak(c, x1, y - 24, 8, 48, 2, '#e9e2d0');
+        garis(c, x0, y + 78, x1, y + 78, '#dce6ff', 1.5); garis(c, x0, y + 72, x0, y + 84, '#dce6ff', 1.5); garis(c, x1, y + 72, x1, y + 84, '#dce6ff', 1.5);
+        tulis(c, `${L} cm`, (x0 + x1) / 2, y + 94);
+        tulis(c, 'sentuh senar untuk memetik', W / 2, 20, { ukuran: 12 });
+        tulis(c, '(getaran diperlambat 100 kali)', W / 2, 38, { ukuran: 12 });
+        const midi = Math.round(69 + 12 * Math.log2(f() / 440)), n = NADA[((midi % 12) + 12) % 12];
+        ui.tulis(`Frekuensi: <span class="besar"><b>${fmt(f())} Hz</b></span><br>Paling dekat dengan nada <b>${n[0]} (${n[1]})</b>.`);
+      }
+    };
+  }
+});
+
+/* ===== 11. Jauh dan dekat ===== */
+SIMS.push({
+  id: 'jarak', bab: 8, tab: 'Jauh dekat',
+  judul: 'Menyebar ke segala arah',
+  lead: 'Lonceng sekolah dibunyikan di tengah lapangan. Pindahkan temanmu ke mana saja.',
+  tinggi: W => clamp(W * .8, 420, 480),
+  coba: ['Tarik anak ke utara, selatan, timur, dan barat. Apakah selalu bisa mendengar?', 'Bandingkan bunyi di jarak 4 m, 8 m, dan 16 m.', 'Tekan "Dengarkan" dari dekat, lalu dari jauh.'],
+  kenapa: '<p>Getaran lonceng merambat <b>ke segala arah</b>, seperti bola yang makin lama makin besar.</p><p>Energi yang sama harus dibagi ke permukaan yang makin luas. Jadi setiap telinga yang jauh hanya menerima sedikit bagian. Karena itu bunyi terdengar makin lemah.</p><p>Bunyi yang keras juga menggetarkan gendang telinga lebih kuat. Jaga telingamu dari bunyi yang terlalu keras.</p>',
+  hukum: { nama: 'Hukum kuadrat terbalik', rumus: 'intensitas sebanding dengan 1 ÷ jarak²', arti: 'Jarak 2 kali lebih jauh membuat intensitas tinggal 1/4. Dalam satuan desibel (dB), turun kira-kira 6 dB setiap jarak digandakan.' },
+  sekitar: 'Sirene ambulans makin keras saat mendekat. Bel sekolah terdengar lebih jelas di kelas yang dekat.',
+  mulai(st, ui) {
+    let r = 8, arah = .3, L1 = 90, cincin = [], jeda = 0;
+    ui.pilih({ label: 'Pukulan lonceng', nilai: 90, opsi: [[80, 'Pelan'], [90, 'Sedang'], [100, 'Kuat']], ubah: v => { L1 = v; } });
+    const gr = ui.geser({ label: 'Jarak anak dari lonceng', min: 1, max: 32, step: .5, nilai: r, tampil: v => fmt(v, 1) + ' m', ubah: v => { r = v; } });
+    ui.tombol('Dengarkan lonceng', () => { Suara.diam(); Suara.putar(Suara.lonceng(), .9 * Math.pow(10, (L1 - 100) / 20) / r); cincin.push(0); }, true);
+    const geo = () => { const { W, H } = st; const pt = H - 150; return { cx: W / 2, cy: pt / 2, pt, pxm: Math.min(W / 2 - 24, pt / 2 - 14) / 16 }; };
+    const posisi = () => { const g = geo(); return { x: clamp(g.cx + r * g.pxm * Math.cos(arah), 14, st.W - 14), y: clamp(g.cy + r * g.pxm * Math.sin(arah), 20, g.pt - 22) }; };
+    st.tarik({
+      kena: p => { const q = posisi(); return Math.hypot(p.x - q.x, p.y - q.y) < 34 ? 1 : null; },
+      geser: p => {
+        const g = geo(), x = clamp(p.x, 14, st.W - 14), y = clamp(p.y, 20, g.pt - 22);
+        arah = Math.atan2(y - g.cy, x - g.cx);
+        r = clamp(Math.round(Math.hypot(x - g.cx, y - g.cy) / g.pxm * 2) / 2, 1, 32); gr.atur(r);
+      }
+    });
+    const level = x => L1 - 20 * Math.log10(x);
+    return {
+      gambar(dt) {
+        const { c, W, H } = st, g = geo();
+        c.clearRect(0, 0, W, H);
+        jeda -= dt; if (jeda <= 0) { cincin.push(0); jeda = .7; }
+        c.save(); c.beginPath(); c.rect(0, 0, W, g.pt); c.clip();
+        c.fillStyle = '#17372f'; c.fillRect(0, 0, W, g.pt);
+        cincin = cincin.map(x => x + dt * 9).filter(x => x < 45);
+        cincin.forEach(x => {
+          c.strokeStyle = `rgba(110,240,225,${clamp(2.2 / (x + 1.6), 0, .95)})`; c.lineWidth = 3;
+          c.beginPath(); c.arc(g.cx, g.cy, x * g.pxm, 0, 7); c.stroke();
+        });
+        const q = posisi();
+        garis(c, g.cx, g.cy, q.x, q.y, 'rgba(255,255,255,.45)', 1.5, [5, 5]);
+        c.fillStyle = '#ffc23d'; c.beginPath(); c.moveTo(g.cx - 14, g.cy + 10); c.quadraticCurveTo(g.cx - 10, g.cy - 20, g.cx, g.cy - 18); c.quadraticCurveTo(g.cx + 10, g.cy - 20, g.cx + 14, g.cy + 10); c.fill();
+        bulat(c, g.cx, g.cy + 13, 4, '#ffc23d');
+        anak(c, q.x, q.y, .85, '#ff7a59');
+        c.restore();
+        tulis(c, 'lapangan dilihat dari atas', 90, 14, { ukuran: 11 });
+        /* grafik dB terhadap jarak */
+        const x0 = 42, x1 = W - 14, y0 = H - 30, y1 = g.pt + 18;
+        const X = d => x0 + (d - 1) / 31 * (x1 - x0), Y = v => y0 - (v - 40) / 62 * (y0 - y1);
+        [40, 60, 80, 100].forEach(v => { garis(c, x0, Y(v), x1, Y(v), '#2c395e', 1); tulis(c, `${v}`, x0 - 16, Y(v), { ukuran: 11 }); });
+        [1, 8, 16, 24, 32].forEach(d => tulis(c, `${d} m`, clamp(X(d), x0 + 8, x1 - 14), y0 + 16, { ukuran: 11 }));
+        tulis(c, 'kuat bunyi (dB)', x0 + 6, g.pt + 8, { ukuran: 11, rata: 'left' });
+        const kurva = []; for (let d = 1; d <= 32; d += .25) kurva.push({ x: X(d), y: Y(level(d)) });
+        jalur(c, kurva, '#4fd8cc', 2.5);
+        bulat(c, X(r), Y(level(r)), 6, '#ff7a59');
+        const v = level(r);
+        const kata = v >= 85 ? 'sangat keras, jangan lama-lama' : v >= 70 ? 'keras' : v >= 55 ? 'sedang' : 'pelan';
+        ui.tulis(`Di jarak ${fmt(r, 1)} m: <span class="besar"><b>${fmt(v)} dB</b></span> (${kata}).<br>Kalau jaraknya dua kali (${fmt(r * 2, 1)} m): ${fmt(level(r * 2))} dB, intensitasnya tinggal seperempat.`);
+      }
+    };
+  }
+});
+
+/* ===== 12. Medium perambatan ===== */
+SIMS.push({
+  id: 'medium', bab: 8, tab: 'Padat, cair, gas',
+  judul: 'Lomba bunyi: gas, cair, padat, dan hampa',
+  lead: 'Bunyi berangkat bersamaan lewat empat jalur. Siapa yang sampai duluan?',
+  tinggi: () => 400,
+  coba: ['Tebak urutan pemenangnya, lalu tekan "Mulai lomba". Waktunya sama dengan waktu asli.', 'Ubah jarak lintasan. Apakah urutannya berubah?', 'Kenapa jalur hampa udara tidak pernah selesai?'],
+  kenapa: '<p>Bunyi <b>butuh perantara (medium)</b>. Getaran diteruskan dari satu partikel ke partikel di sebelahnya.</p><p>Di zat padat, partikel berdekatan dan saling mengikat kuat, sehingga dorongan cepat diteruskan. Di gas, partikel berjauhan, sehingga lebih lambat. Di ruang hampa tidak ada partikel, jadi bunyi tidak bisa lewat.</p><p>Karena itu astronaut di luar stasiun angkasa berbicara memakai <b>gelombang radio</b>.</p>',
+  hukum: { nama: 'Cepat rambat bunyi', rumus: 'waktu = jarak ÷ cepat rambat', arti: 'Cepat rambat bergantung pada seberapa kaku zatnya dan seberapa rapat massanya. Zat padat dan air jauh lebih sulit dimampatkan daripada udara, sehingga bunyi lebih cepat di sana.' },
+  sekitar: 'Telepon kaleng (lewat benang), mendengar ketukan dengan telinga menempel di meja, dan mendengar batu beradu saat menyelam.',
+  mulai(st, ui) {
+    const jalurM = [
+      { nama: 'Hampa udara', v: 0, warna: '#8b93ad' },
+      { nama: 'Udara (gas)', v: 343, warna: '#8fd3ff' },
+      { nama: 'Air (cair)', v: 1482, warna: '#4f8dff' },
+      { nama: 'Besi (padat)', v: 5100, warna: '#ffb02e' }
+    ];
+    let D = 1000, t = -1;
+    ui.geser({ label: 'Jarak lintasan', min: 100, max: 3000, step: 100, nilai: D, tampil: v => fmt(v) + ' m', ubah: v => { D = v; t = -1; } });
+    ui.tombol('Mulai lomba', () => { t = 0; }, true);
+    return {
+      gambar(dt) {
+        if (t >= 0) t += dt;
+        const { c, W, H } = st, x0 = 12, panjang = W - 24, th = H / 4;
+        c.clearRect(0, 0, W, H);
+        jalurM.forEach((m, i) => {
+          const y = i * th, atas = y + 28, tinggi = th - 36;
+          kotak(c, x0, atas, panjang, tinggi, 8, '#18234a');
+          const jarak = t >= 0 ? m.v * t : 0;
+          const px = x0 + clamp(jarak / D, 0, 1) * panjang;
+          const bergerak = t >= 0 && m.v > 0 && jarak < D + D * .08;
+          if (m.v > 0) {
+            const sela = i === 1 ? 17 : i === 2 ? 11 : 9, baris = i === 1 ? 3 : 4;
+            for (let b = 0; b < baris; b++) {
+              for (let k = 0, x = x0 + 6; x < x0 + panjang - 4; k++, x += sela) {
+                const acak = i === 3 ? 0 : (i === 1 ? 5 : 2.5);
+                let xx = x + Math.sin(k * 33.1 + b * 71.7) * acak;
+                const yy = atas + (b + .5) * tinggi / baris + Math.sin(k * 57.3 + b * 13.9) * acak * .8;
+                if (bergerak) { const u = (xx - px) / 16; xx += 9 * u * Math.exp(-u * u) * -1.6; }
+                if (i === 3) { garis(c, xx, yy, xx + sela, yy, 'rgba(255,176,46,.35)', 1); if (b < baris - 1) garis(c, xx, yy, xx, yy + tinggi / baris, 'rgba(255,176,46,.35)', 1); }
+                bulat(c, xx, yy, 2.3, m.warna);
+              }
+            }
+          } else tulis(c, 'tidak ada partikel', x0 + panjang / 2, atas + tinggi / 2, { warna: '#8b93ad', ukuran: 12 });
+          if (bergerak) garis(c, px, atas, px, atas + tinggi, '#fff', 3);
+          if (m.v === 0 && t >= 0) { bulat(c, x0 + 8, atas + tinggi / 2, 7 + 3 * Math.sin(t * 30), '#fff'); }
+          tulis(c, m.nama, x0, y + 16, { rata: 'left', warna: m.warna, ukuran: 14, tebal: 800 });
+          let status = m.v ? `${fmt(m.v)} m/s` : 'bunyi tidak merambat';
+          if (t >= 0 && m.v) status = jarak >= D ? `sampai dalam ${fmt(D / m.v, 2)} detik` : `${fmt(t, 2)} detik...`;
+          tulis(c, status, x0 + panjang, y + 16, { rata: 'right', ukuran: 13 });
+        });
+        ui.tulis(`Jarak ${fmt(D)} m. Udara: <b>${fmt(D / 343, 2)} s</b>, air: <b>${fmt(D / 1482, 2)} s</b>, besi: <b>${fmt(D / 5100, 2)} s</b>, hampa udara: <b>tidak pernah sampai</b>.<br>Di air, bunyi sekitar ${fmt(1482 / 343, 1)} kali lebih cepat daripada di udara.`);
+      }
+    };
+  }
+});
+
+/* ===== 13. Gema dan gaung ===== */
+/* daya serap kira-kira pada nada sedang (0 = memantul semua, 1 = menyerap semua) */
+const PERMUKAAN = { batu: ['Tebing batu', .02], tembok: ['Tembok', .03], kayu: ['Papan kayu', .1], karpet: ['Karpet', .35], busa: ['Busa peredam', .7] };
+function ucapan(suku) { /* suara tiruan "ha", "lo", "hai" */
+  const f0 = 230, formant = { ha: [750, 1200], lo: [520, 900], hai: [650, 1700] }[suku], lama = suku === 'hai' ? .3 : .32;
+  return Suara.gelombang(lama, t => {
+    let s = 0;
+    for (let n = 1; n * f0 < 3200; n++) {
+      const f = n * f0;
+      const g = formant.reduce((a, F) => a + Math.exp(-Math.pow((f - F) / 170, 2)), .04);
+      s += g * Math.sin(2 * Math.PI * f * t) / Math.sqrt(n);
+    }
+    return s * .28 * Math.min(1, t / .02, (lama - t) / .07);
+  });
+}
+SIMS.push({
+  id: 'gema', bab: 8, tab: 'Gema dan gaung',
+  judul: 'Gema atau gaung?',
+  lead: 'Berteriaklah ke arah dinding. Kapan pantulannya sampai kembali?',
+  tinggi: () => 350,
+  coba: ['Berdiri 10 m dari tembok, lalu tekan "Teriak".', 'Jauhkan sampai 60 m, kemudian 170 m. Dengarkan bedanya.', 'Ganti tembok dengan busa peredam.'],
+  kenapa: '<p>Bunyi yang mengenai permukaan keras akan <b>memantul</b>. Bunyi pantul harus pergi ke dinding lalu kembali, jadi menempuh <b>dua kali jarak</b>.</p><ul><li>Dinding sangat dekat: pantulan tiba kurang dari 0,1 detik, menyatu dengan suara asli.</li><li><b>Gaung:</b> pantulan datang saat kamu masih bicara, sehingga kata jadi tidak jelas.</li><li><b>Gema:</b> pantulan datang setelah kamu selesai bicara, sehingga terdengar jelas.</li></ul><p>Permukaan lunak menyerap bunyi, jadi pantulannya lemah.</p>',
+  hukum: { nama: 'Waktu pantul bunyi', rumus: 'waktu = 2 × jarak ke dinding ÷ 343 m/s', arti: 'Bunyi pantul juga mengikuti hukum pemantulan, sama seperti cahaya: sudut datang = sudut pantul.' },
+  sekitar: 'Gema di tebing atau lembah, gaung di aula kosong dan kamar mandi.',
+  mulai(st, ui) {
+    let d = 30, kata = 'halo', bahan = 'tembok', t = -1, lambat = false;
+    const KATA = { hai: { teks: ['hai'], mulai: [0], lama: .3 }, halo: { teks: ['ha', 'lo'], mulai: [0, .45], lama: .77 } };
+    ui.geser({ label: 'Jarak ke dinding', min: 3, max: 200, nilai: d, tampil: v => v + ' m', ubah: v => { d = v; t = -1; } });
+    ui.pilih({ label: 'Teriakan', nilai: kata, opsi: [['hai', '"Hai!"'], ['halo', '"Ha-lo!"']], ubah: v => { kata = v; t = -1; } });
+    ui.daftar({ label: 'Permukaan dinding', nilai: bahan, opsi: Object.entries(PERMUKAAN).map(([k, v]) => [k, v[0]]), ubah: v => { bahan = v; t = -1; } });
+    ui.tombol('Teriak', () => {
+      t = 0; lambat = false; Suara.diam();
+      const k = KATA[kata], dt = 2 * d / V_UDARA;
+      const pantul = .65 * Math.sqrt(1 - PERMUKAAN[bahan][1]) * clamp(Math.sqrt(30 / d), .45, 1);
+      k.teks.forEach((s, i) => { const w = ucapan(s); Suara.putar(w, .9, k.mulai[i]); Suara.putar(w, .9 * pantul * (bahan === 'busa' ? .55 : 1), k.mulai[i] + dt); });
+    }, true);
+    ui.tombol('Lihat gerak lambat', () => { t = 0; lambat = true; Suara.diam(); });
+    return {
+      gambar(dt) {
+        const k = KATA[kata], tunda = 2 * d / V_UDARA, akhir = tunda + k.lama;
+        if (t >= 0) { t += dt * (lambat ? Math.min(1, akhir / 6) : 1); if (t > akhir + .1) t = akhir + .1; }
+        const { c, W, H } = st, [nama, serap] = PERMUKAAN[bahan];
+        c.clearRect(0, 0, W, H);
+        const xa = 36, xw = xa + 70 + (W - xa - 70 - 40) * d / 200, y = 100;
+        garis(c, 0, y + 36, W, y + 36, '#54648c', 3);
+        kotak(c, xw, 20, 16, y + 16, 3, { batu: '#8d8478', tembok: '#c96f4a', kayu: '#9a6230', karpet: '#a24b76', busa: '#54607f' }[bahan]);
+        c.save(); c.beginPath(); c.rect(0, 0, xw, y + 36); c.clip();
+        const pxm = (xw - xa) / d;
+        if (t >= 0) {
+          k.mulai.forEach(m => {
+            for (let u = 0; u < 3; u++) {
+              const s = V_UDARA * (t - m - u * .07);
+              if (s <= 0) continue;
+              if (s <= d) { c.strokeStyle = 'rgba(110,240,225,.9)'; c.lineWidth = 3; c.beginPath(); c.arc(xa, y, s * pxm, -.7, .7); c.stroke(); }
+              else if (s <= 2 * d) { c.strokeStyle = `rgba(255,150,90,${.15 + .8 * (1 - serap)})`; c.lineWidth = 3; c.beginPath(); c.arc(xw + (xw - xa), y, s * pxm, Math.PI - .7, Math.PI + .7); c.stroke(); }
+            }
+          });
+        }
+        c.restore();
+        anak(c, xa - 8, y, 1, '#ff7a59');
+        tulis(c, `${d} m`, (xa + xw) / 2, y + 52); tulis(c, nama, clamp(xw, 50, W - 44), 10, { ukuran: 12 });
+        /* garis waktu */
+        const skala = Math.max(2, akhir * 1.08), X = s => 78 + s / skala * (W - 92);
+        [['Suara asli', 0, 205, '#4fd8cc', 1], ['Pantulan', tunda, 255, '#ff965a', .35 + .65 * (1 - serap)]].forEach(([n, geser, yy, warna, alfa]) => {
+          tulis(c, n, 8, yy + 14, { rata: 'left', ukuran: 12 });
+          kotak(c, 78, yy, W - 92, 28, 6, '#18234a');
+          k.teks.forEach((s, i) => {
+            const mulai = geser + k.mulai[i];
+            c.globalAlpha = alfa;
+            kotak(c, X(mulai), yy + 3, Math.max(4, .32 / skala * (W - 92)), 22, 5, warna);
+            c.globalAlpha = 1;
+            tulis(c, s, X(mulai + .16), yy + 14, { warna: '#06122b', ukuran: 12, tebal: 800 });
+          });
+        });
+        for (let s = 0; s <= skala + 1e-9; s += skala > 1.4 ? .5 : .25) { garis(c, X(s), 290, X(s), 296, '#8fa3d1', 1); tulis(c, fmt(s, s % 1 ? (s * 10 % 1 ? 2 : 1) : 0), X(s), 308, { ukuran: 11 }); }
+        tulis(c, 'waktu (detik)', W / 2, 332, { ukuran: 12 });
+        if (t >= 0) garis(c, X(Math.min(t, skala)), 198, X(Math.min(t, skala)), 290, '#fff', 2);
+        const jenis = tunda < .1 ? ['Menyatu', 'Otak belum bisa membedakan pantulan dari suara asli.']
+          : tunda < k.lama ? ['Gaung', 'Pantulan menimpa suara asli, jadi kurang jelas.']
+            : ['Gema', 'Pantulan terdengar jelas setelah suara asli selesai.'];
+        ui.tulis(`Pantulan tiba setelah 2 × ${d} ÷ ${V_UDARA} = <b>${fmt(tunda, 2)} detik</b>: <span class="besar"><b>${jenis[0]}</b></span><br>${jenis[1]} ${nama} memantulkan kira-kira ${fmt((1 - serap) * 100)}% energi bunyi.`);
+      }
+    };
+  }
+});
+
+/* ===== 14. Meredam bunyi di kamar ===== */
+SIMS.push({
+  id: 'redam', bab: 8, tab: 'Meredam bunyi',
+  judul: 'Membuat ruangan tidak bergaung',
+  lead: 'Kamar 5 m × 4 m dengan tinggi 3 m ini masih kosong. Isi dengan benda lunak, lalu tepuk tangan.',
+  tinggi: W => clamp(W * .62, 340, 420),
+  coba: ['Tepuk tangan di kamar kosong.', 'Tambahkan karpet, gorden, sofa, dan busa satu per satu. Tepuk lagi.', 'Apa saranmu untuk studio musik yang ingin suaranya tidak bergaung?'],
+  kenapa: '<p>Di kamar kosong, bunyi memantul berkali-kali di permukaan keras dan lama hilangnya.</p><p>Benda lunak dan berpori seperti busa, karpet, dan kain menjebak getaran udara di sela-selanya. Sebagian energi bunyi diubah menjadi sedikit panas, sehingga pantulannya cepat melemah.</p><p>Catatan: busa mengurangi gaung <b>di dalam</b> ruangan. Agar bunyi tidak tembus ke rumah tetangga, dindingnya juga perlu tebal, berat, dan rapat.</p>',
+  hukum: { nama: 'Rumus Sabine', rumus: 'waktu gaung = 0,161 × volume ruang ÷ total serapan', arti: 'Waktu gaung adalah lamanya bunyi melemah sampai 60 dB (hampir tak terdengar). Makin banyak permukaan yang menyerap, makin singkat gaungnya.' },
+  sekitar: 'Karpet dan dinding berbusa di bioskop, studio rekaman, dan ruang kelas yang penuh perabot terasa lebih tenang daripada aula kosong.',
+  mulai(st, ui) {
+    let karpet = false, gorden = false, sofa = false, busa = 0, t = -1;
+    const V = 60; /* m³ */
+    const serapan = () => {
+      const dinding = busa / 100 * .7 + (1 - busa / 100) * .03;
+      let A = 54 * dinding + 20 * (karpet ? .35 : .01) + 20 * .05;
+      if (gorden) A += 8 * Math.max(0, .55 - dinding);
+      if (sofa) A += 6;
+      return A;
+    };
+    const T60 = () => .161 * V / serapan();
+    ui.saklar({ label: 'Karpet', ubah: v => { karpet = v; t = -1; } });
+    ui.saklar({ label: 'Gorden tebal', ubah: v => { gorden = v; t = -1; } });
+    ui.saklar({ label: 'Sofa dan kasur', ubah: v => { sofa = v; t = -1; } });
+    ui.geser({ label: 'Dinding dilapisi busa', min: 0, max: 100, step: 10, nilai: 0, tampil: v => v + '%', ubah: v => { busa = v; t = -1; } });
+    ui.tombol('Tepuk tangan', () => {
+      t = 0; Suara.diam();
+      const a = Suara.ambil(); if (!a) return;
+      const T = T60();
+      const tepuk = Suara.gelombang(.06, s => (Math.random() * 2 - 1) * Math.exp(-s / .008));
+      Suara.putar(tepuk, .8);
+      /* gaung: derau yang melemah 60 dB selama T detik */
+      const ir = Suara.gelombang(Math.min(T * 1.1, 4.5), s => (Math.random() * 2 - 1) * Math.pow(10, -3 * s / T));
+      const buf = a.createBuffer(1, ir.length, a.sampleRate); buf.getChannelData(0).set(ir);
+      const ruang = a.createConvolver(), g = a.createGain();
+      ruang.buffer = buf; g.gain.value = .55 * Math.min(1, .35 + T / 3);
+      ruang.connect(g); g.connect(a.destination);
+      Suara.putar(tepuk, 1, .02, ruang);
+    }, true);
+    return {
+      gambar(dt) {
+        if (t >= 0) t += dt;
+        const { c, W, H } = st;
+        c.clearRect(0, 0, W, H);
+        const s = Math.min((W - 40) / 5, (H - 150) / 4), rw = 5 * s, rh = 4 * s, x0 = (W - rw) / 2, y0 = 14;
+        c.fillStyle = '#c9b48f'; c.fillRect(x0, y0, rw, rh);
+        if (karpet) kotak(c, x0 + rw * .1, y0 + rh * .12, rw * .8, rh * .76, 10, '#a24b76');
+        if (sofa) { kotak(c, x0 + rw * .08, y0 + rh * .7, rw * .34, rh * .2, 8, '#3d6fb8'); kotak(c, x0 + rw * .68, y0 + rh * .1, rw * .22, rh * .42, 8, '#e9edf5'); tulis(c, 'sofa', x0 + rw * .25, y0 + rh * .8); tulis(c, 'kasur', x0 + rw * .79, y0 + rh * .31, { warna: '#152440' }); }
+        c.strokeStyle = '#8d5a46'; c.lineWidth = 7; c.strokeRect(x0, y0, rw, rh);
+        const keliling = 2 * (rw + rh); let sisa = keliling * busa / 100;
+        const sudut = [[x0, y0], [x0 + rw, y0], [x0 + rw, y0 + rh], [x0, y0 + rh], [x0, y0]];
+        for (let i = 0; i < 4 && sisa > 0; i++) {
+          const [a1, b1] = sudut[i], [a2, b2] = sudut[i + 1], L = Math.hypot(a2 - a1, b2 - b1), u = Math.min(1, sisa / L);
+          garis(c, a1, b1, a1 + (a2 - a1) * u, b1 + (b2 - b1) * u, '#39445f', 10, [9, 3]); sisa -= L;
+        }
+        if (gorden) { garis(c, x0 + rw * .3, y0 + 7, x0 + rw * .7, y0 + 7, '#6a3fb5', 9, [5, 2]); tulis(c, 'gorden', x0 + rw * .5, y0 + 22, { warna: '#152440', ukuran: 11 }); }
+        const px = x0 + rw * .38, py = y0 + rh * .45, T = T60();
+        anak(c, px, py, .85, '#ff7a59');
+        /* sinar bunyi memantul, diperlambat 100 kali */
+        if (t >= 0) {
+          const nyata = t / 100, energi = Math.pow(10, -6 * nyata / T);
+          if (energi > 2e-4) {
+            const lipat = (v, L) => { const m = ((v % (2 * L)) + 2 * L) % (2 * L); return m > L ? 2 * L - m : m; };
+            for (let i = 0; i < 40; i++) {
+              const a = i / 40 * 2 * Math.PI, jauh = V_UDARA * nyata * s;
+              const x = x0 + lipat(px - x0 + Math.cos(a) * jauh, rw), y = y0 + lipat(py - y0 + Math.sin(a) * jauh, rh);
+              bulat(c, x, y, 3.6, `rgba(0,92,110,${Math.pow(energi, .22)})`);
+            }
+          }
+        }
+        /* grafik peluruhan */
+        const gx = 44, gw = W - 60, gt = y0 + rh + 26, gh = H - gt - 28, maks = 4;
+        garis(c, gx, gt + gh, gx + gw, gt + gh, '#54648c', 1); garis(c, gx, gt, gx, gt + gh, '#54648c', 1);
+        c.fillStyle = 'rgba(79,216,204,.3)'; c.beginPath(); c.moveTo(gx, gt + gh); c.lineTo(gx, gt); c.lineTo(gx + Math.min(T, maks) / maks * gw, T > maks ? gt + gh * maks / T : gt + gh); c.lineTo(gx + Math.min(T, maks) / maks * gw, gt + gh); c.fill();
+        for (let d = 0; d <= maks; d++) tulis(c, `${d} s`, gx + d / maks * gw - (d === maks ? 8 : 0), gt + gh + 14, { ukuran: 11 });
+        tulis(c, 'kuat', 22, gt + 8, { ukuran: 11 }); tulis(c, 'kuat bunyi yang tersisa', gx + gw, gt - 4, { ukuran: 11, rata: 'right' });
+        if (t >= 0 && t < maks) garis(c, gx + t / maks * gw, gt, gx + t / maks * gw, gt + gh, '#fff', 2);
+        ui.tulis(`Total serapan ${fmt(serapan(), 1)} m². Waktu gaung = 0,161 × ${V} ÷ ${fmt(serapan(), 1)} = <span class="besar"><b>${fmt(T, 1)} detik</b></span><br>${T > 1.5 ? 'Sangat bergaung: ucapan sulit dimengerti.' : T > .6 ? 'Masih sedikit bergaung.' : 'Jernih: bunyi pantul cepat hilang.'}`);
+      }
+    };
+  }
+});
+
+/* ===== 15. Ekolokasi ===== */
+SIMS.push({
+  id: 'ekolokasi', bab: 8, tab: 'Ekolokasi',
+  judul: 'Mengukur laut dengan pantulan bunyi',
+  lead: 'Dasar laut ini gelap dan belum dipetakan. Gerakkan kapal dan kirim bunyi untuk menemukannya.',
+  tinggi: W => clamp(W * .62, 340, 440),
+  coba: ['Tekan "Kirim bunyi" dan hitung waktunya.', 'Pindahkan kapal, kirim lagi. Kumpulkan titik sampai bentuk dasar laut terlihat.', 'Hitung sendiri kedalamannya, lalu cocokkan dengan jawaban.'],
+  kenapa: '<p>Kapal mengirim bunyi ke bawah. Bunyi memantul di dasar laut dan kembali ke kapal. Makin lama pantulannya kembali, makin dalam lautnya.</p><p>Kelelawar dan lumba-lumba melakukan hal serupa untuk mencari makan dan menghindari rintangan. Ini disebut <b>ekolokasi</b>.</p>',
+  hukum: { nama: 'Pengukuran dengan bunyi pantul (sonar)', rumus: 'kedalaman = 1.500 m/s × waktu ÷ 2', arti: 'Dibagi 2 karena bunyi menempuh perjalanan pergi dan pulang. Cepat rambat bunyi di air laut sekitar 1.500 m/s.' },
+  sekitar: 'Alat pengukur kedalaman laut (fathometer atau sonar) dan USG di rumah sakit untuk melihat bagian dalam tubuh.',
+  mulai(st, ui) {
+    let x = .3, t = -1, asal = 0, titik = [], buka = false, hasil = null;
+    const dalam = u => clamp(1650 + 750 * Math.sin(7.3 * u + .6) + 420 * Math.sin(17 * u), 300, 2900);
+    const g = ui.geser({ label: 'Posisi kapal', min: 5, max: 95, nilai: 30, tampil: () => '', ubah: v => { x = v / 100; } });
+    const bip = (tunda, kuat) => Suara.putar(Suara.gelombang(.18, s => Math.sin(2 * Math.PI * 1100 * s) * Math.exp(-s / .06) * Math.min(1, s / .004)), kuat, tunda);
+    ui.tombol('Kirim bunyi', () => { if (t >= 0) return; t = 0; asal = x; hasil = null; Suara.diam(); bip(0, .35); bip(2 * dalam(x) / 1500, .14); }, true);
+    const tb = ui.tombol('Tampilkan dasar laut', () => { buka = !buka; tb.textContent = buka ? 'Sembunyikan dasar laut' : 'Tampilkan dasar laut'; });
+    ui.tombol('Hapus titik', () => { titik = []; hasil = null; t = -1; });
+    const permukaan = 64;
+    st.tarik({
+      kena: p => p.y < permukaan + 30 && Math.abs(p.x - x * st.W) < 50 ? 1 : null,
+      geser: p => { x = clamp(p.x / st.W, .05, .95); g.atur(Math.round(x * 100)); }
+    });
+    return {
+      gambar(dt) {
+        const { c, W, H } = st;
+        const Y = m => permukaan + m / 3000 * (H - permukaan - 14);
+        if (t >= 0) {
+          t += dt;
+          const total = 2 * dalam(asal) / 1500;
+          if (t >= total) { hasil = { u: asal, d: dalam(asal), t: total }; titik.push(hasil); t = -1; }
+        }
+        c.clearRect(0, 0, W, H);
+        const laut = c.createLinearGradient(0, permukaan, 0, H);
+        laut.addColorStop(0, '#1769a8'); laut.addColorStop(1, '#071637');
+        c.fillStyle = laut; c.fillRect(0, permukaan, W, H - permukaan);
+        if (buka) { c.fillStyle = '#8a7350'; c.beginPath(); c.moveTo(0, H); for (let i = 0; i <= 100; i++) c.lineTo(i / 100 * W, Y(dalam(i / 100))); c.lineTo(W, H); c.fill(); }
+        [1000, 2000, 3000].forEach(m => { garis(c, 0, Y(m), W, Y(m), 'rgba(255,255,255,.16)', 1, [3, 6]); tulis(c, `${fmt(m)} m`, 8, Y(m) - 8, { rata: 'left', ukuran: 11 }); });
+        titik.forEach(p => { bulat(c, p.u * W, Y(p.d), 5, '#ffe14d'); tulis(c, fmt(p.d), p.u * W, Y(p.d) - 12, { ukuran: 11, warna: '#ffe14d' }); });
+        if (t >= 0) {
+          const total = 2 * dalam(asal) / 1500, turun = t < total / 2;
+          const jauh = 1500 * t, m = turun ? jauh : 2 * dalam(asal) - jauh;
+          c.strokeStyle = turun ? '#7ff5e8' : '#ffa25e'; c.lineWidth = 3;
+          for (let k = 0; k < 3; k++) {
+            const yy = Y(m) + (turun ? -k * 10 : k * 10);
+            if (yy < permukaan) continue;
+            c.beginPath(); c.arc(asal * W, yy + (turun ? -22 : 22), 22 + k * 3, turun ? .9 : 4.04, turun ? 2.24 : 5.38); c.stroke();
+          }
+        }
+        const sx = x * W;
+        c.fillStyle = '#e8590c'; c.beginPath(); c.moveTo(sx - 36, permukaan - 14); c.lineTo(sx + 36, permukaan - 14); c.lineTo(sx + 24, permukaan + 6); c.lineTo(sx - 24, permukaan + 6); c.fill();
+        kotak(c, sx - 14, permukaan - 30, 28, 17, 3, '#e9edf5'); kotak(c, sx - 3, permukaan - 42, 6, 13, 1, '#9aa8cc');
+        tulis(c, 'tarik kapalnya', W - 56, 16, { ukuran: 11 });
+        if (t >= 0) ui.tulis(`Bunyi sedang berjalan... <span class="besar"><b>${fmt(t, 2)} detik</b></span>`);
+        else if (hasil) ui.tulis(`Pantulan kembali setelah <span class="besar"><b>${fmt(hasil.t, 2)} detik</b></span><br>Kedalaman = 1.500 × ${fmt(hasil.t, 2)} ÷ 2 = <b>${fmt(hasil.d)} m</b>. Titik terkumpul: ${titik.length}.`);
+        else ui.tulis('Tekan "Kirim bunyi" untuk mengukur kedalaman tepat di bawah kapal.');
+      }
+    };
+  }
+});
+
+/* ===== Navigasi dan perulangan gambar ===== */
+(() => {
+  const isi = document.getElementById('isi');
+  const daftar = document.getElementById('daftar');
+  const tombolBab = [...document.querySelectorAll('.bab button')];
+  let aktif = null, api = null, panggung = null, lalu = 0;
+
+  function buka(id, gulir) {
+    const sim = SIMS.find(s => s.id === id) || SIMS[0];
+    if (api && api.berhenti) api.berhenti();
+    Suara.diam();
+    aktif = sim;
+    document.body.dataset.bab = sim.bab;
+    tombolBab.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.b === sim.bab)));
+    const serumpun = SIMS.filter(s => s.bab === sim.bab);
+    daftar.replaceChildren(...serumpun.map((s, i) => el('button', { type: 'button', 'aria-current': String(s === sim), onclick: () => pergi(s.id) }, `${i + 1}. ${s.tab}`)));
+
+    const canvas = el('canvas', { role: 'img', 'aria-label': `Gambar simulasi: ${sim.judul}` });
+    const baca = el('div', { class: 'baca', 'aria-live': 'polite' });
+    const kontrol = el('div', { class: 'kontrol' });
+    const ke = SIMS.indexOf(sim);
+    const tombolPindah = (s, teks) => {
+      const b = el('button', { type: 'button', class: 'tombol' }, s ? teks(s) : '');
+      if (s) b.addEventListener('click', () => pergi(s.id, true)); else b.hidden = true;
+      return b;
+    };
+    isi.replaceChildren(el('article', { class: 'sim' },
+      el('h2', {}, sim.judul),
+      el('p', { class: 'lead' }, sim.lead),
+      el('div', { class: 'lab' }, el('div', { class: 'stage' }, canvas), baca, kontrol),
+      el('div', { class: 'jelas' },
+        el('section', { class: 'kartu', html: `<h3>Coba ini</h3><ol>${sim.coba.map(x => `<li>${x}</li>`).join('')}</ol>` }),
+        el('section', { class: 'kartu', html: `<h3>Kenapa bisa begitu?</h3>${sim.kenapa}` }),
+        el('section', { class: 'kartu hukum', html: `<h3>Hukum fisikanya</h3><p><b>${sim.hukum.nama}</b></p><p class="rumus">${sim.hukum.rumus}</p><p>${sim.hukum.arti}</p>` }),
+        el('section', { class: 'kartu', html: `<h3>Ada di sekitarmu</h3><p>${sim.sekitar}</p>` })
+      ),
+      el('div', { class: 'pindah' },
+        tombolPindah(SIMS[ke - 1], s => `← ${s.tab}`),
+        tombolPindah(SIMS[ke + 1], s => `${s.tab} →`))
+    ));
+    panggung = buatPanggung(canvas, sim.tinggi);
+    panggung.ukur();
+    api = sim.mulai(panggung, buatUI(kontrol, baca));
+    api.gambar(0);
+    if (gulir) daftar.scrollIntoView({ block: 'start' });
+  }
+
+  function pergi(id, gulir) {
+    buka(id, gulir);
+    try { history.replaceState(null, '', '#' + id); } catch (e) { /* alamat tidak bisa diubah */ }
+  }
+
+  tombolBab.forEach(b => b.addEventListener('click', () => pergi(SIMS.find(s => s.bab === +b.dataset.b).id)));
+  window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (aktif && id !== aktif.id && SIMS.some(s => s.id === id)) buka(id); });
+  window.addEventListener('resize', () => { if (panggung && panggung.ukur()) api.gambar(0); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (api && api.berhenti) api.berhenti(); Suara.diam(); } });
+
+  function putaran(ms) {
+    const dt = Math.min(.05, (ms - lalu) / 1000 || 0);
+    lalu = ms;
+    if (panggung) {
+      if (panggung.ukur() && aktif.id === 'pelangi') panggung.c.clearRect(0, 0, panggung.W, panggung.H);
+      api.gambar(dt);
+    }
+    requestAnimationFrame(putaran);
+  }
+  buka(location.hash.slice(1));
+  requestAnimationFrame(putaran);
+})();
+
+</script>
+</body>
+</html>

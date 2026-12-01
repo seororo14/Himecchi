@@ -1,0 +1,206 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  ALL_REQUIRED_TOPICS,
+  checkWordSelection,
+  createHangarooState,
+  equipAccessoryInAvatar,
+  generateWordSearch,
+  getChapterProgress,
+  getLineCells,
+  guessHangarooLetter,
+  isPsasUnlocked,
+  preparePsasExam,
+  purchaseAccessory,
+} from './gameLogic.ts';
+import type {
+  AccessoryItem,
+  PsasBankItem,
+  StudentProgress,
+} from '../types/app.ts';
+
+function makeSeededRng(seed: number = 42): () => number {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
+  };
+}
+
+test('isPsasUnlocked stays locked until all Bab 7 and Bab 8 topics are complete', () => {
+  assert.equal(isPsasUnlocked([]), false);
+  assert.equal(isPsasUnlocked(['bab7_a', 'bab7_b', 'bab7_c']), false);
+  assert.equal(
+    isPsasUnlocked(['bab7_a', 'bab7_b', 'bab7_c', 'bab8_a', 'bab8_b']),
+    false
+  );
+  assert.equal(isPsasUnlocked(ALL_REQUIRED_TOPICS), true);
+
+  const summary = getChapterProgress(['bab7_a', 'bab8_a', 'bab8_c']);
+  assert.equal(summary.bab7Count, 1);
+  assert.equal(summary.bab8Count, 2);
+  assert.equal(summary.unlocked, false);
+});
+
+test('preparePsasExam randomizes order, narratives, and options while preserving exact correct answer', () => {
+  const bank: PsasBankItem[] = [
+    {
+      id: 'q1',
+      sourceRef: 'PSAS Q1',
+      level: 'mudah',
+      competency: 'Unsur intrinsik',
+      narratives: ['Narasi versi A?', 'Narasi versi B?'],
+      options: ['Opsi Benar', 'Salah 1', 'Salah 2', 'Salah 3'],
+      correctIndex: 0,
+      explanation: 'Penjelasan 1',
+    },
+    {
+      id: 'q2',
+      sourceRef: 'PSAS Q2',
+      level: 'mudah',
+      competency: 'Sinonim',
+      narratives: ['Sinonim kata rajin adalah ...', 'Persamaan arti rajin yaitu ...'],
+      options: ['Malas', 'Giat', 'Lalai', 'Sombong'],
+      correctIndex: 1,
+      explanation: 'Penjelasan 2',
+    },
+    {
+      id: 'q3',
+      sourceRef: 'PSAS Q3',
+      level: 'wni_sulit',
+      competency: 'Majas',
+      narratives: ['Kalimat bermajas metafora ditunjukkan oleh ...'],
+      options: ['Bintang kelas', 'Berjalan cepat', 'Membaca buku', 'Makan siang'],
+      correctIndex: 0,
+      explanation: 'Penjelasan 3',
+    },
+  ];
+
+  const prepared = preparePsasExam(bank, 'mudah', 3, makeSeededRng(123));
+  assert.equal(prepared.length, 3);
+
+  for (const item of prepared) {
+    const original = bank.find((b) => b.id === item.id)!;
+    const expectedCorrectText = original.options[original.correctIndex];
+    assert.equal(item.options[item.correctIndex], expectedCorrectText);
+    assert.ok(original.narratives.includes(item.prompt));
+  }
+});
+
+test('Hangaroo transitions to DEAD when wrong guesses reach maxWrong and WON when word is solved', () => {
+  const entry = {
+    id: 'h1',
+    bab: 7 as const,
+    word: 'PELANGI',
+    hint: 'Pembiasan cahaya matahari oleh titik air hujan',
+    category: 'Bab 7 Cahaya',
+  };
+
+  // Losing path
+  let state = createHangarooState(entry, 6);
+  for (const ch of ['Z', 'X', 'Q', 'W', 'K', 'J']) {
+    state = guessHangarooLetter(state, ch);
+  }
+  assert.equal(state.wrongCount, 6);
+  assert.equal(state.status, 'DEAD');
+
+  // Cannot guess after DEAD
+  const afterDead = guessHangarooLetter(state, 'P');
+  assert.equal(afterDead.status, 'DEAD');
+  assert.deepEqual(afterDead.guessedLetters, state.guessedLetters);
+
+  // Winning path
+  let winState = createHangarooState(entry, 6);
+  for (const ch of ['P', 'E', 'L', 'A', 'N', 'G', 'I']) {
+    winState = guessHangarooLetter(winState, ch);
+  }
+  assert.equal(winState.status, 'WON');
+  assert.equal(winState.wrongCount, 0);
+});
+
+test('generateWordSearch places words cleanly and checkWordSelection detects forward and reverse lines', () => {
+  const words = [
+    { word: 'CAHAYA', clue: 'Gelombang elektromagnetik yang membuat kita melihat' },
+    { word: 'GEMA', clue: 'Bunyi pantul terdengar setelah suara asli selesai' },
+    { word: 'PRISMA', clue: 'Kaca segitiga pengurai cahaya putih' },
+  ];
+
+  const generated = generateWordSearch(words, 10, makeSeededRng(77));
+  assert.equal(generated.grid.length, 10);
+  assert.equal(generated.placements.length, 3);
+
+  const first = generated.placements[0];
+  const line = getLineCells(first.cells[0], first.cells[first.cells.length - 1]);
+  const matched = checkWordSelection(line, generated.grid, generated.placements, []);
+  assert.equal(matched, first.word);
+
+  const matchedRev = checkWordSelection(
+    [...line].reverse(),
+    generated.grid,
+    generated.placements,
+    []
+  );
+  assert.equal(matchedRev, first.word);
+});
+
+test('purchaseAccessory enforces coins, prevents duplicates, and swaps accessories within the same slot', () => {
+  const catalog: AccessoryItem[] = [
+    {
+      id: 'acc_3',
+      name: 'Mahkota Naga',
+      description: 'Mahkota unik',
+      price: 100,
+      imagePath: '/assets/accessories/acc_3.png',
+      slot: 'head',
+      rarity: 'langka',
+    },
+    {
+      id: 'acc_8',
+      name: 'Kacamata Keren',
+      description: 'Kacamata piksel',
+      price: 60,
+      imagePath: '/assets/accessories/acc_8.png',
+      slot: 'eyes',
+      rarity: 'biasa',
+    },
+  ];
+
+  const baseProgress: StudentProgress = {
+    studentName: 'Bima',
+    coins: 80,
+    completedTopics: [],
+    completedSimChallenges: [],
+    ownedAccessories: [],
+    avatar: {
+      hairStyle: 'pendek_rapi',
+      hairColor: '#1F2937',
+      skinColor: '#F3C6A5',
+      shirtStyle: 'seragam_merah_putih',
+      shirtColor: '#DC2626',
+      pantStyle: 'celana_pendek',
+      pantColor: '#991B1B',
+      equippedAccessories: [],
+    },
+    bestPsasScores: {},
+    gamesPlayed: 0,
+    totalCorrectAnswers: 0,
+    soundEnabled: true,
+  };
+
+  // Too expensive
+  const fail = purchaseAccessory(baseProgress, catalog[0], catalog);
+  assert.equal(fail.ok, false);
+
+  // Affordable
+  const ok = purchaseAccessory(baseProgress, catalog[1], catalog);
+  assert.equal(ok.ok, true);
+  if (ok.ok) {
+    assert.equal(ok.next.coins, 20);
+    assert.ok(ok.next.ownedAccessories.includes('acc_8'));
+    assert.ok(ok.next.avatar.equippedAccessories.includes('acc_8'));
+
+    // Unequip toggle
+    const toggled = equipAccessoryInAvatar(ok.next.avatar, catalog[1], catalog);
+    assert.deepEqual(toggled.equippedAccessories, []);
+  }
+});

@@ -1,0 +1,6 @@
+{
+  "name": "Petualangan IPAS Kelas 5 — Cahaya, Bunyi & PSAS",
+  "description": "Aplikasi belajar interaktif IPAS Kelas 5 Bab 7 (Cahaya) dan Bab 8 (Bunyi) dengan 15 simulasi fisika, arena gamifikasi, avatar kustom, dan simulasi ujian PSAS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
