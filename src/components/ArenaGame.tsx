@@ -7,6 +7,7 @@ import {
   Search,
   Skull,
 } from 'lucide-react';
+import { SIM_CHALLENGE_COINS } from '../utils/gameLogic';
 import type { AvatarConfig } from '../types/app';
 import { KuisBerhadiah } from './games/KuisBerhadiah';
 import { SpinSoal } from './games/SpinSoal';
@@ -72,14 +73,15 @@ export const ArenaGame: React.FC<ArenaGameProps> = ({
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
           <div className="text-xs font-extrabold uppercase tracking-wider text-amber-700">
-            Arena Gamifikasi IPAS Bab 7 &amp; Bab 8
+            Arena Gamifikasi IPAS Bab 1, Bab 2 &amp; PSAS IPS
           </div>
           <h1 className="font-display text-3xl font-extrabold text-[#152440]">
             Mainkan Mini-Game &amp; Kumpulkan Koin Avatar!
           </h1>
           <p className="text-slate-600 text-sm sm:text-base">
-            Semua soal bersumber langsung dari materi buku IPAS Kelas 5 Bab 7
-            dan Bab 8. Tukarkan koin hasil bermainmu di Toko Avatar!
+            Semua soal bersumber langsung dari materi buku IPAS Kelas 5 Bab 1
+            dan Bab 2 serta soal PSAS IPS. Tukarkan koin hasil bermainmu di Toko
+            Avatar!
           </p>
         </div>
 
@@ -89,7 +91,7 @@ export const ArenaGame: React.FC<ArenaGameProps> = ({
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
         >
           <Compass className="w-4 h-4" />
-          Menganalisis Simulasi (+30 Koin)
+          Menganalisis Simulasi (+{SIM_CHALLENGE_COINS} Koin)
         </button>
       </header>
 

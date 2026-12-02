@@ -1,21 +1,36 @@
 export type AppTab = 'materi' | 'simulasi' | 'arena' | 'psas' | 'avatar';
 
 export type TopicId =
-  | 'bab7_a'
-  | 'bab7_b'
-  | 'bab7_c'
-  | 'bab8_a'
-  | 'bab8_b'
-  | 'bab8_c';
+  | 'bab1_a'
+  | 'bab1_b'
+  | 'bab1_c'
+  | 'bab2_a'
+  | 'bab2_b'
+  | 'bab2_c';
 
-export type BabNumber = 7 | 8;
+export type BabNumber = 1 | 2;
 
-export type HairStyleId = 'pendek_rapi' | 'belah_tengah' | 'kuncir_dua' | 'ikal_ceria' | 'topi_hijab';
+export type BaseHairStyleId =
+  | 'pendek_rapi'
+  | 'belah_tengah'
+  | 'kuncir_dua'
+  | 'ikal_ceria'
+  | 'topi_hijab';
+
+export type ExclusiveHairStyleId =
+  | 'kuncir_naga'
+  | 'sanggul_hime'
+  | 'lancip_tinggi'
+  | 'runcing_petualang';
+
+export type HairStyleId = BaseHairStyleId | ExclusiveHairStyleId;
+
 export type ShirtStyleId = 'seragam_merah_putih' | 'kaos_sains' | 'jaket_eksplorer' | 'sweater_pelangi' | 'rompi_juara';
 export type PantStyleId = 'celana_pendek' | 'celana_panjang' | 'rok_lipat' | 'cargo_petualang' | 'training_sport';
 
 export type AccessorySlot =
   | 'head'
+  | 'mask'
   | 'eyes'
   | 'chest'
   | 'aura'
@@ -23,7 +38,9 @@ export type AccessorySlot =
   | 'hand'
   | 'glove'
   | 'tail'
-  | 'pet';
+  | 'pet'
+  | 'shirt'
+  | 'hair';
 
 export interface AvatarConfig {
   hairStyle: HairStyleId;
@@ -44,6 +61,7 @@ export interface AccessoryItem {
   imagePath: string;
   slot: AccessorySlot;
   rarity: 'biasa' | 'langka' | 'eksklusif';
+  hairStyleId?: ExclusiveHairStyleId;
 }
 
 export interface StudentProgress {
@@ -57,6 +75,7 @@ export interface StudentProgress {
   gamesPlayed: number;
   totalCorrectAnswers: number;
   soundEnabled: boolean;
+  coinResetDate?: string;
 }
 
 export interface TopicCheckpointQuestion {
@@ -78,12 +97,12 @@ export interface TopicMaterial {
   paragraphs: string[];
   experiments: string[];
   diagramType:
-    | 'sifat_cahaya'
-    | 'bayangan_matahari'
-    | 'pelangi_prisma'
-    | 'sumber_bunyi'
-    | 'medium_rambat'
-    | 'gema_gaung_ekolokasi';
+    | 'peta_letak_indonesia'
+    | 'khatulistiwa_iklim'
+    | 'maritim_agraris'
+    | 'proses_pelaku_ekonomi'
+    | 'piramida_faktor_ekonomi'
+    | 'ekonomi_bijak_sampah';
   recommendedSimId: string;
   checkpoint: TopicCheckpointQuestion[];
 }
@@ -166,8 +185,8 @@ export interface PsasBankItem {
   options: string[];
   correctIndex: number;
   explanation: string;
-  hasInfografik?: boolean;
-  hasShadowDiagram?: boolean;
+  hasMapDiagram?: boolean;
+  hasEconomyDiagram?: boolean;
 }
 
 export interface PreparedPsasQuestion {
@@ -180,8 +199,8 @@ export interface PreparedPsasQuestion {
   options: string[];
   correctIndex: number;
   explanation: string;
-  hasInfografik?: boolean;
-  hasShadowDiagram?: boolean;
+  hasMapDiagram?: boolean;
+  hasEconomyDiagram?: boolean;
 }
 
 export interface SimChallenge {

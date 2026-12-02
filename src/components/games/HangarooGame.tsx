@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Coins, Heart, RotateCcw, ShieldAlert, Skull, Trophy } from 'lucide-react';
 import { HANGAROO_BANK } from '../../data/ipasQuestions';
 import {
+  calculateHangarooCoins,
   createHangarooState,
   guessHangarooLetter,
   shuffleArray,
@@ -88,9 +89,9 @@ const HangarooStageIllustration: React.FC<{
         {wrongCount >= 1 && (
           <g>
             <circle cx="0" cy="-24" r="19" fill={avatar.skinColor} stroke="#1E293B" strokeWidth="2.5" />
-            {/* Hair cap */}
+            {/* Full hair crown */}
             <path
-              d="M-19,-26 C-18,-45 18,-45 19,-26 C12,-33 -12,-33 -19,-26 Z"
+              d="M-20,-24 A20,21 0 0,1 20,-24 C12,-33 -12,-33 -20,-24 Z"
               fill={avatar.hairColor}
             />
             {isDead ? (
@@ -224,14 +225,15 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
   avatar,
   onEarnCoins,
 }) => {
-  const [filterBab, setFilterBab] = useState<'campur' | 7 | 8>('campur');
+  const [filterBab, setFilterBab] = useState<'campur' | 1 | 2>('campur');
   const [deck, setDeck] = useState(() => shuffleArray(HANGAROO_BANK));
   const [deckIdx, setDeckIdx] = useState(0);
+  const [lastBonus, setLastBonus] = useState(0);
   const [gameState, setGameState] = useState<HangarooState>(() =>
     createHangarooState(deck[0], MAX_WRONG)
   );
 
-  const startNewRound = (nextBab?: 'campur' | 7 | 8, advance = false) => {
+  const startNewRound = (nextBab?: 'campur' | 1 | 2, advance = false) => {
     const activeBab = nextBab ?? filterBab;
     const pool =
       activeBab === 'campur'
@@ -249,6 +251,7 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
     }
     const chosen = nextDeck[nextIndex % nextDeck.length] ?? HANGAROO_BANK[0];
     setDeckIdx(nextIndex);
+    setLastBonus(0);
     setGameState(createHangarooState(chosen, MAX_WRONG));
   };
 
@@ -260,7 +263,8 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
     const isHit = gameState.entry.word.includes(letter);
     if (next.status === 'WON') {
       Suara.playFeedback('win');
-      const bonus = (MAX_WRONG - next.wrongCount) * 5 + 25;
+      const bonus = calculateHangarooCoins(next.wrongCount, MAX_WRONG);
+      setLastBonus(bonus);
       onEarnCoins(bonus, `Menang Hangaroo "${next.entry.word}" (+${bonus} Koin)`, true);
     } else if (next.status === 'DEAD') {
       Suara.playFeedback('dead');
@@ -293,10 +297,10 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ['campur', 'Campuran Bab 7 & 8'],
-              [7, 'Bab 7 (Cahaya)'],
-              [8, 'Bab 8 (Bunyi)'],
-            ] as Array<['campur' | 7 | 8, string]>
+              ['campur', 'Campuran Bab 1 & 2'],
+              [1, 'Bab 1 (Indonesia)'],
+              [2, 'Bab 2 (Ekonomi)'],
+            ] as Array<['campur' | 1 | 2, string]>
           ).map(([val, label]) => (
             <button
               key={String(val)}
@@ -426,7 +430,7 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
               </div>
               <p className="text-sm font-bold text-emerald-800 inline-flex items-center justify-center gap-1.5">
                 <Coins className="w-4 h-4 text-amber-500" />
-                Kamu berhasil menebak "{gameState.entry.word}" dan meraih koin bonus!
+                Kamu berhasil menebak "{gameState.entry.word}" dan meraih +{lastBonus} Koin!
               </p>
               <div>
                 <button

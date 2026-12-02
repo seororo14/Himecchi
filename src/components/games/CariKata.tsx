@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Coins, HelpCircle, RotateCcw, Search } from 'lucide-react';
 import { WORD_SEARCH_PUZZLES } from '../../data/ipasQuestions';
 import {
+  calculateCariKataFinishBonus,
+  CARI_KATA_WORD_COINS,
   checkWordSelection,
   generateWordSearch,
   getLineCells,
@@ -25,6 +27,7 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
   );
   const [foundWords, setFoundWords] = useState<string[]>([]);
   const [hintWord, setHintWord] = useState<string | null>(null);
+  const [usedHint, setUsedHint] = useState(false);
   const [feedback, setFeedback] = useState<string>(
     'Klik huruf awal kata, lalu klik huruf akhirnya (mendatar, menurun, atau miring)!'
   );
@@ -68,6 +71,7 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
     setHoverCell(null);
     setFoundWords([]);
     setHintWord(null);
+    setUsedHint(false);
     setFeedback(
       'Klik huruf awal kata, lalu klik huruf akhirnya (mendatar, menurun, atau miring)!'
     );
@@ -111,14 +115,23 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
       setHoverCell(null);
       setHintWord(null);
       Suara.playFeedback('correct');
-      onEarnCoins(15, `Kata "${matched}" Ditemukan (+15 Koin)`, true);
+      onEarnCoins(
+        CARI_KATA_WORD_COINS,
+        `Kata "${matched}" Ditemukan (+${CARI_KATA_WORD_COINS} Koin)`,
+        true
+      );
 
       if (nextFound.length === generated.placements.length) {
+        const finishBonus = calculateCariKataFinishBonus(usedHint);
         Suara.playFeedback('win');
-        onEarnCoins(30, 'Bonus Selesai Cari Kata (+30 Koin)');
-        setFeedback('Luar biasa! Semua kata tersembunyi sudah ditemukan!');
+        onEarnCoins(finishBonus, `Bonus Selesai Cari Kata (+${finishBonus} Koin)`);
+        setFeedback(
+          `Luar biasa! Semua kata ditemukan (+${finishBonus} Koin bonus${
+            usedHint ? ' — pakai petunjuk' : ' tanpa petunjuk'
+          })!`
+        );
       } else {
-        setFeedback(`Hebat! Kata "${matched}" ditemukan (+15 Koin)!`);
+        setFeedback(`Hebat! Kata "${matched}" ditemukan (+${CARI_KATA_WORD_COINS} Koin)!`);
       }
     } else {
       Suara.playFeedback('wrong');
@@ -134,9 +147,10 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
     );
     if (!remaining) return;
     setHintWord(remaining.word);
+    setUsedHint(true);
     const firstCell = remaining.cells[0];
     setFeedback(
-      `Petunjuk: Kata "${remaining.word}" dimulai dari baris ${firstCell.r + 1}, kolom ${firstCell.c + 1}!`
+      `Petunjuk (bonus akhir turun jadi +2): Kata "${remaining.word}" dimulai dari baris ${firstCell.r + 1}, kolom ${firstCell.c + 1}!`
     );
   };
 
@@ -259,7 +273,7 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
             </h3>
             <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-700">
               <Coins className="w-4 h-4 text-amber-500" />
-              +15 / Kata
+              +{CARI_KATA_WORD_COINS} / Kata
             </span>
           </div>
 

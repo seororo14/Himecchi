@@ -9,7 +9,11 @@ import {
   XCircle,
 } from 'lucide-react';
 import { IPAS_QUIZ_BANK } from '../../data/ipasQuestions';
-import { shuffleArray } from '../../utils/gameLogic';
+import {
+  calculateKuisChestBonus,
+  calculateKuisQuestionCoins,
+  shuffleArray,
+} from '../../utils/gameLogic';
 import { Suara } from '../../utils/soundEngine';
 
 interface KuisBerhadiahProps {
@@ -19,7 +23,7 @@ interface KuisBerhadiahProps {
 export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
   onEarnCoins,
 }) => {
-  const [filterBab, setFilterBab] = useState<'campur' | 7 | 8>('campur');
+  const [filterBab, setFilterBab] = useState<'campur' | 1 | 2>('campur');
   const [seed, setSeed] = useState(1);
   const [idx, setIdx] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -49,7 +53,7 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
   const finished = idx >= questions.length;
   const currentQ = questions[idx];
 
-  const handleRestart = (newBab?: 'campur' | 7 | 8) => {
+  const handleRestart = (newBab?: 'campur' | 1 | 2) => {
     if (newBab !== undefined) setFilterBab(newBab);
     setSeed((s) => s + 1);
     setIdx(0);
@@ -67,8 +71,10 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
     const isRight = optIdx === currentQ.correctIndex;
     if (isRight) {
       const nextStreak = streak + 1;
-      const streakBonus = nextStreak >= 3 ? 10 : 0;
-      const gained = currentQ.points + streakBonus;
+      const { total: gained } = calculateKuisQuestionCoins(
+        currentQ.points,
+        nextStreak
+      );
       setStreak(nextStreak);
       setCorrectCount((c) => c + 1);
       setScoreCoins((s) => s + gained);
@@ -82,11 +88,15 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
 
   const handleOpenChest = () => {
     if (chestOpened) return;
-    const bonus = correctCount >= 6 ? 45 : correctCount >= 3 ? 25 : 15;
+    const bonus = calculateKuisChestBonus(correctCount);
     setChestBonus(bonus);
     setChestOpened(true);
-    Suara.playFeedback('win');
-    onEarnCoins(bonus, `Peti Hadiah Misteri (+${bonus} Koin)`);
+    if (bonus > 0) {
+      Suara.playFeedback('win');
+      onEarnCoins(bonus, `Peti Hadiah Misteri (+${bonus} Koin)`);
+    } else {
+      Suara.playFeedback('wrong');
+    }
   };
 
   return (
@@ -96,10 +106,10 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ['campur', 'Campuran Bab 7 & 8'],
-              [7, 'Khusus Bab 7 (Cahaya)'],
-              [8, 'Khusus Bab 8 (Bunyi)'],
-            ] as Array<['campur' | 7 | 8, string]>
+              ['campur', 'Campuran Bab 1 & 2'],
+              [1, 'Khusus Bab 1 (Nusantara)'],
+              [2, 'Khusus Bab 2 (Ekonomi)'],
+            ] as Array<['campur' | 1 | 2, string]>
           ).map(([val, label]) => (
             <button
               key={String(val)}
@@ -161,10 +171,16 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
               Peti Hadiah Misteri Kelas 5
             </div>
             {chestOpened ? (
-              <div className="text-emerald-800 font-extrabold text-base flex items-center justify-center gap-2">
-                <Trophy className="w-5 h-5 text-amber-500" />
-                Selamat! Kamu mendapat bonus +{chestBonus} Koin Avatar!
-              </div>
+              chestBonus > 0 ? (
+                <div className="text-emerald-800 font-extrabold text-base flex items-center justify-center gap-2">
+                  <Trophy className="w-5 h-5 text-amber-500" />
+                  Selamat! Kamu mendapat bonus +{chestBonus} Koin Avatar!
+                </div>
+              ) : (
+                <div className="text-rose-800 font-bold text-sm">
+                  Peti terkunci! Kamu butuh minimal 5 jawaban benar untuk membuka bonus Peti Hadiah. Ayo main lagi!
+                </div>
+              )
             ) : (
               <button
                 type="button"
@@ -172,7 +188,9 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
                 className="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 font-extrabold text-sm shadow-xs transition cursor-pointer inline-flex items-center justify-center gap-2"
               >
                 <Sparkles className="w-4 h-4" />
-                Buka Peti Hadiah Sekarang!
+                {correctCount >= 5
+                  ? 'Buka Peti Hadiah Sekarang!'
+                  : 'Cek Peti Hadiah (Syarat Min. 5 Benar)'}
               </button>
             )}
           </div>
@@ -255,8 +273,8 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
                   }`}
                 >
                   {selected === currentQ.correctIndex
-                    ? streak >= 3
-                      ? `Benar! Bonus Streak +10 Koin!`
+                    ? streak >= 4
+                      ? `Benar! +${currentQ.points} Koin + Bonus Streak +3 Koin!`
                       : `Benar! +${currentQ.points} Koin!`
                     : 'Kurang tepat, pelajari penjelasannya ya:'}
                 </div>

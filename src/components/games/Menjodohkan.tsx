@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Coins, Link2, RotateCcw } from 'lucide-react';
 import { MATCHING_DECKS } from '../../data/ipasQuestions';
-import { shuffleArray } from '../../utils/gameLogic';
+import { calculateMenjodohkanCoins, shuffleArray } from '../../utils/gameLogic';
 import { Suara } from '../../utils/soundEngine';
 
 interface MenjodohkanProps {
@@ -15,6 +15,7 @@ export const Menjodohkan: React.FC<MenjodohkanProps> = ({ onEarnCoins }) => {
   const [matchedIds, setMatchedIds] = useState<string[]>([]);
   const [wrongPair, setWrongPair] = useState<{ left: string; right: string } | null>(null);
   const [mistakes, setMistakes] = useState(0);
+  const [lastReward, setLastReward] = useState(0);
 
   const activeDeck =
     MATCHING_DECKS.find((d) => d.id === deckId) ?? MATCHING_DECKS[0];
@@ -40,6 +41,7 @@ export const Menjodohkan: React.FC<MenjodohkanProps> = ({ onEarnCoins }) => {
     setMatchedIds([]);
     setWrongPair(null);
     setMistakes(0);
+    setLastReward(0);
   };
 
   const handleRightClick = (rightPairId: string) => {
@@ -50,13 +52,14 @@ export const Menjodohkan: React.FC<MenjodohkanProps> = ({ onEarnCoins }) => {
       setMatchedIds(nextMatched);
       setSelectedLeft(null);
       setWrongPair(null);
-      Suara.playFeedback('correct');
-      onEarnCoins(10, 'Menjodohkan Benar (+10 Koin)', true);
 
       if (nextMatched.length === activeDeck.pairs.length) {
-        const bonus = mistakes === 0 ? 30 : 15;
+        const bonus = calculateMenjodohkanCoins(mistakes);
+        setLastReward(bonus);
         Suara.playFeedback('win');
-        onEarnCoins(bonus, `Bonus Selesai Menjodohkan (+${bonus} Koin)`);
+        onEarnCoins(bonus, `Menjodohkan Selesai (+${bonus} Koin)`, true);
+      } else {
+        Suara.playFeedback('correct');
       }
     } else {
       setMistakes((m) => m + 1);
@@ -102,8 +105,8 @@ export const Menjodohkan: React.FC<MenjodohkanProps> = ({ onEarnCoins }) => {
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-bold text-slate-600 flex items-center gap-2">
-            <Link2 className="w-4 h-4 text-teal-700" />
-            Klik satu kartu konsep di sebelah kiri, lalu klik pasangan penjelasan yang sesuai di sebelah kanan!
+            <Link2 className="w-4 h-4 text-teal-700 shrink-0" />
+            Pasangkan seluruh konsep dengan benar! Koin hanya diberikan setelah selesai (0 salah = +12, 1–2 salah = +6, ≥3 salah = +3).
           </p>
           <button
             type="button"
@@ -184,7 +187,7 @@ export const Menjodohkan: React.FC<MenjodohkanProps> = ({ onEarnCoins }) => {
           <div className="rounded-xl border-2 border-emerald-400 bg-emerald-50 p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 font-extrabold text-emerald-900 text-sm">
               <Coins className="w-5 h-5 text-amber-500" />
-              Semua pasangan cocok! Kamu mendapat total hadiah koin!
+              Semua pasangan cocok ({mistakes} salah)! Kamu meraih +{lastReward} Koin!
             </div>
             <button
               type="button"

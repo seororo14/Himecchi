@@ -16,7 +16,11 @@ import {
 import { IPAS_CHAPTERS } from '../data/ipasChapters';
 import { PSAS_QUESTION_BANK } from '../data/psasBank';
 import type { PreparedPsasQuestion, PsasLevel, TopicId } from '../types/app';
-import { getChapterProgress, preparePsasExam } from '../utils/gameLogic';
+import {
+  calculatePsasCoins,
+  getChapterProgress,
+  preparePsasExam,
+} from '../utils/gameLogic';
 import { Suara } from '../utils/soundEngine';
 
 interface SimulasiPsasProps {
@@ -38,78 +42,88 @@ const LEVEL_INFO: Array<{
     id: 'mudah',
     title: 'Level Mudah',
     badge: 'Dasar & Pemahaman',
-    desc: 'Menguji sifat dasar cahaya, bagian mata (pupil & lensa), sumber bunyi, pita suara, medium bunyi, USG, dan hewan ekolokasi.',
+    desc: 'Menguji letak geografis & astronomis Indonesia, iklim tropis, maritim & agraris, tanaman dataran tinggi, pengertian kegiatan ekonomi, dan produksi.',
     questionCount: 12,
-    coinBonus: 40,
+    coinBonus: 15,
   },
   {
     id: 'sedang',
     title: 'Level Sedang',
     badge: 'Aplikasi & Konteks',
-    desc: 'Menguji pengelompokan benda bening, diagram bayangan senter, dispersi pelangi, gaung vs gema, peredam bunyi, dan ruang hampa.',
+    desc: 'Menguji dampak positif & negatif jalur ALKI, akulturasi pelabuhan, kerusakan SDA, peran teknologi UMKM, sarana prasarana, serta pengelolaan sampah.',
     questionCount: 12,
-    coinBonus: 65,
+    coinBonus: 25,
   },
   {
     id: 'wni_sulit',
     title: 'Level WNI Sulit',
     badge: 'HOTS Isian & Uraian',
-    desc: 'Tantangan tinggi dari bagian Isian & Uraian PSAS IPA: cepat rambat medium, nada vs desah, radio astronot, daya akomodasi mata, serta analisis uraian.',
+    desc: 'Tantangan tinggi dari bagian Isian & Uraian PSAS IPS: analisis keuntungan iklim tropis, profesi pesisir vs dataran tinggi, peran pemerintah sebagai konsumen, serta keterkaitan 4 faktor ekonomi.',
     questionCount: 12,
-    coinBonus: 100,
+    coinBonus: 40,
   },
 ];
 
-const DiagramBayanganBola: React.FC = () => (
-  <div className="rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-50 via-white to-sky-50 p-4 sm:p-5 space-y-3 shadow-2xs">
-    <div className="flex items-center justify-between gap-2 border-b border-amber-200 pb-2">
+const DiagramPetaNusantara: React.FC = () => (
+  <div className="rounded-2xl border-2 border-sky-300 bg-gradient-to-br from-sky-50 via-white to-emerald-50 p-4 sm:p-5 space-y-2.5 shadow-2xs">
+    <div className="flex items-center justify-between gap-2 border-b border-sky-200 pb-2">
       <div className="font-display text-base sm:text-lg font-extrabold text-[#152440]">
-        Diagram Percobaan: Senter &amp; Bayangan Bola (Soal No. 4)
+        Peta Konsep: Posisi Silang &amp; Letak Astronomis Indonesia
       </div>
-      <span className="text-xs font-extrabold uppercase tracking-wider text-amber-700">
-        Ilustrasi Soal
+      <span className="text-xs font-extrabold uppercase tracking-wider text-sky-700">
+        Ilustrasi Soal IPS
       </span>
     </div>
     <svg
-      viewBox="0 0 640 165"
-      className="w-full h-auto rounded-xl bg-white border border-slate-200"
+      viewBox="0 0 640 150"
+      className="w-full h-auto rounded-xl bg-[#0B2545] border border-slate-300"
       role="img"
-      aria-label="Perbandingan bayangan bola pendek dan bayangan bola panjang oleh senter"
+      aria-label="Diagram letak geografis antara dua benua dan dua samudra serta lintang bujur Indonesia"
     >
-      {/* Panel Kiri: Sudut datang lebih tegak / jauh -> bayangan lebih kecil/pendek */}
-      <rect x="8" y="8" width="304" height="149" rx="10" fill="#F8FAFC" />
-      <text x="160" y="28" textAnchor="middle" fontSize="12" fontWeight="700" fill="#334155">
-        Posisi A (Cahaya lebih tinggi / jauh)
+      <rect x="130" y="26" width="380" height="96" fill="none" stroke="#FACC15" strokeDasharray="6 4" strokeWidth="1.8" />
+      <line x1="40" y1="70" x2="600" y2="70" stroke="#FDE047" strokeDasharray="4 4" strokeWidth="1.5" />
+      <polygon points="155,44 210,88 195,98 145,54" fill="#34D399" />
+      <polygon points="212,96 290,104 286,112 208,104" fill="#34D399" />
+      <polygon points="235,46 300,52 292,86 234,80" fill="#34D399" />
+      <polygon points="325,52 365,54 352,88 324,80" fill="#34D399" />
+      <polygon points="415,66 490,78 490,106 420,92" fill="#34D399" />
+      <text x="320" y="18" textAnchor="middle" fontSize="12" fontWeight="800" fill="#BAE6FD">
+        Benua Asia • 6° LU – 11° LS • Samudra Pasifik
       </text>
-      {/* Senter kiri */}
-      <rect x="26" y="64" width="34" height="16" rx="4" fill="#475569" transform="rotate(14 43 72)" />
-      <polygon points="58,69 240,48 240,124 58,83" fill="#FDE68A" opacity="0.48" />
-      {/* Bola */}
-      <circle cx="155" cy="96" r="22" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.5" />
-      <polygon points="155,83 163,91 159,102 149,102 146,91" fill="#1E293B" />
-      {/* Layar / lantai & bayangan pendek */}
-      <rect x="236" y="42" width="12" height="96" rx="4" fill="#CBD5E1" />
-      <ellipse cx="242" cy="100" rx="4" ry="22" fill="#0F172A" opacity="0.82" />
-      <text x="275" y="104" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0F172A">
-        Pendek
+      <text x="320" y="140" textAnchor="middle" fontSize="12" fontWeight="800" fill="#FDBA74">
+        Samudra Hindia • 95° BT – 141° BT • Benua Australia
       </text>
+    </svg>
+  </div>
+);
 
-      {/* Panel Kanan: Senter lebih dekat & rendah -> bayangan besar/panjang */}
-      <rect x="328" y="8" width="304" height="149" rx="10" fill="#F8FAFC" />
-      <text x="480" y="28" textAnchor="middle" fontSize="12" fontWeight="700" fill="#334155">
-        Posisi B (Sudut datang lebih dekat)
-      </text>
-      <rect x="348" y="82" width="38" height="18" rx="4" fill="#475569" />
-      <polygon points="386,84 568,42 568,142 386,98" fill="#FDE68A" opacity="0.55" />
-      {/* Bola dekat senter */}
-      <circle cx="486" cy="94" r="24" fill="#FFFFFF" stroke="#1E293B" strokeWidth="2.5" />
-      <polygon points="486,80 495,89 491,101 480,101 477,89" fill="#1E293B" />
-      {/* Bayangan besar/panjang */}
-      <rect x="564" y="38" width="12" height="106" rx="4" fill="#CBD5E1" />
-      <ellipse cx="570" cy="94" rx="5" ry="38" fill="#0F172A" opacity="0.88" />
-      <text x="602" y="98" textAnchor="middle" fontSize="11" fontWeight="700" fill="#0F172A">
-        Panjang
-      </text>
+const DiagramAlurEkonomi: React.FC = () => (
+  <div className="rounded-2xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-amber-50 p-4 sm:p-5 space-y-2.5 shadow-2xs">
+    <div className="flex items-center justify-between gap-2 border-b border-emerald-200 pb-2">
+      <div className="font-display text-base sm:text-lg font-extrabold text-[#152440]">
+        Diagram Siklus Kegiatan &amp; Masalah Ekonomi Daerah
+      </div>
+      <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+        Ilustrasi Soal IPS
+      </span>
+    </div>
+    <svg
+      viewBox="0 0 640 130"
+      className="w-full h-auto rounded-xl bg-[#0F172A] border border-slate-300"
+      role="img"
+      aria-label="Alur produksi, distribusi, konsumsi dan faktor penunjangnya"
+    >
+      <rect x="28" y="28" width="155" height="68" rx="10" fill="#065F46" stroke="#34D399" strokeWidth="2" />
+      <text x="105" y="54" textAnchor="middle" fontSize="13" fontWeight="800" fill="#FFF">1. PRODUKSI</text>
+      <text x="105" y="75" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#D1FAE5">SDA • Barang &amp; Jasa</text>
+      <line x1="186" y1="62" x2="236" y2="62" stroke="#FACC15" strokeWidth="3.5" />
+      <rect x="242" y="28" width="155" height="68" rx="10" fill="#075985" stroke="#38BDF8" strokeWidth="2" />
+      <text x="319" y="54" textAnchor="middle" fontSize="13" fontWeight="800" fill="#FFF">2. DISTRIBUSI</text>
+      <text x="319" y="75" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#E0F2FE">Jalan, Pelabuhan &amp; Pasar</text>
+      <line x1="400" y1="62" x2="450" y2="62" stroke="#FACC15" strokeWidth="3.5" />
+      <rect x="456" y="28" width="155" height="68" rx="10" fill="#5B21B6" stroke="#A78BFA" strokeWidth="2" />
+      <text x="533" y="54" textAnchor="middle" fontSize="13" fontWeight="800" fill="#FFF">3. KONSUMSI</text>
+      <text x="533" y="75" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#EDE9FE">Warga &amp; Sampah 3R</text>
     </svg>
   </div>
 );
@@ -168,15 +182,15 @@ export const SimulasiPsas: React.FC<SimulasiPsasProps> = ({
                 Akses Terkunci • Progres Terstruktur
               </div>
               <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#152440]">
-                Simulasi Ujian PSAS IPA Kelas 5
+                Simulasi Ujian PSAS IPS Kelas 5
               </h1>
               <p className="text-sm sm:text-base text-slate-600">
                 Selesaikan seluruh topik pada{' '}
                 <strong className="text-[#152440]">
-                  Bab 7 (Cahaya) dan Bab 8 (Bunyi)
+                  Bab 1 (Di Mana Indonesia Berada?) dan Bab 2 (Majulah Daerahku!)
                 </strong>{' '}
                 terlebih dahulu agar pembelajaran terstruktur sebelum membuka
-                Simulasi Ujian PSAS!
+                Simulasi Ujian PSAS IPS!
               </p>
             </div>
           </div>
@@ -266,7 +280,7 @@ export const SimulasiPsas: React.FC<SimulasiPsasProps> = ({
     }
     const score = Math.round((correct / questions.length) * 100);
     const info = LEVEL_INFO.find((l) => l.id === selectedLevel)!;
-    const reward = Math.max(15, Math.round((score / 100) * info.coinBonus));
+    const reward = calculatePsasCoins(score, info.coinBonus);
     setFinalScore(score);
     setEarnedCoins(reward);
     setPhase('result');
@@ -289,10 +303,10 @@ export const SimulasiPsas: React.FC<SimulasiPsasProps> = ({
               <div className="space-y-1">
                 <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4" />
-                  Terbuka • Bank Soal PSAS IPA Semester Ganjil Kelas 5
+                  Terbuka • Bank Soal PSAS IPS Semester Ganjil Kelas 5
                 </div>
                 <h1 className="font-display text-3xl font-extrabold text-[#152440]">
-                  Simulasi Ujian PSAS IPA (40 Soal Resmi)
+                  Simulasi Ujian PSAS IPS (40 Soal Resmi)
                 </h1>
                 <p className="text-slate-600 text-sm sm:text-base max-w-3xl">
                   Pilih tingkat kesulitan ujian! Sistem anti-kecurangan otomatis{' '}
@@ -389,7 +403,8 @@ export const SimulasiPsas: React.FC<SimulasiPsasProps> = ({
               </div>
             </div>
 
-            {questions[currentIdx].hasShadowDiagram && <DiagramBayanganBola />}
+            {questions[currentIdx].hasMapDiagram && <DiagramPetaNusantara />}
+            {questions[currentIdx].hasEconomyDiagram && <DiagramAlurEkonomi />}
 
             <div className="font-display text-lg sm:text-xl font-extrabold text-[#152440] whitespace-pre-line leading-relaxed">
               {questions[currentIdx].prompt}

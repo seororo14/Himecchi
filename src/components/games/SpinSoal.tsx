@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { CheckCircle2, Coins, Dices, Sparkles, XCircle } from 'lucide-react';
 import { IPAS_QUIZ_BANK, SPIN_WHEEL_SEGMENTS } from '../../data/ipasQuestions';
 import type { IpasQuizQuestion } from '../../types/app';
-import { shuffleArray } from '../../utils/gameLogic';
+import { calculateSpinCoins, shuffleArray } from '../../utils/gameLogic';
 import { Suara } from '../../utils/soundEngine';
 
 interface SpinSoalProps {
@@ -66,7 +66,7 @@ export const SpinSoal: React.FC<SpinSoalProps> = ({ onEarnCoins }) => {
     if (pickedOpt !== null || !activeQuestion || !landedSeg) return;
     setPickedOpt(optIdx);
     if (optIdx === activeQuestion.correctIndex) {
-      const earned = activeQuestion.points * landedSeg.multiplier;
+      const earned = calculateSpinCoins(activeQuestion.points, landedSeg.multiplier);
       Suara.playFeedback('coin');
       onEarnCoins(
         earned,
@@ -96,7 +96,7 @@ export const SpinSoal: React.FC<SpinSoalProps> = ({ onEarnCoins }) => {
       <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 flex flex-col items-center gap-5 shadow-xs">
         <div className="text-center space-y-1">
           <h3 className="font-display text-2xl font-extrabold text-[#152440]">
-            Roda Spin Soal Bab 7 &amp; 8
+            Roda Spin Soal Bab 1 &amp; 2
           </h3>
           <p className="text-sm text-slate-600">
             Putar roda untuk memilih subtopik PDF secara acak beserta pengali
@@ -200,7 +200,7 @@ export const SpinSoal: React.FC<SpinSoalProps> = ({ onEarnCoins }) => {
                 : 'Klik "Putar Roda Soal!" untuk memulai'}
             </h4>
             <p className="text-sm text-slate-600 max-w-md mx-auto">
-              Setiap putaran mengambil soal langsung dari materi Bab 7 atau Bab 8
+              Setiap putaran mengambil soal langsung dari materi Bab 1 atau Bab 2
               dan mengalikan koin hadiahmu hingga 3 kali lipat!
             </p>
           </div>
@@ -212,7 +212,7 @@ export const SpinSoal: React.FC<SpinSoalProps> = ({ onEarnCoins }) => {
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-300 text-amber-950 font-mono text-xs font-extrabold tabular-nums">
                 <Coins className="w-3.5 h-3.5 text-amber-600" />
-                Pengali {landedSeg.multiplier}x ({activeQuestion.points * landedSeg.multiplier} Koin)
+                Pengali {landedSeg.multiplier}x ({calculateSpinCoins(activeQuestion.points, landedSeg.multiplier)} Koin)
               </span>
             </div>
 
@@ -263,9 +263,10 @@ export const SpinSoal: React.FC<SpinSoalProps> = ({ onEarnCoins }) => {
                   }`}
                 >
                   {pickedOpt === activeQuestion.correctIndex
-                    ? `Hebat! Kamu mendapat +${
-                        activeQuestion.points * landedSeg.multiplier
-                      } Koin!`
+                    ? `Hebat! Kamu mendapat +${calculateSpinCoins(
+                        activeQuestion.points,
+                        landedSeg.multiplier
+                      )} Koin!`
                     : 'Belum tepat! Putar roda lagi untuk kesempatan berikutnya.'}
                 </div>
                 <p className="text-sm text-slate-700">

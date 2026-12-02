@@ -14,12 +14,12 @@ import type {
 } from '../types/app';
 
 export const ALL_REQUIRED_TOPICS: TopicId[] = [
-  'bab7_a',
-  'bab7_b',
-  'bab7_c',
-  'bab8_a',
-  'bab8_b',
-  'bab8_c',
+  'bab1_a',
+  'bab1_b',
+  'bab1_c',
+  'bab2_a',
+  'bab2_b',
+  'bab2_c',
 ];
 
 export function isPsasUnlocked(completedTopics: TopicId[]): boolean {
@@ -29,16 +29,16 @@ export function isPsasUnlocked(completedTopics: TopicId[]): boolean {
 
 export function getChapterProgress(completedTopics: TopicId[]) {
   const set = new Set(completedTopics);
-  const bab7Topics: TopicId[] = ['bab7_a', 'bab7_b', 'bab7_c'];
-  const bab8Topics: TopicId[] = ['bab8_a', 'bab8_b', 'bab8_c'];
-  const bab7Count = bab7Topics.filter((t) => set.has(t)).length;
-  const bab8Count = bab8Topics.filter((t) => set.has(t)).length;
-  const totalDone = bab7Count + bab8Count;
+  const bab1Topics: TopicId[] = ['bab1_a', 'bab1_b', 'bab1_c'];
+  const bab2Topics: TopicId[] = ['bab2_a', 'bab2_b', 'bab2_c'];
+  const bab1Count = bab1Topics.filter((t) => set.has(t)).length;
+  const bab2Count = bab2Topics.filter((t) => set.has(t)).length;
+  const totalDone = bab1Count + bab2Count;
   return {
-    bab7Count,
-    bab7Total: bab7Topics.length,
-    bab8Count,
-    bab8Total: bab8Topics.length,
+    bab1Count,
+    bab1Total: bab1Topics.length,
+    bab2Count,
+    bab2Total: bab2Topics.length,
     totalDone,
     totalRequired: ALL_REQUIRED_TOPICS.length,
     unlocked: totalDone === ALL_REQUIRED_TOPICS.length,
@@ -98,8 +98,8 @@ export function preparePsasExam(
       options: shuffledOptions.map((o) => o.text),
       correctIndex: Math.max(0, newCorrectIndex),
       explanation: item.explanation,
-      hasInfografik: item.hasInfografik,
-      hasShadowDiagram: item.hasShadowDiagram,
+      hasMapDiagram: item.hasMapDiagram,
+      hasEconomyDiagram: item.hasEconomyDiagram,
     };
   });
 }
@@ -294,7 +294,7 @@ export function purchaseAccessory(
   catalog: AccessoryItem[]
 ): { ok: true; next: StudentProgress } | { ok: false; reason: string } {
   if (progress.ownedAccessories.includes(item.id)) {
-    return { ok: false, reason: 'Aksesoris ini sudah kamu miliki!' };
+    return { ok: false, reason: 'Item ini sudah kamu miliki!' };
   }
   if (progress.coins < item.price) {
     return {
@@ -323,6 +323,20 @@ export function equipAccessoryInAvatar(
   catalog: AccessoryItem[],
   forceEquip: boolean = false
 ): AvatarConfig {
+  if (item.slot === 'hair' && item.hairStyleId) {
+    const isUsingHair = avatar.hairStyle === item.hairStyleId;
+    if (isUsingHair && !forceEquip) {
+      return {
+        ...avatar,
+        hairStyle: 'pendek_rapi',
+      };
+    }
+    return {
+      ...avatar,
+      hairStyle: item.hairStyleId,
+    };
+  }
+
   const isEquipped = avatar.equippedAccessories.includes(item.id);
   if (isEquipped && !forceEquip) {
     return {
@@ -345,3 +359,88 @@ export function equipAccessoryInAvatar(
     equippedAccessories: [...filtered, item.id],
   };
 }
+
+export const COIN_RESET_TARGET_DATES = ['2026-12-01', '2026-12-02'] as const;
+
+export const TOPIC_COMPLETION_COINS = 10;
+export const SIM_CHALLENGE_COINS = 10;
+export const CARI_KATA_WORD_COINS = 2;
+
+export function getLocalDateKey(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function isCoinResetTargetDate(dateKey: string): boolean {
+  return (COIN_RESET_TARGET_DATES as readonly string[]).includes(dateKey);
+}
+
+export function applyTodayOnlyCoinReset(
+  progress: StudentProgress,
+  todayKey: string = getLocalDateKey()
+): { next: StudentProgress; didReset: boolean; previousCoins: number } {
+  const previousCoins = progress.coins;
+  if (!isCoinResetTargetDate(todayKey)) {
+    return { next: progress, didReset: false, previousCoins };
+  }
+
+  if (progress.coinResetDate && isCoinResetTargetDate(progress.coinResetDate)) {
+    return { next: progress, didReset: false, previousCoins };
+  }
+
+  return {
+    next: {
+      ...progress,
+      coins: 0,
+      coinResetDate: todayKey,
+    },
+    didReset: true,
+    previousCoins,
+  };
+}
+
+export function calculateKuisQuestionCoins(
+  basePoints: number,
+  nextStreak: number
+): { total: number; streakBonus: number } {
+  const streakBonus = nextStreak >= 4 ? 3 : 0;
+  return {
+    total: Math.max(1, basePoints) + streakBonus,
+    streakBonus,
+  };
+}
+
+export function calculateKuisChestBonus(correctCount: number): number {
+  if (correctCount >= 7) return 8;
+  if (correctCount >= 5) return 4;
+  return 0;
+}
+
+export function calculateSpinCoins(basePoints: number, multiplier: number): number {
+  return Math.max(1, basePoints) * Math.max(1, multiplier);
+}
+
+export function calculateMenjodohkanCoins(mistakes: number): number {
+  if (mistakes === 0) return 12;
+  if (mistakes <= 2) return 6;
+  return 3;
+}
+
+export function calculateCariKataFinishBonus(usedHint: boolean): number {
+  return usedHint ? 2 : 5;
+}
+
+export function calculateHangarooCoins(wrongCount: number, maxWrong: number = 6): number {
+  const remainingLives = Math.max(0, maxWrong - wrongCount);
+  return Math.max(4, remainingLives * 2 + 2);
+}
+
+export function calculatePsasCoins(score: number, maxBonus: number): number {
+  if (score < 60) {
+    return 2;
+  }
+  return Math.max(4, Math.round((score / 100) * maxBonus));
+}
+

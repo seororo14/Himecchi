@@ -21,7 +21,11 @@ import type {
   TopicId,
 } from './types/app';
 import {
+  ALL_REQUIRED_TOPICS,
+  applyTodayOnlyCoinReset,
   equipAccessoryInAvatar,
+  getLocalDateKey,
+  isCoinResetTargetDate,
   isPsasUnlocked,
   purchaseAccessory,
 } from './utils/gameLogic';
@@ -31,7 +35,7 @@ const STORAGE_KEY = 'ipas5_petualangan_v1';
 
 const INITIAL_PROGRESS: StudentProgress = {
   studentName: 'Bima',
-  coins: 60,
+  coins: 0,
   completedTopics: [],
   completedSimChallenges: [],
   ownedAccessories: [],
@@ -42,12 +46,20 @@ const INITIAL_PROGRESS: StudentProgress = {
   soundEnabled: true,
 };
 
-function loadProgress(): StudentProgress {
+function loadInitialState(): { progress: StudentProgress; resetNotice: string | null } {
+  const todayKey = getLocalDateKey();
+  const defaultState: StudentProgress = {
+    ...INITIAL_PROGRESS,
+    coinResetDate: isCoinResetTargetDate(todayKey) ? todayKey : undefined,
+  };
+
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return INITIAL_PROGRESS;
+    if (!raw) {
+      return { progress: defaultState, resetNotice: null };
+    }
     const parsed = JSON.parse(raw) as Partial<StudentProgress>;
-    return {
+    const hydrated: StudentProgress = {
       ...INITIAL_PROGRESS,
       ...parsed,
       avatar: {
@@ -55,7 +67,9 @@ function loadProgress(): StudentProgress {
         ...(parsed.avatar ?? {}),
       },
       completedTopics: Array.isArray(parsed.completedTopics)
-        ? parsed.completedTopics
+        ? parsed.completedTopics.filter((id): id is TopicId =>
+            ALL_REQUIRED_TOPICS.includes(id as TopicId)
+          )
         : [],
       completedSimChallenges: Array.isArray(parsed.completedSimChallenges)
         ? parsed.completedSimChallenges
@@ -64,17 +78,31 @@ function loadProgress(): StudentProgress {
         ? parsed.ownedAccessories
         : [],
     };
+    const { next, didReset, previousCoins } = applyTodayOnlyCoinReset(
+      hydrated,
+      todayKey
+    );
+    return {
+      progress: next,
+      resetNotice:
+        didReset && previousCoins > 0
+          ? 'Reset koin khusus hari ini: koinmu direset menjadi 0. Ayo mainkan ulang game untuk mengumpulkan koin!'
+          : null,
+    };
   } catch {
-    return INITIAL_PROGRESS;
+    return { progress: defaultState, resetNotice: null };
   }
 }
 
 export default function App() {
-  const [progress, setProgress] = useState<StudentProgress>(loadProgress);
+  const [initialBoot] = useState(loadInitialState);
+  const [progress, setProgress] = useState<StudentProgress>(initialBoot.progress);
   const [activeTab, setActiveTab] = useState<AppTab>('materi');
-  const [activeSimId, setActiveSimId] = useState<string>('lurus');
-  const [materiTopicId, setMateriTopicId] = useState<TopicId>('bab7_a');
-  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+  const [activeSimId, setActiveSimId] = useState<string>('peta_indonesia');
+  const [materiTopicId, setMateriTopicId] = useState<TopicId>('bab1_a');
+  const [toast, setToast] = useState<{ id: number; text: string } | null>(() =>
+    initialBoot.resetNotice ? { id: 1, text: initialBoot.resetNotice } : null
+  );
 
   useEffect(() => {
     try {
@@ -83,6 +111,14 @@ export default function App() {
       // ignore storage quota errors
     }
   }, [progress]);
+
+  useEffect(() => {
+    if (!initialBoot.resetNotice) return;
+    const timer = setTimeout(() => {
+      setToast((current) => (current?.id === 1 ? null : current));
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [initialBoot.resetNotice]);
 
   useEffect(() => {
     Suara.setEnabled(progress.soundEnabled);
@@ -292,8 +328,8 @@ export default function App() {
       </main>
 
       <footer className="border-t border-slate-200 bg-white/80 py-5 px-4 text-center text-xs font-semibold text-slate-500">
-        Petualangan IPAS Kelas 5 • Sumber Materi: Buku IPAS Kelas V (Bab 7 &amp;
-        Bab 8) &amp; Bank Soal PSAS IPA Semester Ganjil Kelas 5
+        Petualangan IPAS Kelas 5 • Sumber Materi: Buku IPAS Kelas V (Bab 1 &amp;
+        Bab 2) &amp; Bank Soal PSAS IPS Semester Ganjil Kelas 5
       </footer>
     </div>
   );

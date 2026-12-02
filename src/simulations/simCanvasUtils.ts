@@ -64,7 +64,7 @@ export interface SimInstance {
 
 export interface SimDefinition {
   id: string;
-  bab: 7 | 8;
+  bab: 1 | 2;
   tab: string;
   judul: string;
   lead: string;
@@ -353,14 +353,14 @@ let nomorId = 0;
 export function buatUI(
   kontrol: HTMLElement,
   baca: HTMLElement,
-  bab: 7 | 8
+  bab: 1 | 2
 ): SimUI {
   let terakhir = '';
   const accentBtn =
-    bab === 7
-      ? 'bg-amber-400 border-amber-500 text-amber-950'
-      : 'bg-teal-400 border-teal-500 text-teal-950';
-  const accentSlider = bab === 7 ? 'accent-amber-600' : 'accent-teal-600';
+    bab === 1
+      ? 'bg-sky-400 border-sky-500 text-sky-950'
+      : 'bg-emerald-400 border-emerald-500 text-emerald-950';
+  const accentSlider = bab === 1 ? 'accent-sky-600' : 'accent-emerald-600';
 
   return {
     geser({ label, min, max, step = 1, nilai, tampil = (v) => String(v), ubah }) {

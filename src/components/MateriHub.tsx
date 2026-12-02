@@ -4,15 +4,15 @@ import {
   Award,
   CheckCircle2,
   FlaskConical,
-  Lightbulb,
+  Globe2,
   Lock,
   Sparkles,
+  Store,
   Unlock,
-  Volume2,
 } from 'lucide-react';
 import { IPAS_CHAPTERS } from '../data/ipasChapters';
 import type { TopicId, TopicMaterial } from '../types/app';
-import { getChapterProgress } from '../utils/gameLogic';
+import { getChapterProgress, TOPIC_COMPLETION_COINS } from '../utils/gameLogic';
 import { Suara } from '../utils/soundEngine';
 
 interface MateriHubProps {
@@ -27,204 +27,176 @@ interface MateriHubProps {
 const TopicDiagram: React.FC<{ type: TopicMaterial['diagramType'] }> = ({
   type,
 }) => {
-  if (type === 'sifat_cahaya') {
+  if (type === 'peta_letak_indonesia') {
     return (
       <svg
         viewBox="0 0 420 155"
         className="w-full h-auto rounded-xl bg-[#0C1530] border border-slate-700"
         role="img"
-        aria-label="Diagram benda bening, buram, dan gelap"
+        aria-label="Diagram letak geografis dan astronomis Indonesia"
+      >
+        <rect width="420" height="155" fill="#0B2545" />
+        <rect x="75" y="24" width="270" height="106" fill="none" stroke="#FACC15" strokeDasharray="5 4" strokeWidth="1.5" />
+        <line x1="20" y1="68" x2="400" y2="68" stroke="#FDE047" strokeDasharray="4 4" strokeWidth="1.5" />
+        {/* Pulau skematis */}
+        <polygon points="88,46 135,88 122,96 80,55" fill="#34D399" />
+        <polygon points="135,96 196,102 192,110 132,104" fill="#34D399" />
+        <polygon points="154,50 202,54 196,88 152,82" fill="#34D399" />
+        <polygon points="215,54 246,56 236,92 214,84" fill="#34D399" />
+        <polygon points="282,72 338,84 338,108 286,96" fill="#34D399" />
+        <text x="210" y="16" textAnchor="middle" fill="#BAE6FD" fontSize="10.5" fontWeight="800">
+          Benua Asia • 6° LU (P. Miangas) • Samudra Pasifik
+        </text>
+        <text x="210" y="146" textAnchor="middle" fill="#FDBA74" fontSize="10.5" fontWeight="800">
+          Samudra Hindia • 11° LS (P. Rote) • Benua Australia
+        </text>
+        <text x="40" y="72" textAnchor="middle" fill="#FDE047" fontSize="10" fontWeight="800">
+          95° BT
+        </text>
+        <text x="380" y="72" textAnchor="middle" fill="#FDE047" fontSize="10" fontWeight="800">
+          141° BT
+        </text>
+      </svg>
+    );
+  }
+
+  if (type === 'khatulistiwa_iklim') {
+    return (
+      <svg
+        viewBox="0 0 420 155"
+        className="w-full h-auto rounded-xl bg-[#0C1530] border border-slate-700"
+        role="img"
+        aria-label="Diagram ketinggian tempat dari pantai hingga puncak Jayawijaya"
+      >
+        <rect width="420" height="155" fill="#0E2A47" />
+        <rect x="0" y="114" width="110" height="41" fill="#0284C7" />
+        <polygon points="95,120 185,104 285,68 375,26 420,56 420,155 95,155" fill="#15803D" />
+        <polygon points="354,36 375,26 393,38" fill="#F8FAFC" />
+        <circle cx="62" cy="34" r="15" fill="#FACC15" />
+        <text x="54" y="136" textAnchor="middle" fill="#E0F2FE" fontSize="10" fontWeight="800">
+          Pesisir (Nelayan/Garam)
+        </text>
+        <text x="175" y="136" textAnchor="middle" fill="#DCFCE7" fontSize="10" fontWeight="800">
+          Rendah (Padi)
+        </text>
+        <text x="275" y="102" textAnchor="middle" fill="#FEF08A" fontSize="10" fontWeight="800">
+          Tinggi (Teh &amp; Sayur)
+        </text>
+        <text x="364" y="18" textAnchor="middle" fill="#F8FAFC" fontSize="9.5" fontWeight="800">
+          Jayawijaya 4.884m
+        </text>
+      </svg>
+    );
+  }
+
+  if (type === 'maritim_agraris') {
+    return (
+      <svg
+        viewBox="0 0 420 155"
+        className="w-full h-auto rounded-xl bg-[#0C1530] border border-slate-700"
+        role="img"
+        aria-label="Perbandingan negara maritim dan agraris Indonesia"
       >
         <rect width="420" height="155" fill="#0C1530" />
-        {[
-          { x: 20, label: 'Benda Bening (Kaca)', fill: 'rgba(147,197,253,0.45)', rays: 3 },
-          { x: 155, label: 'Benda Buram (Kalkir)', fill: 'rgba(248,250,252,0.65)', rays: 2 },
-          { x: 290, label: 'Benda Gelap (Kayu)', fill: '#9A6230', rays: 0 },
-        ].map((item) => (
-          <g key={item.label} transform={`translate(${item.x}, 16)`}>
-            <rect width="110" height="122" rx="10" fill="#16213F" stroke="#2D3B59" />
-            <circle cx="18" cy="56" r="9" fill="#FDE047" />
-            <line x1="27" y1="50" x2="54" y2="44" stroke="#FDE047" strokeWidth="2.5" />
-            <line x1="27" y1="56" x2="54" y2="56" stroke="#FDE047" strokeWidth="2.5" />
-            <line x1="27" y1="62" x2="54" y2="68" stroke="#FDE047" strokeWidth="2.5" />
-            <rect x="54" y="34" width="10" height="44" rx="2" fill={item.fill} stroke="#93C5FD" strokeWidth="1" />
-            {item.rays === 3 && (
-              <>
-                <line x1="64" y1="44" x2="98" y2="44" stroke="#FDE047" strokeWidth="2.5" />
-                <line x1="64" y1="56" x2="98" y2="56" stroke="#FDE047" strokeWidth="2.5" />
-                <line x1="64" y1="68" x2="98" y2="68" stroke="#FDE047" strokeWidth="2.5" />
-              </>
-            )}
-            {item.rays === 2 && (
-              <>
-                <line x1="64" y1="48" x2="96" y2="40" stroke="rgba(253,224,71,0.55)" strokeWidth="2" strokeDasharray="3 3" />
-                <line x1="64" y1="60" x2="96" y2="70" stroke="rgba(253,224,71,0.55)" strokeWidth="2" strokeDasharray="3 3" />
-              </>
-            )}
-            {item.rays === 0 && (
-              <rect x="64" y="38" width="32" height="36" fill="#060B19" rx="3" />
-            )}
-            <text
-              x="55"
-              y="102"
-              textAnchor="middle"
-              fill="#E2E8F0"
-              fontSize="10"
-              fontWeight="700"
-            >
-              {item.label}
-            </text>
-          </g>
-        ))}
-      </svg>
-    );
-  }
+        <rect x="16" y="18" width="186" height="118" rx="12" fill="#0C2D48" stroke="#38BDF8" strokeWidth="1.5" />
+        <text x="109" y="42" textAnchor="middle" fill="#7DD3FC" fontSize="12" fontWeight="800">
+          Negara Maritim (6,32 jt km²)
+        </text>
+        <text x="109" y="66" textAnchor="middle" fill="#E2E8F0" fontSize="10.5" fontWeight="700">
+          • Nelayan, Garam, Rumput Laut
+        </text>
+        <text x="109" y="86" textAnchor="middle" fill="#E2E8F0" fontSize="10.5" fontWeight="700">
+          • Kapal Pinisi &amp; Punjulharjo
+        </text>
+        <text x="109" y="106" textAnchor="middle" fill="#E2E8F0" fontSize="10.5" fontWeight="700">
+          • Jalur ALKI &amp; Wisata Bahari
+        </text>
 
-  if (type === 'bayangan_matahari') {
-    return (
-      <svg
-        viewBox="0 0 420 155"
-        className="w-full h-auto rounded-xl bg-[#0C1530] border border-slate-700"
-        role="img"
-        aria-label="Diagram arah bayangan pagi, siang, dan sore"
-      >
-        <rect width="420" height="115" fill="#13224A" />
-        <rect y="115" width="420" height="40" fill="#2E6F40" />
-        {/* Pagi */}
-        <circle cx="52" cy="36" r="14" fill="#FACC15" />
-        <line x1="52" y1="36" x2="128" y2="115" stroke="#FDE68A" strokeDasharray="4 4" strokeWidth="1.5" />
-        <rect x="92" y="75" width="7" height="40" fill="#92400E" />
-        <line x1="95" y1="115" x2="132" y2="115" stroke="#0B132B" strokeWidth="6" />
-        <text x="86" y="138" textAnchor="middle" fill="#FEF3C7" fontSize="11" fontWeight="700">
-          Pagi (Bayangan ke Barat)
+        <rect x="218" y="18" width="186" height="118" rx="12" fill="#14331B" stroke="#4ADE80" strokeWidth="1.5" />
+        <text x="311" y="42" textAnchor="middle" fill="#86EFAC" fontSize="12" fontWeight="800">
+          Negara Agraris (1,91 jt km²)
         </text>
-        {/* Siang */}
-        <circle cx="215" cy="24" r="14" fill="#FACC15" />
-        <rect x="211" y="75" width="7" height="40" fill="#92400E" />
-        <circle cx="215" cy="115" r="5" fill="#0B132B" />
-        <text x="215" y="138" textAnchor="middle" fill="#FEF3C7" fontSize="11" fontWeight="700">
-          Siang Kulminasi (~0 cm)
+        <text x="311" y="66" textAnchor="middle" fill="#E2E8F0" fontSize="10.5" fontWeight="700">
+          • Tanah Subur &amp; Banyak Sungai
         </text>
-        {/* Sore */}
-        <circle cx="372" cy="36" r="14" fill="#FB923C" />
-        <line x1="372" y1="36" x2="292" y2="115" stroke="#FDBA74" strokeDasharray="4 4" strokeWidth="1.5" />
-        <rect x="328" y="75" width="7" height="40" fill="#92400E" />
-        <line x1="331" y1="115" x2="290" y2="115" stroke="#0B132B" strokeWidth="6" />
-        <text x="332" y="138" textAnchor="middle" fill="#FEF3C7" fontSize="11" fontWeight="700">
-          Sore (Ke Timur)
+        <text x="311" y="86" textAnchor="middle" fill="#E2E8F0" fontSize="10.5" fontWeight="700">
+          • Padi, Teh, Sayur &amp; Rempah
+        </text>
+        <text x="311" y="106" textAnchor="middle" fill="#E2E8F0" fontSize="10.5" fontWeight="700">
+          • Tradisi Seren Taun &amp; Tani
         </text>
       </svg>
     );
   }
 
-  if (type === 'pelangi_prisma') {
+  if (type === 'proses_pelaku_ekonomi') {
     return (
       <svg
         viewBox="0 0 420 155"
         className="w-full h-auto rounded-xl bg-[#0C1530] border border-slate-700"
         role="img"
-        aria-label="Diagram prisma menguraikan cahaya putih menjadi 7 warna"
+        aria-label="Diagram alur produksi, distribusi, dan konsumsi"
       >
-        <line x1="28" y1="90" x2="178" y2="72" stroke="#FFFFFF" strokeWidth="5" />
-        <polygon
-          points="205,22 152,126 258,126"
-          fill="rgba(147,197,253,0.18)"
-          stroke="#93C5FD"
-          strokeWidth="2.5"
-        />
-        {[
-          { c: '#EF4444', y: 54 },
-          { c: '#F97316', y: 64 },
-          { c: '#EAB308', y: 74 },
-          { c: '#22C55E', y: 84 },
-          { c: '#3B82F6', y: 94 },
-          { c: '#6366F1', y: 104 },
-          { c: '#A855F7', y: 114 },
-        ].map((band) => (
-          <line
-            key={band.c}
-            x1="226"
-            y1="74"
-            x2="390"
-            y2={band.y}
-            stroke={band.c}
-            strokeWidth="4.5"
-          />
-        ))}
-        <text x="72" y="108" fill="#E2E8F0" fontSize="11" fontWeight="700">
-          Cahaya Putih
+        <rect width="420" height="155" fill="#0F172A" />
+        <rect x="18" y="34" width="110" height="74" rx="10" fill="#065F46" stroke="#34D399" strokeWidth="1.5" />
+        <text x="73" y="60" textAnchor="middle" fill="#FFFFFF" fontSize="12" fontWeight="800">
+          1. PRODUKSI
         </text>
-        <text x="330" y="34" fill="#FDE68A" fontSize="11" fontWeight="700" textAnchor="middle">
-          Dispersi (Me-Ji-Ku-Hi-Bi-Ni-U)
+        <text x="73" y="82" textAnchor="middle" fill="#D1FAE5" fontSize="9.5" fontWeight="700">
+          Kayu → Meja • Jasa
+        </text>
+
+        <line x1="130" y1="71" x2="154" y2="71" stroke="#FACC15" strokeWidth="3" />
+
+        <rect x="155" y="34" width="110" height="74" rx="10" fill="#075985" stroke="#38BDF8" strokeWidth="1.5" />
+        <text x="210" y="60" textAnchor="middle" fill="#FFFFFF" fontSize="12" fontWeight="800">
+          2. DISTRIBUSI
+        </text>
+        <text x="210" y="82" textAnchor="middle" fill="#E0F2FE" fontSize="9.5" fontWeight="700">
+          Pasar Terapung / Truk
+        </text>
+
+        <line x1="267" y1="71" x2="291" y2="71" stroke="#FACC15" strokeWidth="3" />
+
+        <rect x="292" y="34" width="110" height="74" rx="10" fill="#5B21B6" stroke="#A78BFA" strokeWidth="1.5" />
+        <text x="347" y="60" textAnchor="middle" fill="#FFFFFF" fontSize="12" fontWeight="800">
+          3. KONSUMSI
+        </text>
+        <text x="347" y="82" textAnchor="middle" fill="#EDE9FE" fontSize="9.5" fontWeight="700">
+          Warga &amp; Pemerintah
+        </text>
+
+        <text x="210" y="135" textAnchor="middle" fill="#FDE68A" fontSize="10.5" fontWeight="700">
+          Pelaku Ekonomi: Produsen → Distributor → Konsumen
         </text>
       </svg>
     );
   }
 
-  if (type === 'sumber_bunyi') {
+  if (type === 'piramida_faktor_ekonomi') {
     return (
       <svg
         viewBox="0 0 420 155"
         className="w-full h-auto rounded-xl bg-[#0C1530] border border-slate-700"
         role="img"
-        aria-label="Diagram gelombang frekuensi tinggi dan rendah"
+        aria-label="Diagram piramida kebutuhan dan 4 faktor ekonomi daerah"
       >
-        <line x1="25" y1="45" x2="395" y2="45" stroke="#334155" strokeDasharray="4 4" />
-        <line x1="25" y1="112" x2="395" y2="112" stroke="#334155" strokeDasharray="4 4" />
-        {/* High freq */}
-        <path
-          d="M30,45 Q45,18 60,45 T90,45 T120,45 T150,45 T180,45 T210,45 T240,45"
-          fill="none"
-          stroke="#4FD8CC"
-          strokeWidth="3"
-        />
-        <text x="255" y="49" fill="#99F6E4" fontSize="11" fontWeight="700">
-          Frekuensi Tinggi (Nada Tinggi)
-        </text>
-        {/* Low freq */}
-        <path
-          d="M30,112 Q65,78 100,112 T170,112 T240,112"
-          fill="none"
-          stroke="#FBBF24"
-          strokeWidth="3"
-        />
-        <text x="255" y="116" fill="#FDE68A" fontSize="11" fontWeight="700">
-          Frekuensi Rendah (Nada Rendah)
-        </text>
-      </svg>
-    );
-  }
+        <rect width="420" height="155" fill="#0F172A" />
+        <polygon points="95,20 128,58 62,58" fill="#A855F7" />
+        <polygon points="60,61 130,61 152,96 38,96" fill="#0EA5E9" />
+        <polygon points="36,99 154,99 178,136 12,136" fill="#10B981" />
+        <text x="95" y="48" textAnchor="middle" fill="#FFF" fontSize="8.5" fontWeight="800">Tersier</text>
+        <text x="95" y="83" textAnchor="middle" fill="#FFF" fontSize="9.5" fontWeight="800">Sekunder (HP)</text>
+        <text x="95" y="122" textAnchor="middle" fill="#FFF" fontSize="10.5" fontWeight="800">Primer (Pangan)</text>
 
-  if (type === 'medium_rambat') {
-    return (
-      <svg
-        viewBox="0 0 420 155"
-        className="w-full h-auto rounded-xl bg-[#0C1530] border border-slate-700"
-        role="img"
-        aria-label="Perbandingan cepat rambat bunyi di padat, cair, gas, dan hampa"
-      >
-        {[
-          { y: 20, label: 'Padat (Besi)', speed: '5.100 m/s', w: 230, color: '#F59E0B' },
-          { y: 54, label: 'Cair (Air)', speed: '1.482 m/s', w: 135, color: '#38BDF8' },
-          { y: 88, label: 'Gas (Udara)', speed: '343 m/s', w: 68, color: '#4FD8CC' },
-          { y: 122, label: 'Hampa Udara', speed: '0 m/s (Diam)', w: 6, color: '#64748B' },
-        ].map((row) => (
-          <g key={row.label}>
-            <text x="16" y={row.y + 13} fill="#E2E8F0" fontSize="11" fontWeight="700">
-              {row.label}
-            </text>
-            <rect x="115" y={row.y} width={row.w} height="18" rx="6" fill={row.color} />
-            <text
-              x={122 + row.w}
-              y={row.y + 13}
-              fill="#F8FAFC"
-              fontSize="11"
-              fontWeight="700"
-            >
-              {row.speed}
-            </text>
-          </g>
-        ))}
+        <rect x="200" y="20" width="204" height="116" rx="10" fill="#1E293B" stroke="#334155" />
+        <text x="302" y="42" textAnchor="middle" fill="#FDE047" fontSize="11.5" fontWeight="800">
+          4 Faktor Ekonomi Daerah
+        </text>
+        <text x="216" y="64" fill="#6EE7B7" fontSize="10.5" fontWeight="700">1. SDA (Tanah subur, timah)</text>
+        <text x="216" y="84" fill="#7DD3FC" fontSize="10.5" fontWeight="700">2. SDM (Pendidikan &amp; terampil)</text>
+        <text x="216" y="104" fill="#FDBA74" fontSize="10.5" fontWeight="700">3. Sarana (Jalan, pelabuhan)</text>
+        <text x="216" y="124" fill="#E9D5FF" fontSize="10.5" fontWeight="700">4. Teknologi (Mesin, internet)</text>
       </svg>
     );
   }
@@ -234,22 +206,35 @@ const TopicDiagram: React.FC<{ type: TopicMaterial['diagramType'] }> = ({
       viewBox="0 0 420 155"
       className="w-full h-auto rounded-xl bg-[#0C1530] border border-slate-700"
       role="img"
-      aria-label="Diagram pantulan bunyi ekolokasi"
+      aria-label="Diagram pelaku ekonomi bijak dan daur sampah 3R"
     >
-      <circle cx="72" cy="76" r="18" fill="#1E293B" stroke="#4FD8CC" strokeWidth="2" />
-      <text x="72" y="80" textAnchor="middle" fill="#4FD8CC" fontSize="10" fontWeight="800">
-        Sumber
+      <rect width="420" height="155" fill="#0F172A" />
+      <text x="210" y="28" textAnchor="middle" fill="#99F6E4" fontSize="11.5" fontWeight="800">
+        Ekstraksi → Produksi → Distribusi → Konsumsi → Residu (Sampah)
       </text>
-      <path d="M104,54 A34,34 0 0,1 104,98" fill="none" stroke="#4FD8CC" strokeWidth="3" />
-      <path d="M126,42 A52,52 0 0,1 126,110" fill="none" stroke="#4FD8CC" strokeWidth="2.5" />
-      <path d="M298,42 A52,52 0 0,0 298,110" fill="none" stroke="#FB923C" strokeWidth="2.5" />
-      <path d="M318,54 A34,34 0 0,0 318,98" fill="none" stroke="#FB923C" strokeWidth="3" />
-      <rect x="344" y="20" width="16" height="114" rx="4" fill="#94A3B8" />
-      <text x="210" y="26" textAnchor="middle" fill="#99F6E4" fontSize="11" fontWeight="700">
-        Bunyi Datang -&gt; Memantul pada Benda Keras (Ekolokasi / Gema)
+      <rect x="24" y="48" width="176" height="72" rx="10" fill="#450A0A" stroke="#F87171" />
+      <text x="112" y="72" textAnchor="middle" fill="#FECACA" fontSize="11" fontWeight="800">
+        Masalah Jika Lalai:
       </text>
-      <text x="210" y="138" textAnchor="middle" fill="#FDE68A" fontSize="10.5" fontWeight="700">
-        Benda Lunak (Busa/Karpet) = Menyerap Pantulan (Peredam)
+      <text x="112" y="92" textAnchor="middle" fill="#FEE2E2" fontSize="9.5" fontWeight="700">
+        Hutan gundul, bom karang,
+      </text>
+      <text x="112" y="106" textAnchor="middle" fill="#FEE2E2" fontSize="9.5" fontWeight="700">
+        jalan rusak &amp; TPA menumpuk
+      </text>
+
+      <rect x="220" y="48" width="176" height="72" rx="10" fill="#064E3B" stroke="#34D399" />
+      <text x="308" y="72" textAnchor="middle" fill="#A7F3D0" fontSize="11" fontWeight="800">
+        Pelaku Ekonomi Bijak:
+      </text>
+      <text x="308" y="92" textAnchor="middle" fill="#D1FAE5" fontSize="9.5" fontWeight="700">
+        Jaga alam, konsumsi wajar,
+      </text>
+      <text x="308" y="106" textAnchor="middle" fill="#D1FAE5" fontSize="9.5" fontWeight="700">
+        terapkan 3R (Reduce-Reuse-Recycle)
+      </text>
+      <text x="210" y="140" textAnchor="middle" fill="#FDE68A" fontSize="10" fontWeight="700">
+        Melindungi kesehatan warga &amp; kelestarian sumber daya alam
       </text>
     </svg>
   );
@@ -263,11 +248,11 @@ export const MateriHub: React.FC<MateriHubProps> = ({
   onOpenArena,
   initialTopicId,
 }) => {
-  const [selectedBab, setSelectedBab] = useState<7 | 8>(
-    initialTopicId?.startsWith('bab8') ? 8 : 7
+  const [selectedBab, setSelectedBab] = useState<1 | 2>(
+    initialTopicId?.startsWith('bab2') ? 2 : 1
   );
   const [selectedTopicId, setSelectedTopicId] = useState<TopicId>(
-    initialTopicId ?? 'bab7_a'
+    initialTopicId ?? 'bab1_a'
   );
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [checkedTopic, setCheckedTopic] = useState<Record<string, boolean>>({});
@@ -278,7 +263,7 @@ export const MateriHub: React.FC<MateriHubProps> = ({
     IPAS_CHAPTERS.find((t) => t.id === selectedTopicId) ?? topicsInBab[0];
   const isTopicCompleted = completedTopics.includes(activeTopic.id);
 
-  const handleSelectBab = (bab: 7 | 8) => {
+  const handleSelectBab = (bab: 1 | 2) => {
     setSelectedBab(bab);
     const first = IPAS_CHAPTERS.find((t) => t.bab === bab);
     if (first) setSelectedTopicId(first.id);
@@ -291,7 +276,7 @@ export const MateriHub: React.FC<MateriHubProps> = ({
     setCheckedTopic((prev) => ({ ...prev, [activeTopic.id]: true }));
     if (allCorrect) {
       Suara.playFeedback('win');
-      onCompleteTopic(activeTopic.id, 30);
+      onCompleteTopic(activeTopic.id, TOPIC_COMPLETION_COINS);
     } else {
       Suara.playFeedback('wrong');
     }
@@ -310,16 +295,16 @@ export const MateriHub: React.FC<MateriHubProps> = ({
       <section className="rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-5">
           <div className="space-y-2.5">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-amber-700">
-              Buku IPAS Kelas V SD • Bab 7 & Bab 8
+            <div className="text-xs font-extrabold uppercase tracking-wider text-sky-700">
+              Buku IPAS Kelas V SD • Bab 1 &amp; Bab 2
             </div>
             <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#152440] leading-tight">
-              Bermain dengan Cahaya &amp; Ramai karena Bunyi
+              Di Mana Indonesia Berada? &amp; Majulah Daerahku!
             </h1>
             <p className="text-slate-600 text-base leading-relaxed max-w-2xl">
-              Pelajari semua topik Bab 7 dan Bab 8, uji percobaan di 15 simulasi
+              Pelajari semua topik Bab 1 dan Bab 2, uji pemahaman di 9 simulasi
               interaktif, kumpulkan koin di Arena Game untuk mendandani avatarmu,
-              dan buka kunci Ujian PSAS!
+              dan buka kunci Ujian PSAS IPS!
             </p>
           </div>
 
@@ -338,8 +323,8 @@ export const MateriHub: React.FC<MateriHubProps> = ({
                 </span>
               </div>
               <span className="font-mono text-xs font-bold text-slate-600 tabular-nums">
-                Bab 7: {chapterProgress.bab7Count}/3 • Bab 8:{' '}
-                {chapterProgress.bab8Count}/3
+                Bab 1: {chapterProgress.bab1Count}/3 • Bab 2:{' '}
+                {chapterProgress.bab2Count}/3
               </span>
             </div>
             <div className="w-full h-3 rounded-full bg-slate-200 overflow-hidden">
@@ -386,8 +371,8 @@ export const MateriHub: React.FC<MateriHubProps> = ({
 
         <div className="lg:col-span-5 relative min-h-[220px] bg-slate-100">
           <img
-            src="/src/assets/images/hero_petualangan_ipas_1796090473764.jpg"
-            alt="Ilustrasi Meja Eksperimen Sains Cahaya dan Bunyi Kelas 5"
+            src="/src/assets/images/hero_nusantara_ipas_1796187129775.jpg"
+            alt="Ilustrasi Nusantara Maritim Agraris dan Pasar Terapung Kelas 5"
             className="w-full h-full object-cover"
           />
         </div>
@@ -397,47 +382,47 @@ export const MateriHub: React.FC<MateriHubProps> = ({
       <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <button
           type="button"
-          onClick={() => handleSelectBab(7)}
+          onClick={() => handleSelectBab(1)}
           className={`p-4 rounded-2xl border-2 text-left transition cursor-pointer flex items-center justify-between gap-3 ${
-            selectedBab === 7
-              ? 'border-amber-500 bg-amber-100/80 text-amber-950 shadow-sm'
-              : 'border-slate-200 bg-white hover:bg-amber-50/40 text-[#152440]'
+            selectedBab === 1
+              ? 'border-sky-500 bg-sky-100/80 text-sky-950 shadow-sm'
+              : 'border-slate-200 bg-white hover:bg-sky-50/40 text-[#152440]'
           }`}
         >
           <div>
             <div className="font-display text-xl font-extrabold flex items-center gap-2">
-              <Lightbulb className="w-5 h-5 text-amber-600 shrink-0" />
-              Bab 7: Bermain dengan Cahaya
+              <Globe2 className="w-5 h-5 text-sky-700 shrink-0" />
+              Bab 1: Di Mana Indonesia Berada?
             </div>
             <div className="text-sm font-semibold text-slate-600 mt-0.5">
-              Topik A, B, C • Sifat Cahaya, Bayangan, Pelangi
+              Topik A, B, C • Peta, Khatulistiwa, Maritim &amp; Agraris
             </div>
           </div>
-          <div className="font-mono text-sm font-extrabold px-2.5 py-1 rounded-lg bg-white/80 border border-amber-300 tabular-nums shrink-0">
-            {chapterProgress.bab7Count}/3
+          <div className="font-mono text-sm font-extrabold px-2.5 py-1 rounded-lg bg-white/80 border border-sky-300 tabular-nums shrink-0">
+            {chapterProgress.bab1Count}/3
           </div>
         </button>
 
         <button
           type="button"
-          onClick={() => handleSelectBab(8)}
+          onClick={() => handleSelectBab(2)}
           className={`p-4 rounded-2xl border-2 text-left transition cursor-pointer flex items-center justify-between gap-3 ${
-            selectedBab === 8
-              ? 'border-teal-500 bg-teal-100/80 text-teal-950 shadow-sm'
-              : 'border-slate-200 bg-white hover:bg-teal-50/40 text-[#152440]'
+            selectedBab === 2
+              ? 'border-emerald-500 bg-emerald-100/80 text-emerald-950 shadow-sm'
+              : 'border-slate-200 bg-white hover:bg-emerald-50/40 text-[#152440]'
           }`}
         >
           <div>
             <div className="font-display text-xl font-extrabold flex items-center gap-2">
-              <Volume2 className="w-5 h-5 text-teal-700 shrink-0" />
-              Bab 8: Ramai karena Bunyi
+              <Store className="w-5 h-5 text-emerald-700 shrink-0" />
+              Bab 2: Majulah Daerahku!
             </div>
             <div className="text-sm font-semibold text-slate-600 mt-0.5">
-              Topik A, B, C • Getaran, Medium, Gema &amp; Ekolokasi
+              Topik A, B, C • Proses, 4 Faktor &amp; Pelaku Ekonomi Bijak
             </div>
           </div>
-          <div className="font-mono text-sm font-extrabold px-2.5 py-1 rounded-lg bg-white/80 border border-teal-300 tabular-nums shrink-0">
-            {chapterProgress.bab8Count}/3
+          <div className="font-mono text-sm font-extrabold px-2.5 py-1 rounded-lg bg-white/80 border border-emerald-300 tabular-nums shrink-0">
+            {chapterProgress.bab2Count}/3
           </div>
         </button>
       </section>
@@ -454,9 +439,9 @@ export const MateriHub: React.FC<MateriHubProps> = ({
               onClick={() => setSelectedTopicId(topic.id)}
               className={`p-4 rounded-xl border-2 text-left transition cursor-pointer flex flex-col justify-between gap-2 ${
                 isSelected
-                  ? selectedBab === 7
-                    ? 'border-amber-500 bg-white shadow-sm'
-                    : 'border-teal-600 bg-white shadow-sm'
+                  ? selectedBab === 1
+                    ? 'border-sky-500 bg-white shadow-sm'
+                    : 'border-emerald-600 bg-white shadow-sm'
                   : 'border-slate-200 bg-white/75 hover:bg-white'
               }`}
             >
@@ -468,7 +453,7 @@ export const MateriHub: React.FC<MateriHubProps> = ({
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
                 ) : (
                   <span className="text-xs font-bold text-amber-700">
-                    +30 Koin
+                    +{TOPIC_COMPLETION_COINS} Koin
                   </span>
                 )}
               </div>
@@ -487,7 +472,7 @@ export const MateriHub: React.FC<MateriHubProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
                 className={`text-xs font-extrabold uppercase tracking-wider ${
-                  activeTopic.bab === 7 ? 'text-amber-700' : 'text-teal-700'
+                  activeTopic.bab === 1 ? 'text-sky-700' : 'text-emerald-700'
                 }`}
               >
                 {activeTopic.code}
@@ -533,9 +518,9 @@ export const MateriHub: React.FC<MateriHubProps> = ({
               type="button"
               onClick={() => onOpenSimulation(activeTopic.recommendedSimId)}
               className={`w-full py-3 px-4 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition cursor-pointer shadow-xs ${
-                activeTopic.bab === 7
-                  ? 'bg-amber-400 hover:bg-amber-300 text-amber-950'
-                  : 'bg-teal-500 hover:bg-teal-400 text-white'
+                activeTopic.bab === 1
+                  ? 'bg-sky-500 hover:bg-sky-400 text-white'
+                  : 'bg-emerald-600 hover:bg-emerald-500 text-white'
               }`}
             >
               <FlaskConical className="w-4 h-4" />
@@ -583,7 +568,7 @@ export const MateriHub: React.FC<MateriHubProps> = ({
               </h3>
               <p className="text-sm text-slate-600">
                 Jawab benar 2 soal di bawah ini untuk menandai topik selesai dan
-                meraih +30 Koin Avatar!
+                meraih +{TOPIC_COMPLETION_COINS} Koin Avatar!
               </p>
             </div>
             {isTopicCompleted && (
@@ -664,7 +649,7 @@ export const MateriHub: React.FC<MateriHubProps> = ({
               onClick={handleCheckCheckpoint}
               className="px-5 py-2.5 rounded-xl bg-[#152440] hover:bg-slate-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-sm transition cursor-pointer"
             >
-              {isTopicCompleted ? 'Periksa Lagi' : 'Selesaikan Topik & Klaim +30 Koin'}
+              {isTopicCompleted ? 'Periksa Lagi' : `Selesaikan Topik & Klaim +${TOPIC_COMPLETION_COINS} Koin`}
             </button>
 
             {checkedTopic[activeTopic.id] && (

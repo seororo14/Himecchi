@@ -5,9 +5,9 @@ import {
   ChevronRight,
   Compass,
   Coins,
-  Lightbulb,
+  Globe2,
   Sparkles,
-  Volume2,
+  Store,
 } from 'lucide-react';
 import { ALL_SIMS } from '../simulations/allSims';
 import { buatPanggung, buatUI, SimInstance } from '../simulations/simCanvasUtils';
@@ -107,37 +107,37 @@ export const SimulasiLab: React.FC<SimulasiLabProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button
           type="button"
-          onClick={() => onSelectSim(ALL_SIMS.find((s) => s.bab === 7)!.id)}
+          onClick={() => onSelectSim(ALL_SIMS.find((s) => s.bab === 1)!.id)}
           className={`p-4 rounded-2xl border-2 text-left transition cursor-pointer ${
-            sim.bab === 7
-              ? 'border-amber-500 bg-amber-100 text-amber-950 shadow-xs'
-              : 'border-slate-200 bg-white hover:bg-amber-50/40 text-[#152440]'
+            sim.bab === 1
+              ? 'border-sky-500 bg-sky-100 text-sky-950 shadow-xs'
+              : 'border-slate-200 bg-white hover:bg-sky-50/40 text-[#152440]'
           }`}
         >
           <div className="font-display text-lg font-extrabold flex items-center gap-2">
-            <Lightbulb className="w-5 h-5 text-amber-600" />
-            Bab 7: 8 Simulasi Cahaya
+            <Globe2 className="w-5 h-5 text-sky-700" />
+            Bab 1: 5 Simulasi Nusantara
           </div>
           <div className="text-xs font-bold text-slate-600">
-            Merambat Lurus, Benda Bening, Pemantulan, Periskop, Bayangan, Pelangi, RGB
+            Peta Astronomis, Darat vs Laut &amp; Lempeng, Iklim &amp; Ketinggian, Jalur ALKI, Maritim &amp; Agraris
           </div>
         </button>
 
         <button
           type="button"
-          onClick={() => onSelectSim(ALL_SIMS.find((s) => s.bab === 8)!.id)}
+          onClick={() => onSelectSim(ALL_SIMS.find((s) => s.bab === 2)!.id)}
           className={`p-4 rounded-2xl border-2 text-left transition cursor-pointer ${
-            sim.bab === 8
-              ? 'border-teal-500 bg-teal-100 text-teal-950 shadow-xs'
-              : 'border-slate-200 bg-white hover:bg-teal-50/40 text-[#152440]'
+            sim.bab === 2
+              ? 'border-emerald-500 bg-emerald-100 text-emerald-950 shadow-xs'
+              : 'border-slate-200 bg-white hover:bg-emerald-50/40 text-[#152440]'
           }`}
         >
           <div className="font-display text-lg font-extrabold flex items-center gap-2">
-            <Volume2 className="w-5 h-5 text-teal-700" />
-            Bab 8: 7 Simulasi Bunyi
+            <Store className="w-5 h-5 text-emerald-700" />
+            Bab 2: 4 Simulasi Ekonomi Daerah
           </div>
           <div className="text-xs font-bold text-slate-600">
-            Getaran, Senar Gitar, Jarak dB, Lomba Medium, Gema &amp; Gaung, Peredam, Sonar
+            Rantai Produksi-Distribusi-Konsumsi, Piramida Kebutuhan, 4 Faktor Ekonomi, Pelaku Bijak &amp; 3R
           </div>
         </button>
       </div>
@@ -156,9 +156,9 @@ export const SimulasiLab: React.FC<SimulasiLabProps> = ({
               onClick={() => onSelectSim(item.id)}
               className={`px-3.5 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition cursor-pointer border ${
                 active
-                  ? sim.bab === 7
-                    ? 'bg-amber-400 border-amber-500 text-amber-950 shadow-xs'
-                    : 'bg-teal-500 border-teal-600 text-white shadow-xs'
+                  ? sim.bab === 1
+                    ? 'bg-sky-500 border-sky-600 text-white shadow-xs'
+                    : 'bg-emerald-600 border-emerald-700 text-white shadow-xs'
                   : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -172,7 +172,7 @@ export const SimulasiLab: React.FC<SimulasiLabProps> = ({
       <div className="space-y-1">
         <h2
           className={`font-display text-2xl sm:text-3xl font-extrabold ${
-            sim.bab === 7 ? 'text-amber-700' : 'text-teal-700'
+            sim.bab === 1 ? 'text-sky-700' : 'text-emerald-700'
           }`}
         >
           {sim.judul}
@@ -362,11 +362,11 @@ export const SimulasiLab: React.FC<SimulasiLabProps> = ({
 
         <section
           className={`bg-white rounded-2xl border-2 p-5 space-y-2 ${
-            sim.bab === 7 ? 'border-amber-400' : 'border-teal-500'
+            sim.bab === 1 ? 'border-sky-400' : 'border-emerald-500'
           }`}
         >
           <h3 className="font-display text-lg font-extrabold text-[#152440]">
-            Hukum fisikanya
+            Konsep &amp; Rumus Utama
           </h3>
           <p className="text-sm font-bold text-[#152440]">{sim.hukum.nama}</p>
           <p className="font-mono text-sm font-bold bg-[#FAF8F2] border border-slate-200 rounded-xl px-3 py-2 text-center text-[#152440]">
