@@ -1,218 +1,178 @@
-export type AppTab = 'materi' | 'simulasi' | 'arena' | 'psas' | 'avatar';
+export type AppTab = 'materi' | 'game' | 'psas' | 'avatar';
+
+export type SubjectId = 'pancasila' | 'fiqih';
 
 export type TopicId =
-  | 'bab1_a'
-  | 'bab1_b'
-  | 'bab1_c'
-  | 'bab2_a'
-  | 'bab2_b'
-  | 'bab2_c';
+  | 'pkn_bab1'
+  | 'pkn_bab2'
+  | 'pkn_bab3'
+  | 'pkn_bab4'
+  | 'fq_bab1'
+  | 'fq_bab2'
+  | 'fq_bab3'
+  | 'fq_bab4'
+  | 'fq_bab5'
+  | 'fq_bab6';
 
-export type BabNumber = 1 | 2;
+export type PsasDifficulty = 'mudah' | 'sedang' | 'wni_sulit';
 
-export type BaseHairStyleId =
-  | 'pendek_rapi'
-  | 'belah_tengah'
-  | 'kuncir_dua'
-  | 'ikal_ceria'
-  | 'topi_hijab';
+export type PsasScoreKey = `${SubjectId}:${PsasDifficulty}`;
 
-export type ExclusiveHairStyleId =
-  | 'kuncir_naga'
-  | 'sanggul_hime'
-  | 'lancip_tinggi'
-  | 'runcing_petualang';
+export type AvatarMainCategory = 'rambut' | 'kulit' | 'baju' | 'celana' | 'aksesoris';
 
-export type HairStyleId = BaseHairStyleId | ExclusiveHairStyleId;
+export type AvatarSubCategory = 'punggung' | 'kepala' | 'wajah' | 'tangan' | 'pinggang' | 'aura';
 
-export type ShirtStyleId = 'seragam_merah_putih' | 'kaos_sains' | 'jaket_eksplorer' | 'sweater_pelangi' | 'rompi_juara';
-export type PantStyleId = 'celana_pendek' | 'celana_panjang' | 'rok_lipat' | 'cargo_petualang' | 'training_sport';
+export type AvatarSlot = 'rambut' | 'kulit' | 'baju' | 'celana' | AvatarSubCategory;
 
-export type AccessorySlot =
-  | 'head'
-  | 'mask'
-  | 'eyes'
-  | 'chest'
-  | 'aura'
-  | 'back'
-  | 'hand'
-  | 'glove'
-  | 'tail'
-  | 'pet'
-  | 'shirt'
-  | 'hair';
+export type AvatarOutfit = Record<AvatarSlot, string>;
+
+export interface AvatarColors {
+  rambut: string;
+  baju: string | null;
+  celana: string | null;
+  mata: string;
+}
 
 export interface AvatarConfig {
-  hairStyle: HairStyleId;
-  hairColor: string;
-  skinColor: string;
-  shirtStyle: ShirtStyleId;
-  shirtColor: string;
-  pantStyle: PantStyleId;
-  pantColor: string;
-  equippedAccessories: string[];
+  outfit: AvatarOutfit;
+  colors: AvatarColors;
 }
 
-export interface AccessoryItem {
+export type AvatarRarity = 'langka' | 'epik' | 'legendaris';
+
+export interface AvatarShopCatalogItem {
   id: string;
+  slot: AvatarSlot;
   name: string;
-  description: string;
+  icon: string;
+  exclusive?: boolean;
   price: number;
-  imagePath: string;
-  slot: AccessorySlot;
-  rarity: 'biasa' | 'langka' | 'eksklusif';
-  hairStyleId?: ExclusiveHairStyleId;
+  rarity?: AvatarRarity;
+  color?: string;
+  fixedColor?: string;
+  desc?: string;
+  fx?: boolean;
+  hidesHair?: boolean;
+  hidesFace?: boolean;
+  legacyIds?: string[];
 }
 
-export interface StudentProgress {
-  studentName: string;
-  coins: number;
-  completedTopics: TopicId[];
-  completedSimChallenges: string[];
-  ownedAccessories: string[];
-  avatar: AvatarConfig;
-  bestPsasScores: Partial<Record<PsasLevel, number>>;
-  gamesPlayed: number;
-  totalCorrectAnswers: number;
-  soundEnabled: boolean;
-  coinResetDate?: string;
-}
-
-export interface TopicCheckpointQuestion {
+export interface CheckpointQuestion {
   id: string;
-  question: string;
+  prompt: string;
   options: string[];
   correctIndex: number;
   explanation: string;
 }
 
-export interface TopicMaterial {
+export interface MateriChapter {
   id: TopicId;
-  bab: BabNumber;
-  code: string;
+  subject: SubjectId;
+  babNumber: number;
   title: string;
   subtitle: string;
-  imagePath: string;
+  kdLabel: string;
+  badge: string;
+  accentColor: string;
+  summary: string;
+  sections: {
+    heading: string;
+    body: string;
+    points: string[];
+  }[];
   keyFacts: string[];
-  paragraphs: string[];
-  experiments: string[];
-  diagramType:
-    | 'peta_letak_indonesia'
-    | 'khatulistiwa_iklim'
-    | 'maritim_agraris'
-    | 'proses_pelaku_ekonomi'
-    | 'piramida_faktor_ekonomi'
-    | 'ekonomi_bijak_sampah';
-  recommendedSimId: string;
-  checkpoint: TopicCheckpointQuestion[];
+  activityTip: {
+    title: string;
+    steps: string[];
+  };
+  diagramType: TopicId;
+  checkpointQuestions: CheckpointQuestion[];
 }
 
-export interface IpasQuizQuestion {
+export interface QuizQuestion {
   id: string;
-  bab: BabNumber;
-  topicId: TopicId;
-  topicLabel: string;
-  question: string;
+  subject: SubjectId;
+  topic: TopicId;
+  difficulty: 'mudah' | 'sedang' | 'sulit';
+  prompt: string;
   options: string[];
   correctIndex: number;
   explanation: string;
-  points: number;
+  funFact: string;
 }
 
 export interface MatchingPair {
   id: string;
+  subject: SubjectId;
+  topic: TopicId;
   left: string;
   right: string;
-}
-
-export interface MatchingDeck {
-  id: string;
-  bab: BabNumber | 'campur';
-  title: string;
-  pairs: MatchingPair[];
 }
 
 export interface WordSearchWord {
   word: string;
   clue: string;
+  subject: SubjectId;
 }
 
 export interface WordSearchPuzzle {
   id: string;
-  bab: BabNumber;
   title: string;
+  subject: SubjectId;
+  topic: TopicId;
   words: WordSearchWord[];
 }
 
-export interface WordSearchPlacement {
-  word: string;
-  clue: string;
-  cells: Array<{ r: number; c: number }>;
-}
-
-export interface GeneratedWordSearch {
-  size: number;
-  grid: string[][];
-  placements: WordSearchPlacement[];
-}
-
-export interface HangarooEntry {
+export interface HangarooItem {
   id: string;
-  bab: BabNumber;
-  word: string;
-  hint: string;
+  answer: string;
+  subject: SubjectId;
   category: string;
+  clue: string;
+  explanation: string;
 }
 
-export type HangarooStatus = 'PLAYING' | 'WON' | 'DEAD';
-
-export interface HangarooState {
-  entry: HangarooEntry;
-  guessedLetters: string[];
-  wrongCount: number;
-  maxWrong: number;
-  status: HangarooStatus;
-}
-
-export type PsasLevel = 'mudah' | 'sedang' | 'wni_sulit';
-
-export interface PsasBankItem {
+export interface SpinWheelSegment {
   id: string;
-  sourceRef: string;
-  level: PsasLevel;
-  competency: string;
+  label: string;
+  coins: number;
+  color: string;
+  kind: 'coin' | 'jackpot' | 'zonk' | 'bonus';
+}
+
+export interface PsasQuestion {
+  id: string;
+  subject: SubjectId;
+  topic: TopicId;
+  difficulty: PsasDifficulty;
+  badgeLabel: string;
   narratives: string[];
   options: string[];
   correctIndex: number;
   explanation: string;
-  hasMapDiagram?: boolean;
-  hasEconomyDiagram?: boolean;
 }
 
-export interface PreparedPsasQuestion {
+export interface ShuffledPsasQuestion {
   id: string;
-  orderNumber: number;
-  sourceRef: string;
-  level: PsasLevel;
-  competency: string;
+  subject: SubjectId;
+  topic: TopicId;
+  difficulty: PsasDifficulty;
+  badgeLabel: string;
   prompt: string;
   options: string[];
   correctIndex: number;
   explanation: string;
-  hasMapDiagram?: boolean;
-  hasEconomyDiagram?: boolean;
 }
 
-export interface SimChallenge {
-  id: string;
-  simId: string;
-  bab: BabNumber;
-  title: string;
-  prompt: string;
-  hint: string;
-  rewardCoins: number;
-  kind: 'live_param' | 'case_study';
-  options?: string[];
-  correctIndex?: number;
-  explanation?: string;
+export interface StudentProgress {
+  coins: number;
+  totalEarned: number;
+  completedTopics: TopicId[];
+  topicScores: Partial<Record<TopicId, number>>;
+  bestPsasScores: Partial<Record<PsasScoreKey, number>>;
+  gamesPlayed: number;
+  unlockedAchievements: string[];
+  ownedItems: string[];
+  avatar: AvatarConfig;
+  coinResetDatesApplied: string[];
 }

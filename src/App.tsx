@@ -9,97 +9,174 @@ import { ArenaGame } from './components/ArenaGame';
 import { AvatarStudio } from './components/AvatarStudio';
 import { MateriHub } from './components/MateriHub';
 import { Navbar } from './components/Navbar';
-import { SimulasiLab } from './components/SimulasiLab';
 import { SimulasiPsas } from './components/SimulasiPsas';
-import { ACCESSORY_CATALOG, DEFAULT_AVATAR } from './data/avatarCatalog';
+import { findAvatarItem } from './data/avatar3dCatalog';
 import type {
-  AccessoryItem,
   AppTab,
+  AvatarColors,
   AvatarConfig,
-  PsasLevel,
+  AvatarShopCatalogItem,
+  AvatarSlot,
+  PsasDifficulty,
   StudentProgress,
+  SubjectId,
   TopicId,
 } from './types/app';
 import {
-  ALL_REQUIRED_TOPICS,
-  applyTodayOnlyCoinReset,
-  equipAccessoryInAvatar,
+  ALL_TOPICS,
+  applyCoinResetForDate,
+  awardTopicCompletion,
+  createDefaultProgress,
+  DEFAULT_AVATAR_COLORS,
+  DEFAULT_AVATAR_OUTFIT,
+  equipAvatarItem,
   getLocalDateKey,
-  isCoinResetTargetDate,
   isPsasUnlocked,
-  purchaseAccessory,
+  makePsasScoreKey,
+  migrateLegacyAvatarConfig,
+  migrateLegacyOwnedItems,
+  purchaseAvatarItem,
+  setAvatarColor,
 } from './utils/gameLogic';
 import { Suara } from './utils/soundEngine';
 
-const STORAGE_KEY = 'ipas5_petualangan_v1';
+const STORAGE_KEY = 'petualangan_pkn_fq_v1';
+const LEGACY_APP_KEY = 'ipas5_petualangan_v1';
+const LEGACY_LEMARI_KEY = 'lemariKarakter.v1';
+const UI_PREF_KEY = 'petualangan_ui_v1';
 
-const INITIAL_PROGRESS: StudentProgress = {
-  studentName: 'Bima',
-  coins: 0,
-  completedTopics: [],
-  completedSimChallenges: [],
-  ownedAccessories: [],
-  avatar: DEFAULT_AVATAR,
-  bestPsasScores: {},
-  gamesPlayed: 0,
-  totalCorrectAnswers: 0,
-  soundEnabled: true,
-};
+interface UiPrefs {
+  studentName: string;
+  soundEnabled: boolean;
+}
 
-function loadInitialState(): { progress: StudentProgress; resetNotice: string | null } {
+function loadUiPrefs(): UiPrefs {
+  try {
+    const raw = localStorage.getItem(UI_PREF_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<UiPrefs>;
+      return {
+        studentName:
+          typeof parsed.studentName === 'string' && parsed.studentName.trim()
+            ? parsed.studentName.trim()
+            : 'Siswa Kelas 5',
+        soundEnabled:
+          typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
+      };
+    }
+    const legacy = localStorage.getItem(LEGACY_APP_KEY);
+    if (legacy) {
+      const parsed = JSON.parse(legacy) as {
+        studentName?: string;
+        soundEnabled?: boolean;
+      };
+      return {
+        studentName:
+          typeof parsed.studentName === 'string' && parsed.studentName.trim()
+            ? parsed.studentName.trim()
+            : 'Siswa Kelas 5',
+        soundEnabled:
+          typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return { studentName: 'Siswa Kelas 5', soundEnabled: true };
+}
+
+function loadInitialProgress(): {
+  progress: StudentProgress;
+  resetNotice: string | null;
+} {
   const todayKey = getLocalDateKey();
-  const defaultState: StudentProgress = {
-    ...INITIAL_PROGRESS,
-    coinResetDate: isCoinResetTargetDate(todayKey) ? todayKey : undefined,
-  };
+  const base = createDefaultProgress(todayKey);
 
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return { progress: defaultState, resetNotice: null };
-    }
-    const parsed = JSON.parse(raw) as Partial<StudentProgress>;
-    const hydrated: StudentProgress = {
-      ...INITIAL_PROGRESS,
-      ...parsed,
-      avatar: {
-        ...DEFAULT_AVATAR,
-        ...(parsed.avatar ?? {}),
-      },
-      completedTopics: Array.isArray(parsed.completedTopics)
-        ? parsed.completedTopics.filter((id): id is TopicId =>
-            ALL_REQUIRED_TOPICS.includes(id as TopicId)
-          )
-        : [],
-      completedSimChallenges: Array.isArray(parsed.completedSimChallenges)
-        ? parsed.completedSimChallenges
-        : [],
-      ownedAccessories: Array.isArray(parsed.ownedAccessories)
-        ? parsed.ownedAccessories
-        : [],
-    };
-    const { next, didReset, previousCoins } = applyTodayOnlyCoinReset(
-      hydrated,
-      todayKey
-    );
-    return {
-      progress: next,
-      resetNotice:
-        didReset && previousCoins > 0
-          ? 'Reset koin khusus hari ini: koinmu direset menjadi 0. Ayo mainkan ulang game untuk mengumpulkan koin!'
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<StudentProgress>;
+      const hydrated: StudentProgress = {
+        ...base,
+        ...parsed,
+        completedTopics: Array.isArray(parsed.completedTopics)
+          ? parsed.completedTopics.filter((id): id is TopicId =>
+              ALL_TOPICS.includes(id as TopicId)
+            )
+          : [],
+        ownedItems: Array.isArray(parsed.ownedItems)
+          ? migrateLegacyOwnedItems(parsed.ownedItems)
+          : [],
+        avatar: migrateLegacyAvatarConfig(parsed.avatar),
+        coinResetDatesApplied: Array.isArray(parsed.coinResetDatesApplied)
+          ? parsed.coinResetDatesApplied
+          : [],
+      };
+      const prevCoins = hydrated.coins;
+      const afterReset = applyCoinResetForDate(hydrated, todayKey);
+      const didReset =
+        prevCoins > 0 &&
+        afterReset.coins === 0 &&
+        !hydrated.coinResetDatesApplied.includes(todayKey);
+      return {
+        progress: afterReset,
+        resetNotice: didReset
+          ? 'Reset koin hari ini aktif: koinmu dimulai ulang dari 0. Ayo mainkan game dan pelajari materi!'
           : null,
-    };
+      };
+    }
+
+    // Migrasi otomatis dari versi IPAS 2D atau Lemari Karakter lama bila ada
+    const legacyAppRaw = localStorage.getItem(LEGACY_APP_KEY);
+    const legacyLemariRaw = localStorage.getItem(LEGACY_LEMARI_KEY);
+    if (legacyAppRaw || legacyLemariRaw) {
+      const legacyApp = legacyAppRaw ? JSON.parse(legacyAppRaw) : {};
+      const legacyLemari = legacyLemariRaw ? JSON.parse(legacyLemariRaw) : {};
+
+      const legacyOwned = [
+        ...(Array.isArray(legacyApp.ownedAccessories)
+          ? legacyApp.ownedAccessories
+          : []),
+        ...(Array.isArray(legacyLemari.owned) ? legacyLemari.owned : []),
+      ];
+      const migratedOwned = migrateLegacyOwnedItems(legacyOwned);
+      const migratedAvatar = migrateLegacyAvatarConfig(
+        legacyLemari.outfit ? legacyLemari : legacyApp.avatar
+      );
+      const prevCoins =
+        typeof legacyApp.coins === 'number' ? Math.max(0, legacyApp.coins) : 0;
+
+      const hydrated: StudentProgress = {
+        ...base,
+        coins: prevCoins,
+        totalEarned: prevCoins,
+        ownedItems: migratedOwned,
+        avatar: migratedAvatar,
+        coinResetDatesApplied: [],
+      };
+      const afterReset = applyCoinResetForDate(hydrated, todayKey);
+      return {
+        progress: afterReset,
+        resetNotice:
+          migratedOwned.length > 0
+            ? 'Item toko avatarmu berhasil dimigrasikan ke Lemari Karakter 3D!'
+            : null,
+      };
+    }
   } catch {
-    return { progress: defaultState, resetNotice: null };
+    // fallback to default
   }
+
+  return { progress: base, resetNotice: null };
 }
 
 export default function App() {
-  const [initialBoot] = useState(loadInitialState);
+  const [initialBoot] = useState(loadInitialProgress);
   const [progress, setProgress] = useState<StudentProgress>(initialBoot.progress);
+  const [uiPrefs, setUiPrefs] = useState<UiPrefs>(loadUiPrefs);
   const [activeTab, setActiveTab] = useState<AppTab>('materi');
-  const [activeSimId, setActiveSimId] = useState<string>('peta_indonesia');
-  const [materiTopicId, setMateriTopicId] = useState<TopicId>('bab1_a');
+  const [materiTopicId, setMateriTopicId] = useState<TopicId>('pkn_bab1');
+  const [psasSubject, setPsasSubject] = useState<SubjectId>('pancasila');
   const [toast, setToast] = useState<{ id: number; text: string } | null>(() =>
     initialBoot.resetNotice ? { id: 1, text: initialBoot.resetNotice } : null
   );
@@ -113,6 +190,14 @@ export default function App() {
   }, [progress]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(UI_PREF_KEY, JSON.stringify(uiPrefs));
+    } catch {
+      // ignore storage errors
+    }
+  }, [uiPrefs]);
+
+  useEffect(() => {
     if (!initialBoot.resetNotice) return;
     const timer = setTimeout(() => {
       setToast((current) => (current?.id === 1 ? null : current));
@@ -121,8 +206,8 @@ export default function App() {
   }, [initialBoot.resetNotice]);
 
   useEffect(() => {
-    Suara.setEnabled(progress.soundEnabled);
-  }, [progress.soundEnabled]);
+    Suara.setEnabled(uiPrefs.soundEnabled);
+  }, [uiPrefs.soundEnabled]);
 
   const showToast = (text: string) => {
     const id = Date.now();
@@ -132,117 +217,130 @@ export default function App() {
     }, 3200);
   };
 
-  const psasUnlocked = isPsasUnlocked(progress.completedTopics);
+  const psasUnlocked =
+    isPsasUnlocked(progress.completedTopics, 'pancasila') ||
+    isPsasUnlocked(progress.completedTopics, 'fiqih');
 
-  const handleEarnCoins = (
-    coins: number,
-    reason: string,
-    isCorrect?: boolean
-  ) => {
+  const handleEarnCoins = (coins: number, reason: string) => {
     setProgress((prev) => ({
       ...prev,
       coins: prev.coins + coins,
+      totalEarned: prev.totalEarned + coins,
       gamesPlayed: prev.gamesPlayed + 1,
-      totalCorrectAnswers:
-        prev.totalCorrectAnswers + (isCorrect ? 1 : 0),
     }));
     showToast(reason);
   };
 
-  const handleCompleteTopic = (topicId: TopicId, bonusCoins: number) => {
+  const handleCompleteTopic = (topicId: TopicId, score: number) => {
     setProgress((prev) => {
-      if (prev.completedTopics.includes(topicId)) {
-        return prev;
+      const result = awardTopicCompletion(prev, topicId, score);
+      if (result.isFirstTime) {
+        showToast(`Bab selesai! +${result.coinsAwarded} Koin Avatar 3D!`);
+      } else {
+        showToast('Jawaban benar! Kamu sudah menguasai bab ini.');
       }
-      showToast(`Topik selesai! +${bonusCoins} Koin Avatar!`);
-      return {
-        ...prev,
-        coins: prev.coins + bonusCoins,
-        completedTopics: [...prev.completedTopics, topicId],
-        totalCorrectAnswers: prev.totalCorrectAnswers + 2,
-      };
-    });
-  };
-
-  const handleCompleteSimChallenge = (
-    challengeId: string,
-    rewardCoins: number
-  ) => {
-    setProgress((prev) => {
-      if (prev.completedSimChallenges.includes(challengeId)) {
-        return prev;
-      }
-      showToast(`Analisis simulasi benar! +${rewardCoins} Koin Avatar!`);
-      return {
-        ...prev,
-        coins: prev.coins + rewardCoins,
-        completedSimChallenges: [...prev.completedSimChallenges, challengeId],
-        totalCorrectAnswers: prev.totalCorrectAnswers + 1,
-      };
-    });
-  };
-
-  const handleFinishPsas = (
-    level: PsasLevel,
-    score: number,
-    rewardCoins: number
-  ) => {
-    setProgress((prev) => {
-      const prevBest = prev.bestPsasScores[level] ?? 0;
-      return {
-        ...prev,
-        coins: prev.coins + rewardCoins,
-        bestPsasScores: {
-          ...prev.bestPsasScores,
-          [level]: Math.max(prevBest, score),
-        },
-      };
-    });
-    showToast(`Simulasi PSAS selesai! Nilai ${score}, +${rewardCoins} Koin!`);
-  };
-
-  const handleBuyAccessory = (item: AccessoryItem) => {
-    setProgress((prev) => {
-      const result = purchaseAccessory(prev, item, ACCESSORY_CATALOG);
-      if (!result.ok) {
-        showToast(result.reason);
-        return prev;
-      }
-      showToast(`Berhasil membeli & memasang ${item.name}!`);
       return result.next;
     });
   };
 
-  const handleToggleAccessory = (item: AccessoryItem) => {
-    setProgress((prev) => ({
-      ...prev,
-      avatar: equipAccessoryInAvatar(prev.avatar, item, ACCESSORY_CATALOG),
-    }));
+  const handleFinishPsas = (
+    subject: SubjectId,
+    level: PsasDifficulty,
+    score: number,
+    rewardCoins: number
+  ) => {
+    const key = makePsasScoreKey(subject, level);
+    setProgress((prev) => {
+      const prevBest = prev.bestPsasScores[key] ?? 0;
+      return {
+        ...prev,
+        coins: prev.coins + rewardCoins,
+        totalEarned: prev.totalEarned + rewardCoins,
+        bestPsasScores: {
+          ...prev.bestPsasScores,
+          [key]: Math.max(prevBest, score),
+        },
+      };
+    });
+    const label = subject === 'pancasila' ? 'Pancasila' : 'Fiqih';
+    showToast(`PSAS ${label} selesai! Nilai ${score}, +${rewardCoins} Koin!`);
   };
 
-  const handleUpdateAvatar = (nextAvatar: AvatarConfig) => {
+  const handleBuyAvatarItem = (item: AvatarShopCatalogItem): boolean => {
+    const res = purchaseAvatarItem(progress, {
+      id: item.id,
+      price: item.price,
+      slot: item.slot,
+    });
+    if (!res.ok) {
+      if (res.reason) showToast(res.reason);
+      return false;
+    }
+    setProgress(res.next);
+    showToast(`Berhasil membeli & memakai ${item.name}!`);
+    return true;
+  };
+
+  const handleEquipAvatarItem = (
+    slot: AvatarSlot,
+    itemId: string,
+    isExclusive?: boolean
+  ) => {
+    const item = findAvatarItem(slot, itemId);
+    const mustOwn = Boolean(isExclusive ?? item?.exclusive);
+    setProgress((prev) => {
+      const res = equipAvatarItem(prev, slot, itemId, mustOwn);
+      if (!res.ok) {
+        showToast('Item eksklusif ini harus dibeli terlebih dahulu!');
+        return prev;
+      }
+      return res.next;
+    });
+  };
+
+  const handleSetAvatarColor = (
+    target: keyof AvatarColors,
+    hex: string | null
+  ) => {
+    setProgress((prev) => setAvatarColor(prev, target, hex));
+  };
+
+  const handleRandomizeAvatar = (nextAvatar: AvatarConfig) => {
     setProgress((prev) => ({
       ...prev,
       avatar: nextAvatar,
     }));
   };
 
+  const handleResetAvatar = () => {
+    setProgress((prev) => ({
+      ...prev,
+      avatar: {
+        outfit: { ...DEFAULT_AVATAR_OUTFIT },
+        colors: { ...DEFAULT_AVATAR_COLORS },
+      },
+    }));
+    showToast('Tampilan karakter dikembalikan ke setelan awal.');
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F2] text-[#152440]">
       <Navbar
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
         coins={progress.coins}
         psasUnlocked={psasUnlocked}
-        soundEnabled={progress.soundEnabled}
+        soundEnabled={uiPrefs.soundEnabled}
         onToggleSound={() =>
-          setProgress((p) => ({ ...p, soundEnabled: !p.soundEnabled }))
+          setUiPrefs((u) => ({ ...u, soundEnabled: !u.soundEnabled }))
         }
         avatar={progress.avatar}
-        studentName={progress.studentName}
+        studentName={uiPrefs.studentName}
       />
 
-      {/* Toast Notification */}
       {toast && (
         <div
           role="status"
@@ -262,46 +360,27 @@ export default function App() {
             initialTopicId={materiTopicId}
             completedTopics={progress.completedTopics}
             onCompleteTopic={handleCompleteTopic}
-            onOpenSimulation={(simId) => {
-              setActiveSimId(simId);
-              setActiveTab('simulasi');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onOpenPsas={() => {
+            onOpenPsas={(subject) => {
+              setPsasSubject(subject);
               setActiveTab('psas');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onOpenArena={() => {
-              setActiveTab('arena');
+              setActiveTab('game');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
         )}
 
-        {activeTab === 'simulasi' && (
-          <SimulasiLab
-            activeSimId={activeSimId}
-            onSelectSim={setActiveSimId}
-            completedSimChallenges={progress.completedSimChallenges}
-            onCompleteChallenge={handleCompleteSimChallenge}
-          />
-        )}
-
-        {activeTab === 'arena' && (
-          <ArenaGame
-            avatar={progress.avatar}
-            onEarnCoins={handleEarnCoins}
-            onJumpToSimAnalysis={() => {
-              setActiveTab('simulasi');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
+        {activeTab === 'game' && (
+          <ArenaGame avatar={progress.avatar} onEarnCoins={handleEarnCoins} />
         )}
 
         {activeTab === 'psas' && (
           <SimulasiPsas
             completedTopics={progress.completedTopics}
             bestPsasScores={progress.bestPsasScores}
+            initialSubject={psasSubject}
             onGoToTopic={(topicId) => {
               setMateriTopicId(topicId);
               setActiveTab('materi');
@@ -313,23 +392,20 @@ export default function App() {
 
         {activeTab === 'avatar' && (
           <AvatarStudio
-            studentName={progress.studentName}
-            onChangeName={(studentName) =>
-              setProgress((p) => ({ ...p, studentName }))
-            }
-            avatar={progress.avatar}
-            onUpdateAvatar={handleUpdateAvatar}
             coins={progress.coins}
-            ownedAccessories={progress.ownedAccessories}
-            onBuyAccessory={handleBuyAccessory}
-            onToggleAccessory={handleToggleAccessory}
+            ownedItems={progress.ownedItems}
+            avatar={progress.avatar}
+            onBuyItem={handleBuyAvatarItem}
+            onEquipItem={handleEquipAvatarItem}
+            onSetColor={handleSetAvatarColor}
+            onRandomizeAvatar={handleRandomizeAvatar}
+            onResetAvatar={handleResetAvatar}
           />
         )}
       </main>
 
-      <footer className="border-t border-slate-200 bg-white/80 py-5 px-4 text-center text-xs font-semibold text-slate-500">
-        Petualangan IPAS Kelas 5 • Sumber Materi: Buku IPAS Kelas V (Bab 1 &amp;
-        Bab 2) &amp; Bank Soal PSAS IPS Semester Ganjil Kelas 5
+      <footer className="border-t border-slate-200 bg-white py-5 px-4 text-center text-xs font-semibold text-slate-500">
+        Petualangan Belajar Kelas 5 • Pendidikan Pancasila (Bab 1–4) &amp; Fiqih Islam (Bab 1–6) • Lemari Karakter 3D
       </footer>
     </div>
   );

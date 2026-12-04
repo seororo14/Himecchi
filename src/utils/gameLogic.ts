@@ -1,370 +1,122 @@
-import type {
-  AccessoryItem,
+import {
+  AvatarColors,
   AvatarConfig,
-  GeneratedWordSearch,
-  HangarooEntry,
-  HangarooState,
-  PreparedPsasQuestion,
-  PsasBankItem,
-  PsasLevel,
+  AvatarOutfit,
+  AvatarSlot,
+  PsasDifficulty,
+  PsasQuestion,
+  PsasScoreKey,
+  ShuffledPsasQuestion,
   StudentProgress,
+  SubjectId,
   TopicId,
-  WordSearchPlacement,
-  WordSearchWord,
 } from '../types/app';
 
-export const ALL_REQUIRED_TOPICS: TopicId[] = [
-  'bab1_a',
-  'bab1_b',
-  'bab1_c',
-  'bab2_a',
-  'bab2_b',
-  'bab2_c',
+export const PANCASILA_TOPICS: TopicId[] = [
+  'pkn_bab1',
+  'pkn_bab2',
+  'pkn_bab3',
+  'pkn_bab4',
 ];
 
-export function isPsasUnlocked(completedTopics: TopicId[]): boolean {
-  const completedSet = new Set(completedTopics);
-  return ALL_REQUIRED_TOPICS.every((t) => completedSet.has(t));
-}
-
-export function getChapterProgress(completedTopics: TopicId[]) {
-  const set = new Set(completedTopics);
-  const bab1Topics: TopicId[] = ['bab1_a', 'bab1_b', 'bab1_c'];
-  const bab2Topics: TopicId[] = ['bab2_a', 'bab2_b', 'bab2_c'];
-  const bab1Count = bab1Topics.filter((t) => set.has(t)).length;
-  const bab2Count = bab2Topics.filter((t) => set.has(t)).length;
-  const totalDone = bab1Count + bab2Count;
-  return {
-    bab1Count,
-    bab1Total: bab1Topics.length,
-    bab2Count,
-    bab2Total: bab2Topics.length,
-    totalDone,
-    totalRequired: ALL_REQUIRED_TOPICS.length,
-    unlocked: totalDone === ALL_REQUIRED_TOPICS.length,
-  };
-}
-
-export function shuffleArray<T>(items: T[], rng: () => number = Math.random): T[] {
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    const tmp = arr[i];
-    arr[i] = arr[j];
-    arr[j] = tmp;
-  }
-  return arr;
-}
-
-export function preparePsasExam(
-  bank: PsasBankItem[],
-  level: PsasLevel,
-  count: number = 15,
-  rng: () => number = Math.random
-): PreparedPsasQuestion[] {
-  const exactPool = bank.filter((item) => item.level === level);
-  const secondaryPool = bank.filter((item) => item.level !== level);
-
-  const chosenExact = shuffleArray(exactPool, rng);
-  const chosenFallback =
-    chosenExact.length < count ? shuffleArray(secondaryPool, rng) : [];
-  const selected = [...chosenExact, ...chosenFallback].slice(0, Math.min(count, bank.length));
-
-  return selected.map((item, idx) => {
-    const narrativeIndex =
-      item.narratives.length > 0
-        ? Math.floor(rng() * item.narratives.length)
-        : 0;
-    const prompt = item.narratives[narrativeIndex] ?? item.narratives[0] ?? '';
-
-    const correctText = item.options[item.correctIndex];
-    const indexedOptions = item.options.map((text, origIdx) => ({
-      text,
-      isCorrect: origIdx === item.correctIndex,
-    }));
-    const shuffledOptions = shuffleArray(indexedOptions, rng);
-    let newCorrectIndex = shuffledOptions.findIndex((o) => o.isCorrect);
-    if (newCorrectIndex === -1) {
-      newCorrectIndex = shuffledOptions.findIndex((o) => o.text === correctText);
-    }
-
-    return {
-      id: item.id,
-      orderNumber: idx + 1,
-      sourceRef: item.sourceRef,
-      level: item.level,
-      competency: item.competency,
-      prompt,
-      options: shuffledOptions.map((o) => o.text),
-      correctIndex: Math.max(0, newCorrectIndex),
-      explanation: item.explanation,
-      hasMapDiagram: item.hasMapDiagram,
-      hasEconomyDiagram: item.hasEconomyDiagram,
-    };
-  });
-}
-
-export function createHangarooState(
-  entry: HangarooEntry,
-  maxWrong: number = 6
-): HangarooState {
-  return {
-    entry: {
-      ...entry,
-      word: entry.word.toUpperCase(),
-    },
-    guessedLetters: [],
-    wrongCount: 0,
-    maxWrong,
-    status: 'PLAYING',
-  };
-}
-
-export function guessHangarooLetter(
-  state: HangarooState,
-  rawLetter: string
-): HangarooState {
-  if (state.status !== 'PLAYING') {
-    return state;
-  }
-
-  const letter = rawLetter.trim().toUpperCase();
-  if (!/^[A-Z]$/.test(letter)) {
-    return state;
-  }
-
-  if (state.guessedLetters.includes(letter)) {
-    return state;
-  }
-
-  const nextGuessed = [...state.guessedLetters, letter];
-  const targetWord = state.entry.word.toUpperCase();
-  const isHit = targetWord.includes(letter);
-
-  const nextWrongCount = isHit ? state.wrongCount : state.wrongCount + 1;
-  const targetChars = targetWord.split('').filter((ch) => /[A-Z]/.test(ch));
-  const allRevealed =
-    targetChars.length > 0 &&
-    targetChars.every((ch) => nextGuessed.includes(ch));
-
-  let nextStatus: HangarooState['status'] = 'PLAYING';
-  if (nextWrongCount >= state.maxWrong) {
-    nextStatus = 'DEAD';
-  } else if (allRevealed) {
-    nextStatus = 'WON';
-  }
-
-  return {
-    ...state,
-    guessedLetters: nextGuessed,
-    wrongCount: nextWrongCount,
-    status: nextStatus,
-  };
-}
-
-const DIRECTIONS: Array<[number, number]> = [
-  [0, 1],  // horizontal
-  [1, 0],  // vertical
-  [1, 1],  // diagonal down-right
+export const FIQIH_TOPICS: TopicId[] = [
+  'fq_bab1',
+  'fq_bab2',
+  'fq_bab3',
+  'fq_bab4',
+  'fq_bab5',
+  'fq_bab6',
 ];
 
-export function generateWordSearch(
-  words: WordSearchWord[],
-  size: number = 10,
-  rng: () => number = Math.random
-): GeneratedWordSearch {
-  const grid: string[][] = Array.from({ length: size }, () =>
-    Array.from({ length: size }, () => '')
-  );
-  const placements: WordSearchPlacement[] = [];
+export const ALL_TOPICS: TopicId[] = [...PANCASILA_TOPICS, ...FIQIH_TOPICS];
 
-  const sorted = [...words]
-    .map((w) => ({ ...w, word: w.word.toUpperCase().replace(/[^A-Z]/g, '') }))
-    .filter((w) => w.word.length >= 2 && w.word.length <= size)
-    .sort((a, b) => b.word.length - a.word.length);
+export const DEFAULT_AVATAR_OUTFIT: AvatarOutfit = {
+  rambut: 'r1',
+  kulit: 's2',
+  baju: 'b1',
+  celana: 'c2',
+  punggung: 'none',
+  kepala: 'none',
+  wajah: 'none',
+  tangan: 'none',
+  pinggang: 'none',
+  aura: 'none',
+};
 
-  for (const item of sorted) {
-    const clean = item.word;
-    let placed = false;
-    const dirs = shuffleArray(DIRECTIONS, rng);
+export const DEFAULT_AVATAR_COLORS: AvatarColors = {
+  rambut: '#4a3026',
+  baju: null,
+  celana: null,
+  mata: '#5b3a29',
+};
 
-    for (let attempt = 0; attempt < 180 && !placed; attempt++) {
-      const [dr, dc] = dirs[attempt % dirs.length];
-      const maxR = dr === 0 ? size - 1 : size - clean.length;
-      const maxC = dc === 0 ? size - 1 : size - clean.length;
-      if (maxR < 0 || maxC < 0) continue;
+export const DEFAULT_AVATAR_CONFIG: AvatarConfig = {
+  outfit: { ...DEFAULT_AVATAR_OUTFIT },
+  colors: { ...DEFAULT_AVATAR_COLORS },
+};
 
-      const startR = Math.floor(rng() * (maxR + 1));
-      const startC = Math.floor(rng() * (maxC + 1));
+// Migrasi item lama dari katalog 2D ke ID katalog 3D Lemari Karakter
+export const LEGACY_TO_3D_ITEM_MAP: Record<string, string> = {
+  uniform_1: 'bx1',
+  uniform_2: 'bx2',
+  uniform_3: 'bx3',
+  uniform_4: 'bx4',
+  acc_1: 'tx3',
+  acc_2: 'px_dog',
+  acc_3: 'kx1',
+  acc_4: 'ax_es',
+  acc_5: 'gx2',
+  acc_6: 'tx_mp',
+  acc_7: 'px6',
+  acc_8: 'wx1',
+  acc_9: 'px_surya',
+  amariel_1: 'px1',
+  amariel_2: 'tx_salju',
+  amariel_3: 'px4',
+  amariel_4: 'px2',
+  amariel_5: 'px3',
+  rambut_ex_1: 'rx1',
+  rambut_ex_2: 'rx2',
+  rambut_ex_3: 'rx3',
+  rambut_ex_4: 'rx4',
+  hair_1: 'r1',
+  hair_2: 'r2',
+  hair_3: 'r3',
+  hair_4: 'r4',
+  hair_5: 'r5',
+  skin_1: 's1',
+  skin_2: 's2',
+  skin_3: 's3',
+  skin_4: 's4',
+  skin_5: 's5',
+  shirt_1: 'b1',
+  shirt_2: 'b2',
+  shirt_3: 'b3',
+  shirt_4: 'b4',
+  shirt_5: 'b5',
+  pants_1: 'c1',
+  pants_2: 'c2',
+  pants_3: 'c3',
+  pants_4: 'c4',
+  pants_5: 'c5',
+};
 
-      let fits = true;
-      const cells: Array<{ r: number; c: number }> = [];
-      for (let i = 0; i < clean.length; i++) {
-        const r = startR + dr * i;
-        const c = startC + dc * i;
-        const existing = grid[r][c];
-        if (existing !== '' && existing !== clean[i]) {
-          fits = false;
-          break;
-        }
-        cells.push({ r, c });
-      }
-
-      if (fits) {
-        cells.forEach(({ r, c }, idx) => {
-          grid[r][c] = clean[idx];
-        });
-        placements.push({
-          word: clean,
-          clue: item.clue,
-          cells,
-        });
-        placed = true;
-      }
-    }
-  }
-
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  for (let r = 0; r < size; r++) {
-    for (let c = 0; c < size; c++) {
-      if (grid[r][c] === '') {
-        grid[r][c] = alphabet[Math.floor(rng() * alphabet.length)];
-      }
-    }
-  }
-
-  return { size, grid, placements };
-}
-
-export function getLineCells(
-  start: { r: number; c: number },
-  end: { r: number; c: number }
-): Array<{ r: number; c: number }> {
-  const dr = end.r - start.r;
-  const dc = end.c - start.c;
-
-  if (dr === 0 && dc === 0) {
-    return [start];
-  }
-
-  const absR = Math.abs(dr);
-  const absC = Math.abs(dc);
-  const isStraight = dr === 0 || dc === 0 || absR === absC;
-  if (!isStraight) {
-    return [];
-  }
-
-  const steps = Math.max(absR, absC);
-  const stepR = dr === 0 ? 0 : dr / absR;
-  const stepC = dc === 0 ? 0 : dc / absC;
-
-  const cells: Array<{ r: number; c: number }> = [];
-  for (let i = 0; i <= steps; i++) {
-    cells.push({
-      r: start.r + stepR * i,
-      c: start.c + stepC * i,
-    });
-  }
-  return cells;
-}
-
-export function checkWordSelection(
-  selectedCells: Array<{ r: number; c: number }>,
-  grid: string[][],
-  placements: WordSearchPlacement[],
-  foundWords: string[]
-): string | null {
-  if (selectedCells.length < 2) return null;
-  const wordForward = selectedCells.map(({ r, c }) => grid[r]?.[c] ?? '').join('');
-  const wordReverse = wordForward.split('').reverse().join('');
-  const foundSet = new Set(foundWords);
-
-  for (const p of placements) {
-    if (foundSet.has(p.word)) continue;
-    if (p.word === wordForward || p.word === wordReverse) {
-      return p.word;
-    }
-  }
-  return null;
-}
-
-export function purchaseAccessory(
-  progress: StudentProgress,
-  item: AccessoryItem,
-  catalog: AccessoryItem[]
-): { ok: true; next: StudentProgress } | { ok: false; reason: string } {
-  if (progress.ownedAccessories.includes(item.id)) {
-    return { ok: false, reason: 'Item ini sudah kamu miliki!' };
-  }
-  if (progress.coins < item.price) {
-    return {
-      ok: false,
-      reason: `Koin kamu belum cukup. Perlu ${item.price - progress.coins} koin lagi!`,
-    };
-  }
-
-  const nextOwned = [...progress.ownedAccessories, item.id];
-  const nextAvatar = equipAccessoryInAvatar(progress.avatar, item, catalog, true);
-
-  return {
-    ok: true,
-    next: {
-      ...progress,
-      coins: progress.coins - item.price,
-      ownedAccessories: nextOwned,
-      avatar: nextAvatar,
-    },
-  };
-}
-
-export function equipAccessoryInAvatar(
-  avatar: AvatarConfig,
-  item: AccessoryItem,
-  catalog: AccessoryItem[],
-  forceEquip: boolean = false
-): AvatarConfig {
-  if (item.slot === 'hair' && item.hairStyleId) {
-    const isUsingHair = avatar.hairStyle === item.hairStyleId;
-    if (isUsingHair && !forceEquip) {
-      return {
-        ...avatar,
-        hairStyle: 'pendek_rapi',
-      };
-    }
-    return {
-      ...avatar,
-      hairStyle: item.hairStyleId,
-    };
-  }
-
-  const isEquipped = avatar.equippedAccessories.includes(item.id);
-  if (isEquipped && !forceEquip) {
-    return {
-      ...avatar,
-      equippedAccessories: avatar.equippedAccessories.filter((id) => id !== item.id),
-    };
-  }
-
-  if (isEquipped && forceEquip) {
-    return avatar;
-  }
-
-  // Replace any other equipped accessory occupying the same slot
-  const sameSlotIds = new Set(
-    catalog.filter((c) => c.slot === item.slot).map((c) => c.id)
-  );
-  const filtered = avatar.equippedAccessories.filter((id) => !sameSlotIds.has(id));
-  return {
-    ...avatar,
-    equippedAccessories: [...filtered, item.id],
-  };
-}
-
-export const COIN_RESET_TARGET_DATES = ['2026-12-01', '2026-12-02'] as const;
-
+// Ekonomi koin lebih menantang agar siswa berlatih berulang kali sebelum membeli item langka/legendaris
 export const TOPIC_COMPLETION_COINS = 10;
-export const SIM_CHALLENGE_COINS = 10;
-export const CARI_KATA_WORD_COINS = 2;
+export const QUIZ_CORRECT_COINS = 2;
+export const QUIZ_STREAK_BONUS = 2;
+export const QUIZ_WIN_BONUS = 4;
+export const SPIN_WIN_BONUS = 4;
+export const MATCHING_COMPLETE_COINS = 8;
+export const MATCHING_NO_MISTAKE_BONUS = 5;
+export const WORD_SEARCH_COINS = 10;
+export const WORD_SEARCH_HINT_COST = 6;
+export const HANGAROO_WORD_COINS = 2;
+export const HANGAROO_CLEAR_BONUS = 4;
+export const PSAS_PERFECT_BONUS = 15;
+export const PSAS_PASS_BONUS = 7;
+
+export const COIN_RESET_TARGET_DATES = ['2026-12-01', '2026-12-02'];
 
 export function getLocalDateKey(date: Date = new Date()): string {
   const year = date.getFullYear();
@@ -373,74 +125,446 @@ export function getLocalDateKey(date: Date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-export function isCoinResetTargetDate(dateKey: string): boolean {
-  return (COIN_RESET_TARGET_DATES as readonly string[]).includes(dateKey);
-}
-
-export function applyTodayOnlyCoinReset(
+export function applyCoinResetForDate(
   progress: StudentProgress,
   todayKey: string = getLocalDateKey()
-): { next: StudentProgress; didReset: boolean; previousCoins: number } {
-  const previousCoins = progress.coins;
-  if (!isCoinResetTargetDate(todayKey)) {
-    return { next: progress, didReset: false, previousCoins };
+): StudentProgress {
+  if (!COIN_RESET_TARGET_DATES.includes(todayKey)) {
+    return progress;
+  }
+  const applied = Array.isArray(progress.coinResetDatesApplied)
+    ? progress.coinResetDatesApplied
+    : [];
+  if (applied.includes(todayKey)) {
+    return progress;
+  }
+  return {
+    ...progress,
+    coins: 0,
+    totalEarned: 0,
+    coinResetDatesApplied: [...applied, todayKey],
+  };
+}
+
+export function createDefaultProgress(todayKey: string = getLocalDateKey()): StudentProgress {
+  const initialApplied = COIN_RESET_TARGET_DATES.includes(todayKey) ? [todayKey] : [];
+  return {
+    coins: 0,
+    totalEarned: 0,
+    completedTopics: [],
+    topicScores: {},
+    bestPsasScores: {},
+    gamesPlayed: 0,
+    unlockedAchievements: [],
+    ownedItems: [],
+    avatar: {
+      outfit: { ...DEFAULT_AVATAR_OUTFIT },
+      colors: { ...DEFAULT_AVATAR_COLORS },
+    },
+    coinResetDatesApplied: initialApplied,
+  };
+}
+
+export function migrateLegacyOwnedItems(items: string[]): string[] {
+  const result = new Set<string>();
+  for (const raw of items) {
+    if (typeof raw !== 'string' || !raw) continue;
+    const mapped = LEGACY_TO_3D_ITEM_MAP[raw] ?? raw;
+    result.add(mapped);
+  }
+  return Array.from(result);
+}
+
+export function migrateLegacyAvatarConfig(raw: unknown): AvatarConfig {
+  const fallback: AvatarConfig = {
+    outfit: { ...DEFAULT_AVATAR_OUTFIT },
+    colors: { ...DEFAULT_AVATAR_COLORS },
+  };
+  if (!raw || typeof raw !== 'object') return fallback;
+  const obj = raw as Record<string, unknown>;
+
+  if (obj.outfit && typeof obj.outfit === 'object') {
+    const o = obj.outfit as Record<string, unknown>;
+    const outfit: AvatarOutfit = { ...DEFAULT_AVATAR_OUTFIT };
+    for (const slot of Object.keys(DEFAULT_AVATAR_OUTFIT) as AvatarSlot[]) {
+      const val = o[slot];
+      if (typeof val === 'string' && val.length > 0) {
+        outfit[slot] = LEGACY_TO_3D_ITEM_MAP[val] ?? val;
+      }
+    }
+    const c = (obj.colors && typeof obj.colors === 'object' ? obj.colors : {}) as Record<string, unknown>;
+    const colors: AvatarColors = {
+      rambut: typeof c.rambut === 'string' && /^#[0-9a-f]{6}$/i.test(c.rambut) ? c.rambut : DEFAULT_AVATAR_COLORS.rambut,
+      baju: typeof c.baju === 'string' && /^#[0-9a-f]{6}$/i.test(c.baju) ? c.baju : null,
+      celana: typeof c.celana === 'string' && /^#[0-9a-f]{6}$/i.test(c.celana) ? c.celana : null,
+      mata: typeof c.mata === 'string' && /^#[0-9a-f]{6}$/i.test(c.mata) ? c.mata : DEFAULT_AVATAR_COLORS.mata,
+    };
+    return { outfit, colors };
   }
 
-  if (progress.coinResetDate && isCoinResetTargetDate(progress.coinResetDate)) {
-    return { next: progress, didReset: false, previousCoins };
+  // Migrasi struktur avatar 2D lama { hairStyle, skinTone, shirtStyle, pantsStyle, accessory }
+  const outfit: AvatarOutfit = { ...DEFAULT_AVATAR_OUTFIT };
+  if (typeof obj.hairStyle === 'string') {
+    outfit.rambut = LEGACY_TO_3D_ITEM_MAP[obj.hairStyle] ?? 'r1';
   }
+  if (typeof obj.skinTone === 'string') {
+    outfit.kulit = LEGACY_TO_3D_ITEM_MAP[obj.skinTone] ?? 's2';
+  }
+  if (typeof obj.shirtStyle === 'string') {
+    outfit.baju = LEGACY_TO_3D_ITEM_MAP[obj.shirtStyle] ?? 'b1';
+  }
+  if (typeof obj.pantsStyle === 'string') {
+    outfit.celana = LEGACY_TO_3D_ITEM_MAP[obj.pantsStyle] ?? 'c2';
+  }
+  if (typeof obj.accessory === 'string' && obj.accessory !== 'acc_none') {
+    const mapped = LEGACY_TO_3D_ITEM_MAP[obj.accessory];
+    if (mapped) {
+      if (mapped.startsWith('p')) outfit.punggung = mapped;
+      else if (mapped.startsWith('k')) outfit.kepala = mapped;
+      else if (mapped.startsWith('w')) outfit.wajah = mapped;
+      else if (mapped.startsWith('t')) outfit.tangan = mapped;
+      else if (mapped.startsWith('g')) outfit.pinggang = mapped;
+      else if (mapped.startsWith('a')) outfit.aura = mapped;
+    }
+  }
+  return {
+    outfit,
+    colors: { ...DEFAULT_AVATAR_COLORS },
+  };
+}
+
+export function shuffleArray<T>(items: T[], rng: () => number = Math.random): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export function isPsasUnlocked(completedTopics: TopicId[], subject: SubjectId): boolean {
+  const required = subject === 'pancasila' ? PANCASILA_TOPICS : FIQIH_TOPICS;
+  return required.every((t) => completedTopics.includes(t));
+}
+
+export function getSubjectProgress(completedTopics: TopicId[], subject: SubjectId) {
+  const required = subject === 'pancasila' ? PANCASILA_TOPICS : FIQIH_TOPICS;
+  const done = required.filter((t) => completedTopics.includes(t)).length;
+  return {
+    done,
+    total: required.length,
+    pct: Math.round((done / required.length) * 100),
+    unlocked: done >= required.length,
+  };
+}
+
+export function makePsasScoreKey(subject: SubjectId, level: PsasDifficulty): PsasScoreKey {
+  return `${subject}:${level}`;
+}
+
+export function getStudyProgressPercent(completedTopics: TopicId[]): number {
+  const valid = completedTopics.filter((id) => ALL_TOPICS.includes(id));
+  return Math.round((valid.length / ALL_TOPICS.length) * 100);
+}
+
+export function awardTopicCompletion(
+  progress: StudentProgress,
+  topic: TopicId,
+  score: number
+): { next: StudentProgress; coinsAwarded: number; isFirstTime: boolean } {
+  const alreadyCompleted = progress.completedTopics.includes(topic);
+  const prevBest = progress.topicScores[topic] ?? 0;
+  const bestScore = Math.max(prevBest, score);
+  const coinsAwarded = alreadyCompleted ? 0 : TOPIC_COMPLETION_COINS;
+
+  const nextCompleted = alreadyCompleted
+    ? progress.completedTopics
+    : [...progress.completedTopics, topic];
+
+  const next: StudentProgress = {
+    ...progress,
+    coins: progress.coins + coinsAwarded,
+    totalEarned: progress.totalEarned + coinsAwarded,
+    completedTopics: nextCompleted,
+    topicScores: {
+      ...progress.topicScores,
+      [topic]: bestScore,
+    },
+  };
 
   return {
+    next,
+    coinsAwarded,
+    isFirstTime: !alreadyCompleted,
+  };
+}
+
+export function purchaseAvatarItem(
+  progress: StudentProgress,
+  item: { id: string; price: number; slot: AvatarSlot }
+): { ok: boolean; reason?: string; next: StudentProgress } {
+  if (progress.ownedItems.includes(item.id)) {
+    return { ok: false, reason: 'Item sudah dimiliki.', next: progress };
+  }
+  if (progress.coins < item.price) {
+    return {
+      ok: false,
+      reason: `Koin kurang! Butuh ${item.price - progress.coins} koin lagi.`,
+      next: progress,
+    };
+  }
+  const next: StudentProgress = {
+    ...progress,
+    coins: progress.coins - item.price,
+    ownedItems: [...progress.ownedItems, item.id],
+    avatar: {
+      ...progress.avatar,
+      outfit: {
+        ...progress.avatar.outfit,
+        [item.slot]: item.id,
+      },
+    },
+  };
+  return { ok: true, next };
+}
+
+export function equipAvatarItem(
+  progress: StudentProgress,
+  slot: AvatarSlot,
+  itemId: string,
+  isExclusive?: boolean
+): { ok: boolean; next: StudentProgress } {
+  if (isExclusive && itemId !== 'none' && !progress.ownedItems.includes(itemId)) {
+    return { ok: false, next: progress };
+  }
+  return {
+    ok: true,
     next: {
       ...progress,
-      coins: 0,
-      coinResetDate: todayKey,
+      avatar: {
+        ...progress.avatar,
+        outfit: {
+          ...progress.avatar.outfit,
+          [slot]: itemId,
+        },
+      },
     },
-    didReset: true,
-    previousCoins,
   };
 }
 
-export function calculateKuisQuestionCoins(
-  basePoints: number,
-  nextStreak: number
-): { total: number; streakBonus: number } {
-  const streakBonus = nextStreak >= 4 ? 3 : 0;
-  return {
-    total: Math.max(1, basePoints) + streakBonus,
-    streakBonus,
-  };
-}
-
-export function calculateKuisChestBonus(correctCount: number): number {
-  if (correctCount >= 7) return 8;
-  if (correctCount >= 5) return 4;
-  return 0;
-}
-
-export function calculateSpinCoins(basePoints: number, multiplier: number): number {
-  return Math.max(1, basePoints) * Math.max(1, multiplier);
-}
-
-export function calculateMenjodohkanCoins(mistakes: number): number {
-  if (mistakes === 0) return 12;
-  if (mistakes <= 2) return 6;
-  return 3;
-}
-
-export function calculateCariKataFinishBonus(usedHint: boolean): number {
-  return usedHint ? 2 : 5;
-}
-
-export function calculateHangarooCoins(wrongCount: number, maxWrong: number = 6): number {
-  const remainingLives = Math.max(0, maxWrong - wrongCount);
-  return Math.max(4, remainingLives * 2 + 2);
-}
-
-export function calculatePsasCoins(score: number, maxBonus: number): number {
-  if (score < 60) {
-    return 2;
+export function setAvatarColor(
+  progress: StudentProgress,
+  target: keyof AvatarColors,
+  hex: string | null
+): StudentProgress {
+  const nextColors: AvatarColors = { ...progress.avatar.colors };
+  if (target === 'rambut') {
+    nextColors.rambut = hex || DEFAULT_AVATAR_COLORS.rambut;
+  } else if (target === 'mata') {
+    nextColors.mata = hex || DEFAULT_AVATAR_COLORS.mata;
+  } else if (target === 'baju') {
+    nextColors.baju = hex;
+  } else if (target === 'celana') {
+    nextColors.celana = hex;
   }
-  return Math.max(4, Math.round((score / 100) * maxBonus));
+  return {
+    ...progress,
+    avatar: {
+      ...progress.avatar,
+      colors: nextColors,
+    },
+  };
 }
 
+export function evaluatePsasScore(correctCount: number, totalQuestions: number): {
+  score: number;
+  passed: boolean;
+  bonusCoins: number;
+} {
+  if (totalQuestions <= 0) return { score: 0, passed: false, bonusCoins: 0 };
+  const score = Math.round((correctCount / totalQuestions) * 100);
+  const passed = score >= 75;
+  const bonusCoins = score === 100 ? PSAS_PERFECT_BONUS : passed ? PSAS_PASS_BONUS : 0;
+  return { score, passed, bonusCoins };
+}
+
+export function preparePsasExam(
+  bank: PsasQuestion[],
+  subject: SubjectId,
+  level: PsasDifficulty,
+  count = 10,
+  rng: () => number = Math.random
+): ShuffledPsasQuestion[] {
+  const pool = bank.filter((q) => q.subject === subject && q.difficulty === level);
+  const picked = shuffleArray(pool, rng).slice(0, Math.min(count, pool.length));
+
+  return picked.map((q) => {
+    const narrativeIndex = Math.floor(rng() * q.narratives.length);
+    const prompt = q.narratives[narrativeIndex] || q.narratives[0];
+
+    const taggedOptions = q.options.map((text, idx) => ({
+      text,
+      isCorrect: idx === q.correctIndex,
+    }));
+    const shuffledOptions = shuffleArray(taggedOptions, rng);
+    const newCorrectIndex = shuffledOptions.findIndex((o) => o.isCorrect);
+
+    return {
+      id: q.id,
+      subject: q.subject,
+      topic: q.topic,
+      difficulty: q.difficulty,
+      badgeLabel: q.badgeLabel,
+      prompt,
+      options: shuffledOptions.map((o) => o.text),
+      correctIndex: newCorrectIndex,
+      explanation: q.explanation,
+    };
+  });
+}
+
+export function calcQuizReward(isCorrect: boolean, streakAfterAnswer: number): number {
+  if (!isCorrect) return 0;
+  const streakBonus = streakAfterAnswer > 0 && streakAfterAnswer % 3 === 0 ? QUIZ_STREAK_BONUS : 0;
+  return QUIZ_CORRECT_COINS + streakBonus;
+}
+
+export function canAffordHint(coins: number): boolean {
+  return coins >= WORD_SEARCH_HINT_COST;
+}
+
+export interface WordSearchPlacement {
+  word: string;
+  row: number;
+  col: number;
+  dr: number;
+  dc: number;
+}
+
+export function buildWordSearchGrid(
+  words: string[],
+  gridSize = 10,
+  rng: () => number = Math.random
+): { grid: string[][]; placements: WordSearchPlacement[] } {
+  const grid: string[][] = Array.from({ length: gridSize }, () =>
+    Array.from({ length: gridSize }, () => '')
+  );
+  const placements: WordSearchPlacement[] = [];
+  const directions: [number, number][] = [
+    [0, 1],
+    [1, 0],
+    [1, 1],
+    [-1, 1],
+  ];
+
+  const sortedWords = [...words]
+    .map((w) => w.toUpperCase().replace(/[^A-Z]/g, ''))
+    .filter((w) => w.length > 0 && w.length <= gridSize)
+    .sort((a, b) => b.length - a.length);
+
+  for (const word of sortedWords) {
+    let placed = false;
+    const dirs = shuffleArray(directions, rng);
+
+    for (let attempt = 0; attempt < 180 && !placed; attempt++) {
+      const [dr, dc] = dirs[attempt % dirs.length];
+      const startRow = Math.floor(rng() * gridSize);
+      const startCol = Math.floor(rng() * gridSize);
+      const endRow = startRow + dr * (word.length - 1);
+      const endCol = startCol + dc * (word.length - 1);
+
+      if (endRow < 0 || endRow >= gridSize || endCol < 0 || endCol >= gridSize) {
+        continue;
+      }
+
+      let fits = true;
+      for (let k = 0; k < word.length; k++) {
+        const r = startRow + dr * k;
+        const c = startCol + dc * k;
+        if (grid[r][c] !== '' && grid[r][c] !== word[k]) {
+          fits = false;
+          break;
+        }
+      }
+
+      if (fits) {
+        for (let k = 0; k < word.length; k++) {
+          const r = startRow + dr * k;
+          const c = startCol + dc * k;
+          grid[r][c] = word[k];
+        }
+        placements.push({ word, row: startRow, col: startCol, dr, dc });
+        placed = true;
+      }
+    }
+
+    if (!placed) {
+      outer: for (const [dr, dc] of directions) {
+        for (let r = 0; r < gridSize; r++) {
+          for (let c = 0; c < gridSize; c++) {
+            const endR = r + dr * (word.length - 1);
+            const endC = c + dc * (word.length - 1);
+            if (endR < 0 || endR >= gridSize || endC < 0 || endC >= gridSize) continue;
+            let fits = true;
+            for (let k = 0; k < word.length; k++) {
+              const cell = grid[r + dr * k][c + dc * k];
+              if (cell !== '' && cell !== word[k]) {
+                fits = false;
+                break;
+              }
+            }
+            if (fits) {
+              for (let k = 0; k < word.length; k++) {
+                grid[r + dr * k][c + dc * k] = word[k];
+              }
+              placements.push({ word, row: r, col: c, dr, dc });
+              placed = true;
+              break outer;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for (let r = 0; r < gridSize; r++) {
+    for (let c = 0; c < gridSize; c++) {
+      if (grid[r][c] === '') {
+        grid[r][c] = alphabet[Math.floor(rng() * alphabet.length)];
+      }
+    }
+  }
+
+  return { grid, placements };
+}
+
+export function extractLineCells(
+  start: { row: number; col: number },
+  end: { row: number; col: number }
+): { row: number; col: number }[] | null {
+  const dr = end.row - start.row;
+  const dc = end.col - start.col;
+
+  if (dr === 0 && dc === 0) return [{ row: start.row, col: start.col }];
+  if (dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc)) {
+    return null;
+  }
+
+  const steps = Math.max(Math.abs(dr), Math.abs(dc));
+  const stepR = Math.sign(dr);
+  const stepC = Math.sign(dc);
+  const cells: { row: number; col: number }[] = [];
+
+  for (let i = 0; i <= steps; i++) {
+    cells.push({
+      row: start.row + stepR * i,
+      col: start.col + stepC * i,
+    });
+  }
+  return cells;
+}
+
+export function formatNumberId(value: number): string {
+  return value.toLocaleString('id-ID');
+}

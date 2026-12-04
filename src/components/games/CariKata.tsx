@@ -1,12 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Coins, HelpCircle, RotateCcw, Search } from 'lucide-react';
-import { WORD_SEARCH_PUZZLES } from '../../data/ipasQuestions';
+import { WORD_SEARCH_PUZZLES } from '../../data/arenaQuestions';
 import {
-  calculateCariKataFinishBonus,
-  CARI_KATA_WORD_COINS,
-  checkWordSelection,
-  generateWordSearch,
-  getLineCells,
+  buildWordSearchGrid,
+  extractLineCells,
+  WORD_SEARCH_COINS,
+  WORD_SEARCH_HINT_COST,
 } from '../../utils/gameLogic';
 import { Suara } from '../../utils/soundEngine';
 
@@ -15,16 +14,13 @@ interface CariKataProps {
 }
 
 const GRID_SIZE = 10;
+const WORD_FOUND_COINS = 2;
 
 export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
   const [puzzleId, setPuzzleId] = useState(WORD_SEARCH_PUZZLES[0].id);
   const [seed, setSeed] = useState(1);
-  const [startCell, setStartCell] = useState<{ r: number; c: number } | null>(
-    null
-  );
-  const [hoverCell, setHoverCell] = useState<{ r: number; c: number } | null>(
-    null
-  );
+  const [startCell, setStartCell] = useState<{ row: number; col: number } | null>(null);
+  const [hoverCell, setHoverCell] = useState<{ row: number; col: number } | null>(null);
   const [foundWords, setFoundWords] = useState<string[]>([]);
   const [hintWord, setHintWord] = useState<string | null>(null);
   const [usedHint, setUsedHint] = useState(false);
@@ -33,26 +29,42 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
   );
 
   const puzzle =
-    WORD_SEARCH_PUZZLES.find((p) => p.id === puzzleId) ??
-    WORD_SEARCH_PUZZLES[0];
+    WORD_SEARCH_PUZZLES.find((p) => p.id === puzzleId) ?? WORD_SEARCH_PUZZLES[0];
 
-  const generated = useMemo(
-    () => generateWordSearch(puzzle.words, GRID_SIZE),
+  const generated = useMemo(() => {
+    const raw = buildWordSearchGrid(
+      puzzle.words.map((w) => w.word),
+      GRID_SIZE
+    );
+    const placements = raw.placements.map((pl) => {
+      const cells = Array.from({ length: pl.word.length }, (_, k) => ({
+        row: pl.row + pl.dr * k,
+        col: pl.col + pl.dc * k,
+      }));
+      const meta = puzzle.words.find(
+        (w) => w.word.toUpperCase() === pl.word.toUpperCase()
+      );
+      return {
+        ...pl,
+        cells,
+        clue: meta?.clue ?? '',
+      };
+    });
+    return { grid: raw.grid, placements };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [puzzle, seed]
-  );
+  }, [puzzle, seed]);
 
   const previewCells = useMemo(() => {
     if (!startCell) return [];
     const end = hoverCell ?? startCell;
-    return getLineCells(startCell, end);
+    return extractLineCells(startCell, end) ?? [startCell];
   }, [startCell, hoverCell]);
 
   const foundCellSet = useMemo(() => {
     const set = new Set<string>();
     for (const p of generated.placements) {
       if (foundWords.includes(p.word)) {
-        p.cells.forEach(({ r, c }) => set.add(`${r}-${c}`));
+        p.cells.forEach(({ row, col }) => set.add(`${row}-${col}`));
       }
     }
     return set;
@@ -60,7 +72,7 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
 
   const previewSet = useMemo(() => {
     const set = new Set<string>();
-    previewCells.forEach(({ r, c }) => set.add(`${r}-${c}`));
+    previewCells.forEach(({ row, col }) => set.add(`${row}-${col}`));
     return set;
   }, [previewCells]);
 
@@ -77,22 +89,22 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
     );
   };
 
-  const handleCellClick = (r: number, c: number) => {
+  const handleCellClick = (row: number, col: number) => {
     if (!startCell) {
-      setStartCell({ r, c });
-      setHoverCell({ r, c });
+      setStartCell({ row, col });
+      setHoverCell({ row, col });
       setFeedback('Bagus! Sekarang klik huruf terakhir dari kata tersebut.');
       return;
     }
 
-    if (startCell.r === r && startCell.c === c) {
+    if (startCell.row === row && startCell.col === col) {
       setStartCell(null);
       setHoverCell(null);
       return;
     }
 
-    const line = getLineCells(startCell, { r, c });
-    if (line.length < 2) {
+    const line = extractLineCells(startCell, { row, col });
+    if (!line || line.length < 2) {
       Suara.playFeedback('wrong');
       setFeedback(
         'Garis pilihan harus lurus (mendatar, tegak, atau diagonal 45°). Coba lagi!'
@@ -102,13 +114,16 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
       return;
     }
 
-    const matched = checkWordSelection(
-      line,
-      generated.grid,
-      generated.placements,
-      foundWords
+    const forward = line.map((c) => generated.grid[c.row][c.col]).join('');
+    const backward = [...forward].reverse().join('');
+    const matchedPlacement = generated.placements.find(
+      (pl) =>
+        !foundWords.includes(pl.word) &&
+        (pl.word === forward || pl.word === backward)
     );
-    if (matched) {
+
+    if (matchedPlacement) {
+      const matched = matchedPlacement.word;
       const nextFound = [...foundWords, matched];
       setFoundWords(nextFound);
       setStartCell(null);
@@ -116,13 +131,16 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
       setHintWord(null);
       Suara.playFeedback('correct');
       onEarnCoins(
-        CARI_KATA_WORD_COINS,
-        `Kata "${matched}" Ditemukan (+${CARI_KATA_WORD_COINS} Koin)`,
+        WORD_FOUND_COINS,
+        `Kata "${matched}" Ditemukan (+${WORD_FOUND_COINS} Koin)`,
         true
       );
 
       if (nextFound.length === generated.placements.length) {
-        const finishBonus = calculateCariKataFinishBonus(usedHint);
+        const finishBonus = Math.max(
+          2,
+          WORD_SEARCH_COINS - (usedHint ? WORD_SEARCH_HINT_COST : 0)
+        );
         Suara.playFeedback('win');
         onEarnCoins(finishBonus, `Bonus Selesai Cari Kata (+${finishBonus} Koin)`);
         setFeedback(
@@ -131,7 +149,7 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
           })!`
         );
       } else {
-        setFeedback(`Hebat! Kata "${matched}" ditemukan (+${CARI_KATA_WORD_COINS} Koin)!`);
+        setFeedback(`Hebat! Kata "${matched}" ditemukan (+${WORD_FOUND_COINS} Koin)!`);
       }
     } else {
       Suara.playFeedback('wrong');
@@ -150,7 +168,7 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
     setUsedHint(true);
     const firstCell = remaining.cells[0];
     setFeedback(
-      `Petunjuk (bonus akhir turun jadi +2): Kata "${remaining.word}" dimulai dari baris ${firstCell.r + 1}, kolom ${firstCell.c + 1}!`
+      `Petunjuk (bonus akhir berkurang ${WORD_SEARCH_HINT_COST} koin): Kata "${remaining.word}" dimulai dari baris ${firstCell.row + 1}, kolom ${firstCell.col + 1}!`
     );
   };
 
@@ -158,7 +176,7 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
     if (!hintWord) return null;
     const pl = generated.placements.find((p) => p.word === hintWord);
     if (!pl || !pl.cells[0]) return null;
-    return `${pl.cells[0].r}-${pl.cells[0].c}`;
+    return `${pl.cells[0].row}-${pl.cells[0].col}`;
   }, [hintWord, generated]);
 
   const allDone =
@@ -191,7 +209,6 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Letter Grid (>=44px cells on desktop & comfortable tap on mobile) */}
         <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs sm:text-sm font-bold text-slate-600 flex items-center gap-1.5">
@@ -232,7 +249,7 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
               {generated.grid.map((row, r) =>
                 row.map((letter, c) => {
                   const key = `${r}-${c}`;
-                  const isStart = startCell?.r === r && startCell?.c === c;
+                  const isStart = startCell?.row === r && startCell?.col === c;
                   const isPreview = previewSet.has(key);
                   const isFound = foundCellSet.has(key);
                   const isHint = hintCellKey === key && !isFound;
@@ -242,7 +259,7 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
                       type="button"
                       onClick={() => handleCellClick(r, c)}
                       onMouseEnter={() => {
-                        if (startCell) setHoverCell({ r, c });
+                        if (startCell) setHoverCell({ row: r, col: c });
                       }}
                       className={`h-9 sm:h-11 rounded-lg font-mono font-extrabold text-sm sm:text-base transition cursor-pointer flex items-center justify-center border select-none ${
                         isStart
@@ -265,7 +282,6 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
           </div>
         </div>
 
-        {/* Clues Panel */}
         <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-xs">
           <div className="flex items-center justify-between">
             <h3 className="font-display text-lg font-extrabold text-[#152440]">
@@ -273,7 +289,7 @@ export const CariKata: React.FC<CariKataProps> = ({ onEarnCoins }) => {
             </h3>
             <span className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-700">
               <Coins className="w-4 h-4 text-amber-500" />
-              +{CARI_KATA_WORD_COINS} / Kata
+              +{WORD_FOUND_COINS} / Kata
             </span>
           </div>
 

@@ -2,7 +2,6 @@ import React from 'react';
 import {
   BookOpen,
   Coins,
-  FlaskConical,
   Gamepad2,
   GraduationCap,
   Lock,
@@ -41,8 +40,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     locked?: boolean;
   }> = [
     { id: 'materi', label: 'Materi', icon: <BookOpen className="w-4 h-4 shrink-0" /> },
-    { id: 'simulasi', label: 'Simulasi', icon: <FlaskConical className="w-4 h-4 shrink-0" /> },
-    { id: 'arena', label: 'Arena Game', icon: <Gamepad2 className="w-4 h-4 shrink-0" /> },
+    { id: 'game', label: 'Arena Game', icon: <Gamepad2 className="w-4 h-4 shrink-0" /> },
     {
       id: 'psas',
       label: 'Ujian PSAS',
@@ -53,21 +51,20 @@ export const Navbar: React.FC<NavbarProps> = ({
       ),
       locked: !psasUnlocked,
     },
-    { id: 'avatar', label: 'Avatar', icon: <Sparkles className="w-4 h-4 shrink-0" /> },
+    { id: 'avatar', label: 'Avatar 3D', icon: <Sparkles className="w-4 h-4 shrink-0" /> },
   ];
 
   const mobileLabels: Record<AppTab, string> = {
     materi: 'Materi',
-    simulasi: 'Simulasi',
-    arena: 'Arena',
+    game: 'Arena',
     psas: 'PSAS',
     avatar: 'Avatar',
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-xs">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 md:h-16 flex items-center justify-between gap-3">
-        {/* Left Zone: Brand */}
+        {/* Brand */}
         <button
           type="button"
           onClick={() => onSelectTab('materi')}
@@ -78,15 +75,15 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
           <div>
             <div className="font-display text-base md:text-lg font-extrabold leading-tight text-[#152440] whitespace-nowrap">
-              Petualangan IPAS
+              Petualangan Belajar
             </div>
             <div className="hidden sm:block text-xs font-bold text-slate-500 leading-none">
-              Kelas 5 • Nusantara &amp; Ekonomi
+              Kelas 5 • Pancasila &amp; Fiqih
             </div>
           </div>
         </button>
 
-        {/* Center Zone: Desktop Navigation Tabs */}
+        {/* Desktop Nav */}
         <nav
           aria-label="Navigasi Utama"
           className="hidden md:flex items-center gap-1.5 py-1"
@@ -98,7 +95,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
                   isActive
                     ? 'bg-[#152440] text-white shadow-sm'
                     : item.locked
@@ -113,7 +110,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </nav>
 
-        {/* Right Zone: Sound, Coins, Mini Avatar */}
+        {/* Right Zone */}
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
@@ -130,8 +127,9 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           <div
+            data-testid="navbar-coins"
             className="inline-flex items-center gap-1.5 px-2.5 md:px-3 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-950 font-extrabold text-sm tabular-nums whitespace-nowrap shrink-0"
-            title="Koin hadiah untuk belanja aksesoris avatar"
+            title="Koin hadiah untuk belanja aksesoris avatar 3D"
           >
             <Coins className="w-4 h-4 text-amber-600 shrink-0" />
             <span>{coins.toLocaleString('id-ID')}</span>
@@ -140,7 +138,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('avatar')}
-            title={`Profil Avatar: ${studentName}`}
+            title={`Lemari Karakter 3D: ${studentName}`}
             className="hidden md:inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-xl border border-slate-200 bg-white hover:border-amber-400 transition cursor-pointer shrink-0"
           >
             <div className="w-8 h-8 rounded-lg bg-[#FAF8F2] overflow-hidden flex items-center justify-center border border-slate-200">
@@ -153,10 +151,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Mobile Navigation Strip (all 5 tabs visible cleanly on 390px) */}
+      {/* Mobile Nav Strip (4 tabs cleanly sized) */}
       <nav
         aria-label="Navigasi Mobile"
-        className="md:hidden grid grid-cols-5 gap-1 px-2 py-1.5 border-t border-slate-100 bg-white/95"
+        className="md:hidden grid grid-cols-4 gap-1 px-2 py-1.5 border-t border-slate-100 bg-white"
       >
         {navItems.map((item) => {
           const isActive = activeTab === item.id;

@@ -1,7 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Coins, Link2, RotateCcw } from 'lucide-react';
-import { MATCHING_DECKS } from '../../data/ipasQuestions';
-import { calculateMenjodohkanCoins, shuffleArray } from '../../utils/gameLogic';
+import { MATCHING_DECKS } from '../../data/arenaQuestions';
+import {
+  MATCHING_COMPLETE_COINS,
+  MATCHING_NO_MISTAKE_BONUS,
+  shuffleArray,
+} from '../../utils/gameLogic';
 import { Suara } from '../../utils/soundEngine';
 
 interface MenjodohkanProps {
@@ -54,10 +58,15 @@ export const Menjodohkan: React.FC<MenjodohkanProps> = ({ onEarnCoins }) => {
       setWrongPair(null);
 
       if (nextMatched.length === activeDeck.pairs.length) {
-        const bonus = calculateMenjodohkanCoins(mistakes);
-        setLastReward(bonus);
+        const reward =
+          mistakes === 0
+            ? MATCHING_COMPLETE_COINS + MATCHING_NO_MISTAKE_BONUS
+            : mistakes <= 2
+            ? MATCHING_COMPLETE_COINS
+            : Math.max(4, MATCHING_COMPLETE_COINS - 3);
+        setLastReward(reward);
         Suara.playFeedback('win');
-        onEarnCoins(bonus, `Menjodohkan Selesai (+${bonus} Koin)`, true);
+        onEarnCoins(reward, `Menjodohkan Selesai (+${reward} Koin)`, true);
       } else {
         Suara.playFeedback('correct');
       }
@@ -106,7 +115,8 @@ export const Menjodohkan: React.FC<MenjodohkanProps> = ({ onEarnCoins }) => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-bold text-slate-600 flex items-center gap-2">
             <Link2 className="w-4 h-4 text-teal-700 shrink-0" />
-            Pasangkan seluruh konsep dengan benar! Koin hanya diberikan setelah selesai (0 salah = +12, 1–2 salah = +6, ≥3 salah = +3).
+            Pasangkan seluruh konsep dengan benar! Koin diberikan setelah selesai (0 salah = +
+            {MATCHING_COMPLETE_COINS + MATCHING_NO_MISTAKE_BONUS}, 1–2 salah = +{MATCHING_COMPLETE_COINS}, ≥3 salah = +{Math.max(4, MATCHING_COMPLETE_COINS - 3)}).
           </p>
           <button
             type="button"
@@ -119,10 +129,9 @@ export const Menjodohkan: React.FC<MenjodohkanProps> = ({ onEarnCoins }) => {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Left Column: Concepts */}
           <div className="space-y-2.5">
             <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-              Konsep / Istilah
+              Konsep / Istilah ({activeDeck.subject === 'pancasila' ? 'Pancasila' : 'Fiqih'})
             </div>
             {shuffledLeft.map((pair) => {
               const isMatched = matchedIds.includes(pair.id);
@@ -151,10 +160,9 @@ export const Menjodohkan: React.FC<MenjodohkanProps> = ({ onEarnCoins }) => {
             })}
           </div>
 
-          {/* Right Column: Definitions */}
           <div className="space-y-2.5">
             <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-              Pengertian / Penerapan
+              Pengertian / Keterangan
             </div>
             {shuffledRight.map((pair) => {
               const isMatched = matchedIds.includes(pair.id);

@@ -8,10 +8,14 @@ import {
   Trophy,
   XCircle,
 } from 'lucide-react';
-import { IPAS_QUIZ_BANK } from '../../data/ipasQuestions';
+import trophyImg from '../../assets/images/piala_juara_kelas5_1796090474793.jpg';
+import { ARENA_QUIZ_BANK } from '../../data/arenaQuestions';
+import type { SubjectId } from '../../types/app';
 import {
-  calculateKuisChestBonus,
-  calculateKuisQuestionCoins,
+  calcQuizReward,
+  QUIZ_CORRECT_COINS,
+  QUIZ_STREAK_BONUS,
+  QUIZ_WIN_BONUS,
   shuffleArray,
 } from '../../utils/gameLogic';
 import { Suara } from '../../utils/soundEngine';
@@ -20,10 +24,12 @@ interface KuisBerhadiahProps {
   onEarnCoins: (coins: number, reason: string, isCorrect?: boolean) => void;
 }
 
+type QuizFilter = 'campur' | SubjectId;
+
 export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
   onEarnCoins,
 }) => {
-  const [filterBab, setFilterBab] = useState<'campur' | 1 | 2>('campur');
+  const [filterSubject, setFilterSubject] = useState<QuizFilter>('campur');
   const [seed, setSeed] = useState(1);
   const [idx, setIdx] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -35,26 +41,28 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
 
   const questions = useMemo(() => {
     const pool =
-      filterBab === 'campur'
-        ? IPAS_QUIZ_BANK
-        : IPAS_QUIZ_BANK.filter((q) => q.bab === filterBab);
-    return shuffleArray(pool).slice(0, 8).map((q) => {
-      const correctText = q.options[q.correctIndex];
-      const shuffledOpts = shuffleArray(q.options);
-      return {
-        ...q,
-        options: shuffledOpts,
-        correctIndex: shuffledOpts.indexOf(correctText),
-      };
-    });
+      filterSubject === 'campur'
+        ? ARENA_QUIZ_BANK
+        : ARENA_QUIZ_BANK.filter((q) => q.subject === filterSubject);
+    return shuffleArray(pool)
+      .slice(0, 8)
+      .map((q) => {
+        const correctText = q.options[q.correctIndex];
+        const shuffledOpts = shuffleArray(q.options);
+        return {
+          ...q,
+          options: shuffledOpts,
+          correctIndex: shuffledOpts.indexOf(correctText),
+        };
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterBab, seed]);
+  }, [filterSubject, seed]);
 
   const finished = idx >= questions.length;
   const currentQ = questions[idx];
 
-  const handleRestart = (newBab?: 'campur' | 1 | 2) => {
-    if (newBab !== undefined) setFilterBab(newBab);
+  const handleRestart = (nextSubject?: QuizFilter) => {
+    if (nextSubject !== undefined) setFilterSubject(nextSubject);
     setSeed((s) => s + 1);
     setIdx(0);
     setSelected(null);
@@ -71,10 +79,7 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
     const isRight = optIdx === currentQ.correctIndex;
     if (isRight) {
       const nextStreak = streak + 1;
-      const { total: gained } = calculateKuisQuestionCoins(
-        currentQ.points,
-        nextStreak
-      );
+      const gained = calcQuizReward(true, nextStreak);
       setStreak(nextStreak);
       setCorrectCount((c) => c + 1);
       setScoreCoins((s) => s + gained);
@@ -88,7 +93,8 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
 
   const handleOpenChest = () => {
     if (chestOpened) return;
-    const bonus = calculateKuisChestBonus(correctCount);
+    const bonus =
+      correctCount >= 7 ? QUIZ_WIN_BONUS + 4 : correctCount >= 5 ? QUIZ_WIN_BONUS : 0;
     setChestBonus(bonus);
     setChestOpened(true);
     if (bonus > 0) {
@@ -101,22 +107,21 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Filter Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ['campur', 'Campuran Bab 1 & 2'],
-              [1, 'Khusus Bab 1 (Nusantara)'],
-              [2, 'Khusus Bab 2 (Ekonomi)'],
-            ] as Array<['campur' | 1 | 2, string]>
+              ['campur', 'Campuran Pancasila & Fiqih'],
+              ['pancasila', 'Pendidikan Pancasila'],
+              ['fiqih', 'Fiqih Islam'],
+            ] as Array<[QuizFilter, string]>
           ).map(([val, label]) => (
             <button
-              key={String(val)}
+              key={val}
               type="button"
               onClick={() => handleRestart(val)}
               className={`px-3.5 py-2 rounded-xl text-sm font-bold border transition cursor-pointer ${
-                filterBab === val
+                filterSubject === val
                   ? 'bg-[#152440] border-[#152440] text-white'
                   : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
               }`}
@@ -141,7 +146,7 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
         <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 text-center space-y-5 shadow-xs">
           <div className="w-32 h-32 mx-auto rounded-2xl overflow-hidden border-2 border-amber-300 shadow-sm">
             <img
-              src="/src/assets/images/piala_juara_kelas5_1796090474793.jpg"
+              src={trophyImg}
               alt="Piala Juara Kuis Berhadiah"
               className="w-full h-full object-cover"
             />
@@ -164,7 +169,6 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
             </p>
           </div>
 
-          {/* Bonus Mystery Chest */}
           <div className="max-w-md mx-auto rounded-2xl border-2 border-amber-300 bg-amber-50 p-5 space-y-3">
             <div className="font-display text-lg font-extrabold text-amber-950 flex items-center justify-center gap-2">
               <Gift className="w-5 h-5 text-amber-600" />
@@ -206,10 +210,16 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-extrabold text-slate-500">
-            <span>{currentQ.topicLabel}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-slate-500">
+            <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-[#152440]">
+              {currentQ.subject === 'pancasila'
+                ? 'Pendidikan Pancasila'
+                : 'Fiqih Islam'}{' '}
+              • {currentQ.difficulty.toUpperCase()}
+            </span>
             <span className="font-mono tabular-nums">
-              Soal {idx + 1} / {questions.length} • +{currentQ.points} Koin
+              Soal {idx + 1} / {questions.length} • +{QUIZ_CORRECT_COINS} Koin (Streak +
+              {QUIZ_STREAK_BONUS})
             </span>
           </div>
 
@@ -221,7 +231,7 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
           </div>
 
           <h3 className="font-display text-xl font-extrabold text-[#152440] leading-snug">
-            {currentQ.question}
+            {currentQ.prompt}
           </h3>
 
           <div className="grid grid-cols-1 gap-2.5">
@@ -273,12 +283,15 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
                   }`}
                 >
                   {selected === currentQ.correctIndex
-                    ? streak >= 4
-                      ? `Benar! +${currentQ.points} Koin + Bonus Streak +3 Koin!`
-                      : `Benar! +${currentQ.points} Koin!`
+                    ? streak > 0 && streak % 3 === 0
+                      ? `Benar! +${QUIZ_CORRECT_COINS} Koin + Bonus Streak +${QUIZ_STREAK_BONUS} Koin!`
+                      : `Benar! +${QUIZ_CORRECT_COINS} Koin!`
                     : 'Kurang tepat, pelajari penjelasannya ya:'}
                 </div>
                 <p className="text-sm text-slate-700">{currentQ.explanation}</p>
+                <p className="text-xs text-amber-800 font-semibold">
+                  Tahukah kamu? {currentQ.funFact}
+                </p>
               </div>
               <button
                 type="button"

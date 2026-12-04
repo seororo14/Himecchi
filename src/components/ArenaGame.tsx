@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import {
-  Compass,
   Dices,
   Gift,
   Link2,
   Search,
   Skull,
 } from 'lucide-react';
-import { SIM_CHALLENGE_COINS } from '../utils/gameLogic';
 import type { AvatarConfig } from '../types/app';
 import { KuisBerhadiah } from './games/KuisBerhadiah';
 import { SpinSoal } from './games/SpinSoal';
@@ -20,13 +18,11 @@ export type ArenaMode = 'kuis' | 'spin' | 'jodoh' | 'carikata' | 'hangaroo';
 interface ArenaGameProps {
   avatar: AvatarConfig;
   onEarnCoins: (coins: number, reason: string, isCorrect?: boolean) => void;
-  onJumpToSimAnalysis: () => void;
 }
 
 export const ArenaGame: React.FC<ArenaGameProps> = ({
   avatar,
   onEarnCoins,
-  onJumpToSimAnalysis,
 }) => {
   const [mode, setMode] = useState<ArenaMode>('kuis');
 
@@ -45,7 +41,7 @@ export const ArenaGame: React.FC<ArenaGameProps> = ({
     {
       id: 'spin',
       title: 'Spin Soal',
-      subtitle: 'Roda Pengali 1x–3x',
+      subtitle: 'Roda Koin +2 s.d. +10',
       icon: <Dices className="w-5 h-5" />,
     },
     {
@@ -70,29 +66,18 @@ export const ArenaGame: React.FC<ArenaGameProps> = ({
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <div className="text-xs font-extrabold uppercase tracking-wider text-amber-700">
-            Arena Gamifikasi IPAS Bab 1, Bab 2 &amp; PSAS IPS
-          </div>
-          <h1 className="font-display text-3xl font-extrabold text-[#152440]">
-            Mainkan Mini-Game &amp; Kumpulkan Koin Avatar!
-          </h1>
-          <p className="text-slate-600 text-sm sm:text-base">
-            Semua soal bersumber langsung dari materi buku IPAS Kelas 5 Bab 1
-            dan Bab 2 serta soal PSAS IPS. Tukarkan koin hasil bermainmu di Toko
-            Avatar!
-          </p>
+      <header className="space-y-1">
+        <div className="text-xs font-extrabold uppercase tracking-wider text-amber-700">
+          Arena Gamifikasi Pendidikan Pancasila &amp; Fiqih Kelas 5
         </div>
-
-        <button
-          type="button"
-          onClick={onJumpToSimAnalysis}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-sm whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
-        >
-          <Compass className="w-4 h-4" />
-          Menganalisis Simulasi (+{SIM_CHALLENGE_COINS} Koin)
-        </button>
+        <h1 className="font-display text-3xl font-extrabold text-[#152440]">
+          Mainkan Mini-Game &amp; Kumpulkan Koin Avatar 3D!
+        </h1>
+        <p className="text-slate-600 text-sm sm:text-base max-w-3xl">
+          Asah ketangkasanmu lewat 5 mini-game seru dari materi Pendidikan Pancasila
+          (Bab 1–4) dan Fiqih (Bab 1–6). Kumpulkan koin hasil berlatih untuk membeli
+          rambut, baju, hingga sayap legendaris di Lemari Karakter 3D!
+        </p>
       </header>
 
       {/* 5 Mode Tabs */}
@@ -132,7 +117,6 @@ export const ArenaGame: React.FC<ArenaGameProps> = ({
         })}
       </div>
 
-      {/* Active Game */}
       <section aria-live="polite">
         {mode === 'kuis' && <KuisBerhadiah onEarnCoins={onEarnCoins} />}
         {mode === 'spin' && <SpinSoal onEarnCoins={onEarnCoins} />}

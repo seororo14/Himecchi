@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Coins, Heart, RotateCcw, ShieldAlert, Skull, Trophy } from 'lucide-react';
-import { HANGAROO_BANK } from '../../data/ipasQuestions';
+import { HANGAROO_BANK } from '../../data/arenaQuestions';
+import { findAvatarItem, SKIN_PALETTE } from '../../data/avatar3dCatalog';
+import type { AvatarConfig, HangarooItem, SubjectId } from '../../types/app';
 import {
-  calculateHangarooCoins,
-  createHangarooState,
-  guessHangarooLetter,
+  HANGAROO_CLEAR_BONUS,
+  HANGAROO_WORD_COINS,
   shuffleArray,
 } from '../../utils/gameLogic';
-import type { AvatarConfig, HangarooState } from '../../types/app';
 import { Suara } from '../../utils/soundEngine';
 
 interface HangarooGameProps {
@@ -18,15 +18,46 @@ interface HangarooGameProps {
 const MAX_WRONG = 6;
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
+interface RoundState {
+  entry: HangarooItem;
+  guessedLetters: string[];
+  wrongCount: number;
+  status: 'PLAYING' | 'WON' | 'DEAD';
+}
+
+function makeRoundState(entry: HangarooItem): RoundState {
+  return {
+    entry,
+    guessedLetters: [],
+    wrongCount: 0,
+    status: 'PLAYING',
+  };
+}
+
+function resolveAvatarSvgColors(avatar: AvatarConfig) {
+  const skinItem =
+    SKIN_PALETTE.find((s) => s.id === avatar.outfit.kulit) || SKIN_PALETTE[1];
+  const hairItem = findAvatarItem('rambut', avatar.outfit.rambut);
+  const shirtItem = findAvatarItem('baju', avatar.outfit.baju);
+  const pantsItem = findAvatarItem('celana', avatar.outfit.celana);
+  return {
+    skinColor: skinItem.color || '#f6d2a8',
+    hairColor: hairItem?.fixedColor || avatar.colors.rambut || '#4a3026',
+    shirtColor: avatar.colors.baju || shirtItem?.color || '#3d8bfd',
+    pantColor: avatar.colors.celana || pantsItem?.color || '#2c3e75',
+  };
+}
+
 const HangarooStageIllustration: React.FC<{
   wrongCount: number;
   maxWrong: number;
-  status: HangarooState['status'];
+  status: RoundState['status'];
   avatar: AvatarConfig;
 }> = ({ wrongCount, maxWrong, status, avatar }) => {
   const isDead = status === 'DEAD';
   const isWon = status === 'WON';
   const dropOffset = isDead ? 36 : wrongCount * 3;
+  const palette = resolveAvatarSvgColors(avatar);
 
   return (
     <svg
@@ -41,17 +72,15 @@ const HangarooStageIllustration: React.FC<{
       role="img"
       aria-label={
         isDead
-          ? 'Karakter siswa kalah dan pingsan karena kesalahan mencapai batas'
+          ? 'Karakter siswa kalah karena kesalahan mencapai batas'
           : `Status karakter Hangaroo: salah ${wrongCount} dari ${maxWrong}`
       }
     >
-      {/* Gallows / Hazard Beam */}
       <line x1="28" y1="208" x2="252" y2="208" stroke="#64748B" strokeWidth="6" strokeLinecap="round" />
       <line x1="56" y1="208" x2="56" y2="24" stroke="#94A3B8" strokeWidth="7" strokeLinecap="round" />
       <line x1="56" y1="24" x2="156" y2="24" stroke="#94A3B8" strokeWidth="7" strokeLinecap="round" />
       <line x1="56" y1="54" x2="86" y2="24" stroke="#94A3B8" strokeWidth="5" strokeLinecap="round" />
 
-      {/* Rope / Laser Hook */}
       <line
         x1="156"
         y1="24"
@@ -62,7 +91,6 @@ const HangarooStageIllustration: React.FC<{
         strokeDasharray={wrongCount >= 4 && !isDead ? '4 2' : undefined}
       />
 
-      {/* Trapdoor Platform (cracks as wrongCount grows, opens when DEAD) */}
       {!isDead ? (
         <rect
           x="108"
@@ -79,23 +107,19 @@ const HangarooStageIllustration: React.FC<{
         </>
       )}
 
-      {/* Student Character reacting to each mistake (1..6) */}
       <g
         transform={`translate(156, ${isDead ? 118 : 88}) ${
           isDead ? 'rotate(14)' : ''
         }`}
       >
-        {/* Head */}
         {wrongCount >= 1 && (
           <g>
-            <circle cx="0" cy="-24" r="19" fill={avatar.skinColor} stroke="#1E293B" strokeWidth="2.5" />
-            {/* Full hair crown */}
+            <circle cx="0" cy="-24" r="19" fill={palette.skinColor} stroke="#1E293B" strokeWidth="2.5" />
             <path
               d="M-20,-24 A20,21 0 0,1 20,-24 C12,-33 -12,-33 -20,-24 Z"
-              fill={avatar.hairColor}
+              fill={palette.hairColor}
             />
             {isDead ? (
-              /* Dead X eyes & tongue/frown */
               <g stroke="#1E293B" strokeWidth="2.6" strokeLinecap="round">
                 <line x1="-10" y1="-29" x2="-4" y2="-23" />
                 <line x1="-4" y1="-29" x2="-10" y2="-23" />
@@ -110,7 +134,6 @@ const HangarooStageIllustration: React.FC<{
                 <path d="M-8,-17 Q0,-10 8,-17" fill="none" stroke="#7C2D12" strokeWidth="2.5" strokeLinecap="round" />
               </g>
             ) : wrongCount >= 4 ? (
-              /* Worried sweating expression */
               <g>
                 <circle cx="-7" cy="-26" r="2.6" fill="#1E293B" />
                 <circle cx="7" cy="-26" r="2.6" fill="#1E293B" />
@@ -127,7 +150,6 @@ const HangarooStageIllustration: React.FC<{
           </g>
         )}
 
-        {/* Torso / Shirt */}
         {wrongCount >= 2 && (
           <rect
             x="-15"
@@ -135,65 +157,60 @@ const HangarooStageIllustration: React.FC<{
             width="30"
             height="44"
             rx="8"
-            fill={avatar.shirtColor}
+            fill={palette.shirtColor}
             stroke="#1E293B"
             strokeWidth="2.5"
           />
         )}
 
-        {/* Left Arm */}
         {wrongCount >= 3 && (
           <line
             x1="-15"
             y1="4"
             x2={isDead ? '-24' : '-32'}
             y2={isDead ? '34' : '24'}
-            stroke={avatar.skinColor}
+            stroke={palette.skinColor}
             strokeWidth="7"
             strokeLinecap="round"
           />
         )}
 
-        {/* Right Arm */}
         {wrongCount >= 4 && (
           <line
             x1="15"
             y1="4"
             x2={isDead ? '24' : '32'}
             y2={isDead ? '34' : '24'}
-            stroke={avatar.skinColor}
+            stroke={palette.skinColor}
             strokeWidth="7"
             strokeLinecap="round"
           />
         )}
 
-        {/* Left Leg */}
         {wrongCount >= 5 && (
           <line
             x1="-8"
             y1="40"
             x2={isDead ? '-14' : '-18'}
             y2="76"
-            stroke={avatar.pantColor}
+            stroke={palette.pantColor}
             strokeWidth="8"
             strokeLinecap="round"
           />
         )}
 
-        {/* Right Leg */}
         {wrongCount >= 6 && (
           <line
             x1="8"
             y1="40"
             x2={isDead ? '14' : '18'}
             y2="76"
-            stroke={avatar.pantColor}
+            stroke={palette.pantColor}
             strokeWidth="8"
             strokeLinecap="round"
           />
         )}
 
-        {/* When 0 mistakes: happy standing intact */}
         {wrongCount === 0 && (
           <text
             x="0"
@@ -208,12 +225,11 @@ const HangarooStageIllustration: React.FC<{
         )}
       </g>
 
-      {/* Halo / Ghost / Banner when DEAD */}
       {isDead && (
         <g>
           <ellipse cx="156" cy="46" rx="18" ry="5" fill="none" stroke="#FDE047" strokeWidth="2.5" />
           <text x="156" y="220" textAnchor="middle" fill="#FDA4AF" fontSize="13" fontWeight="800">
-            GAME OVER — KARAKTER MATI!
+            GAME OVER — KARAKTER KALAH!
           </text>
         </g>
       )}
@@ -225,24 +241,24 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
   avatar,
   onEarnCoins,
 }) => {
-  const [filterBab, setFilterBab] = useState<'campur' | 1 | 2>('campur');
+  const [filterSubject, setFilterSubject] = useState<'campur' | SubjectId>('campur');
   const [deck, setDeck] = useState(() => shuffleArray(HANGAROO_BANK));
   const [deckIdx, setDeckIdx] = useState(0);
   const [lastBonus, setLastBonus] = useState(0);
-  const [gameState, setGameState] = useState<HangarooState>(() =>
-    createHangarooState(deck[0], MAX_WRONG)
+  const [gameState, setGameState] = useState<RoundState>(() =>
+    makeRoundState(deck[0])
   );
 
-  const startNewRound = (nextBab?: 'campur' | 1 | 2, advance = false) => {
-    const activeBab = nextBab ?? filterBab;
+  const startNewRound = (nextSub?: 'campur' | SubjectId, advance = false) => {
+    const activeSub = nextSub ?? filterSubject;
     const pool =
-      activeBab === 'campur'
+      activeSub === 'campur'
         ? HANGAROO_BANK
-        : HANGAROO_BANK.filter((e) => e.bab === activeBab);
+        : HANGAROO_BANK.filter((e) => e.subject === activeSub);
 
     let nextDeck = deck;
     let nextIndex = advance ? deckIdx + 1 : 0;
-    if (nextBab !== undefined || nextIndex >= pool.length) {
+    if (nextSub !== undefined || nextIndex >= pool.length) {
       nextDeck = shuffleArray(pool);
       nextIndex = 0;
       setDeck(nextDeck);
@@ -252,21 +268,50 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
     const chosen = nextDeck[nextIndex % nextDeck.length] ?? HANGAROO_BANK[0];
     setDeckIdx(nextIndex);
     setLastBonus(0);
-    setGameState(createHangarooState(chosen, MAX_WRONG));
+    setGameState(makeRoundState(chosen));
   };
 
   const handleGuess = (letter: string) => {
     if (gameState.status !== 'PLAYING') return;
-    const next = guessHangarooLetter(gameState, letter);
+    if (gameState.guessedLetters.includes(letter)) return;
+
+    const guessedLetters = [...gameState.guessedLetters, letter];
+    const isHit = gameState.entry.answer.includes(letter);
+    const wrongCount = isHit ? gameState.wrongCount : gameState.wrongCount + 1;
+    const allSolved = gameState.entry.answer
+      .split('')
+      .every((ch) => guessedLetters.includes(ch));
+
+    const status: RoundState['status'] = allSolved
+      ? 'WON'
+      : wrongCount >= MAX_WRONG
+      ? 'DEAD'
+      : 'PLAYING';
+
+    const next: RoundState = {
+      ...gameState,
+      guessedLetters,
+      wrongCount,
+      status,
+    };
     setGameState(next);
 
-    const isHit = gameState.entry.word.includes(letter);
-    if (next.status === 'WON') {
+    if (status === 'WON') {
       Suara.playFeedback('win');
-      const bonus = calculateHangarooCoins(next.wrongCount, MAX_WRONG);
+      const bonus =
+        HANGAROO_WORD_COINS +
+        (wrongCount === 0
+          ? HANGAROO_CLEAR_BONUS + 4
+          : wrongCount <= 2
+          ? HANGAROO_CLEAR_BONUS
+          : 2);
       setLastBonus(bonus);
-      onEarnCoins(bonus, `Menang Hangaroo "${next.entry.word}" (+${bonus} Koin)`, true);
-    } else if (next.status === 'DEAD') {
+      onEarnCoins(
+        bonus,
+        `Menang Hangaroo "${next.entry.answer}" (+${bonus} Koin)`,
+        true
+      );
+    } else if (status === 'DEAD') {
       Suara.playFeedback('dead');
     } else if (isHit) {
       Suara.playTone(620, 0.08, 'triangle', 0.1);
@@ -275,7 +320,6 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
     }
   };
 
-  // Support physical keyboard input for smooth desktop play
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -288,8 +332,8 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
-  const livesLeft = Math.max(0, gameState.maxWrong - gameState.wrongCount);
-  const wordChars = gameState.entry.word.split('');
+  const livesLeft = Math.max(0, MAX_WRONG - gameState.wrongCount);
+  const wordChars = gameState.entry.answer.split('');
 
   return (
     <div className="space-y-5">
@@ -297,20 +341,20 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ['campur', 'Campuran Bab 1 & 2'],
-              [1, 'Bab 1 (Indonesia)'],
-              [2, 'Bab 2 (Ekonomi)'],
-            ] as Array<['campur' | 1 | 2, string]>
+              ['campur', 'Campuran Pancasila & Fiqih'],
+              ['pancasila', 'Pendidikan Pancasila'],
+              ['fiqih', 'Fiqih Islam'],
+            ] as Array<['campur' | SubjectId, string]>
           ).map(([val, label]) => (
             <button
-              key={String(val)}
+              key={val}
               type="button"
               onClick={() => {
-                setFilterBab(val);
+                setFilterSubject(val);
                 startNewRound(val, false);
               }}
               className={`px-3.5 py-2 rounded-xl text-sm font-bold border transition cursor-pointer ${
-                filterBab === val
+                filterSubject === val
                   ? 'bg-[#152440] border-[#152440] text-white'
                   : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
               }`}
@@ -320,7 +364,6 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
           ))}
         </div>
 
-        {/* Remaining Lives */}
         <div className="flex items-center gap-1.5 bg-white border border-slate-200 px-3 py-1.5 rounded-xl">
           <span className="text-xs font-extrabold text-slate-600 mr-1">
             Nyawa:
@@ -342,25 +385,28 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Visual Character Peril Stage */}
         <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 flex flex-col items-center gap-3 shadow-xs">
           <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+            {gameState.entry.subject === 'pancasila' ? 'Pancasila' : 'Fiqih'} •{' '}
             {gameState.entry.category}
           </div>
 
           <HangarooStageIllustration
             wrongCount={gameState.wrongCount}
-            maxWrong={gameState.maxWrong}
+            maxWrong={MAX_WRONG}
             status={gameState.status}
             avatar={avatar}
           />
 
           <div className="text-center text-xs font-bold text-slate-600">
-            Batas kesalahan: <span className="font-mono text-[#152440]">{gameState.wrongCount} / {gameState.maxWrong}</span> salah. Jika mencapai {gameState.maxWrong} salah, karakter akan mati!
+            Batas kesalahan:{' '}
+            <span className="font-mono text-[#152440]">
+              {gameState.wrongCount} / {MAX_WRONG}
+            </span>{' '}
+            salah.
           </div>
         </div>
 
-        {/* Word Clue + Keyboard */}
         <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-5 shadow-xs">
           <div className="rounded-xl bg-[#FAF8F2] border border-slate-200 p-4 space-y-1.5">
             <div className="text-xs font-extrabold uppercase tracking-wider text-amber-700 flex items-center gap-1.5">
@@ -368,11 +414,10 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
               Petunjuk Pertanyaan
             </div>
             <p className="text-sm sm:text-base font-bold text-[#152440] leading-relaxed">
-              {gameState.entry.hint}
+              {gameState.entry.clue}
             </p>
           </div>
 
-          {/* Letter Slots */}
           <div className="flex flex-wrap items-center justify-center gap-2 py-2">
             {wordChars.map((ch, idx) => {
               const revealed =
@@ -398,19 +443,19 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
             })}
           </div>
 
-          {/* End State Banner (WON or DEAD) */}
           {gameState.status === 'DEAD' && (
             <div className="rounded-2xl border-2 border-rose-500 bg-rose-50 p-5 text-center space-y-3">
               <Skull className="w-10 h-10 text-rose-600 mx-auto" />
               <div className="font-display text-2xl font-extrabold text-rose-900">
-                Yah, Karaktermu Mati! (Game Over)
+                Yah, Karaktermu Kalah! (Game Over)
               </div>
               <p className="text-sm font-bold text-rose-800">
                 Batas {MAX_WRONG} kesalahan tercapai. Kata yang benar adalah:{' '}
                 <span className="font-mono bg-white px-2 py-0.5 rounded border border-rose-300 text-[#152440]">
-                  {gameState.entry.word}
+                  {gameState.entry.answer}
                 </span>
               </p>
+              <p className="text-xs text-rose-900">{gameState.entry.explanation}</p>
               <button
                 type="button"
                 onClick={() => startNewRound(undefined, true)}
@@ -430,8 +475,9 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
               </div>
               <p className="text-sm font-bold text-emerald-800 inline-flex items-center justify-center gap-1.5">
                 <Coins className="w-4 h-4 text-amber-500" />
-                Kamu berhasil menebak "{gameState.entry.word}" dan meraih +{lastBonus} Koin!
+                Kamu berhasil menebak "{gameState.entry.answer}" dan meraih +{lastBonus} Koin!
               </p>
+              <p className="text-xs text-emerald-900">{gameState.entry.explanation}</p>
               <div>
                 <button
                   type="button"
@@ -445,11 +491,10 @@ export const HangarooGame: React.FC<HangarooGameProps> = ({
             </div>
           )}
 
-          {/* On-Screen A-Z Keyboard */}
           <div className="grid grid-cols-7 sm:grid-cols-9 gap-1.5">
             {ALPHABET.map((letter) => {
               const guessed = gameState.guessedLetters.includes(letter);
-              const isHit = guessed && gameState.entry.word.includes(letter);
+              const isHit = guessed && gameState.entry.answer.includes(letter);
               const isMiss = guessed && !isHit;
               return (
                 <button
