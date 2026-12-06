@@ -261,6 +261,20 @@ export const AvatarStudio: React.FC<AvatarStudioProps> = ({
     }
 
     if (activeSlot === 'baju' || activeSlot === 'celana') {
+      const currentOutfitItem =
+        activeSlot === 'baju' ? findAvatarItem('baju', currentEquippedId) : undefined;
+      if (currentOutfitItem?.fixedColor) {
+        return (
+          <div className="border-b border-[#ece2d4] px-3.5 py-2.5">
+            <p className="mb-1.5 text-xs font-extrabold uppercase tracking-wider text-[#7a6f93]">
+              Warna Baju
+            </p>
+            <p className="text-xs font-semibold text-[#7a6f93]">
+              ✦ Baju eksklusif ini memiliki desain dan warna khas tersendiri.
+            </p>
+          </div>
+        );
+      }
       const palette = activeSlot === 'baju' ? CLOTH_COLORS : PANTS_COLORS;
       const currentHex = avatar.colors[activeSlot];
       return (

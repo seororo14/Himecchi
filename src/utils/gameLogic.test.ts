@@ -199,6 +199,22 @@ test('3D Avatar shop catalog migrates all legacy items, validates purchases, equ
 
   const colored = setAvatarColor(bought.next, 'rambut', '#e11d48');
   assert.equal(colored.avatar.colors.rambut, '#e11d48');
+
+  const newOutfitIds = ['bx5', 'bx6', 'bx7', 'bx8', 'bx9'];
+  for (const id of newOutfitIds) {
+    const found = AVATAR_ITEMS.baju.find((b) => b.id === id);
+    assert.ok(found, `Outfit ${id} must exist in AVATAR_ITEMS.baju`);
+    assert.equal(found.exclusive, true);
+    assert.ok(found.price >= 75 && found.price <= 200, `${id} price must match coin economy`);
+  }
+  const armorItem = AVATAR_ITEMS.baju.find((b) => b.id === 'bx9')!;
+  const boughtArmor = purchaseAvatarItem(
+    { ...progress, coins: armorItem.price },
+    { id: armorItem.id, price: armorItem.price, slot: armorItem.slot }
+  );
+  assert.equal(boughtArmor.ok, true);
+  assert.equal(boughtArmor.next.coins, 0);
+  assert.equal(boughtArmor.next.avatar.outfit.baju, 'bx9');
 });
 
 test('topic awards, coin reset dates, PSAS scoring keys, and quiz rewards work deterministically', () => {

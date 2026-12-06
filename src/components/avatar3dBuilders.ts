@@ -1651,6 +1651,760 @@ function bajuRompiAkademi(ctx: BuildContext) {
   ctx.attach(body, trim);
 }
 
+// 5 Kostum Baju Eksklusif dari index_ce04456e.html (Almamater, Haori Biru/Lime, Kostum Sekolah, Armor Kardus)
+function profR(prof: number[][], y: number) {
+  for (let i = 0; i < prof.length - 1; i++) {
+    const [r0, y0] = prof[i],
+      [r1, y1] = prof[i + 1];
+    if (y0 !== y1 && (y - y0) * (y - y1) <= 0) return lerp(r0, r1, (y - y0) / (y1 - y0));
+  }
+  return y < prof[0][1] ? prof[0][0] : prof[prof.length - 1][0];
+}
+const shellZ = (prof: number[][], x: number, y: number) => {
+  const r = profR(prof, y);
+  return TZ * Math.sqrt(Math.max(0, r * r - x * x));
+};
+function onShell(prof: number[][], obj: THREE.Object3D, x: number, y: number, off = 0.004) {
+  const z = shellZ(prof, x, y);
+  obj.position.set(x, y, z + off);
+  obj.rotation.y = Math.atan2(x, z / (TZ * TZ) + 1e-6);
+  return obj;
+}
+function frontStrip(
+  prof: number[][],
+  pts: number[][],
+  { w, d = 0.006, off = 0.008, pf = () => 1 }: { w: number; d?: number; off?: number; pf?: (t: number) => number }
+) {
+  return strandGeo(
+    pts.map(([x, y]) => V3(x, y, shellZ(prof, x, y) + off)),
+    { w, d, prof: pf, ref: V3(0, 0, 1), seg: 24, rad: 8 }
+  );
+}
+interface ShellCanvasHelper {
+  c: CanvasRenderingContext2D;
+  W: number;
+  H: number;
+  X: (x: number, y: number) => number;
+  Y: (y: number) => number;
+  at: (x: number, y: number) => [number, number];
+  path: (pts: number[][], closed?: boolean) => void;
+  poly: (pts: number[][], fill?: string | null, stroke?: string | null, lw?: number) => void;
+  line: (pts: number[][], stroke: string, lw?: number) => void;
+}
+function shellMesh(
+  rt: SceneRuntime,
+  prof: number[][],
+  draw: (F: ShellCanvasHelper) => void,
+  { W = 512, H = 256, bg = '#ffffff' } = {}
+) {
+  const ys = prof.map((p) => p[1]),
+    y0 = Math.min(...ys),
+    y1 = Math.max(...ys);
+  const g = new THREE.LatheGeometry(prof.map((p) => new THREE.Vector2(p[0], p[1])), 48);
+  const p = g.attributes.position,
+    uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setY(i, (p.getY(i) - y0) / (y1 - y0));
+  g.scale(1, 1, TZ);
+  const tex = canvasTex(W, H, (c) => {
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+    const F: ShellCanvasHelper = {
+      c,
+      W,
+      H,
+      X: (x, y) => W * (0.5 + Math.asin(clamp(x / profR(prof, Math.min(y, 1.125)), -1, 1)) / TAU),
+      Y: (y) => H * (1 - (y - y0) / (y1 - y0)),
+      at: (x, y) => [F.X(x, y), F.Y(y)],
+      path(pts, closed = true) {
+        c.beginPath();
+        const n = closed ? pts.length : pts.length - 1;
+        for (let i = 0; i < n; i++) {
+          const a = pts[i],
+            b = pts[(i + 1) % pts.length];
+          for (let k = 0; k < 8; k++) {
+            const x = lerp(a[0], b[0], k / 8),
+              y = lerp(a[1], b[1], k / 8);
+            if (i === 0 && k === 0) c.moveTo(F.X(x, y), F.Y(y));
+            else c.lineTo(F.X(x, y), F.Y(y));
+          }
+        }
+        if (closed) c.closePath();
+        else {
+          const e = pts[pts.length - 1];
+          c.lineTo(F.X(e[0], e[1]), F.Y(e[1]));
+        }
+      },
+      poly(pts, fill, stroke, lw = 3) {
+        F.path(pts);
+        if (fill) {
+          c.fillStyle = fill;
+          c.fill();
+        }
+        if (stroke) {
+          c.strokeStyle = stroke;
+          c.lineWidth = lw;
+          c.lineJoin = 'round';
+          c.stroke();
+        }
+      },
+      line(pts, stroke, lw = 3) {
+        F.path(pts, false);
+        c.strokeStyle = stroke;
+        c.lineWidth = lw;
+        c.lineJoin = 'round';
+        c.lineCap = 'round';
+        c.stroke();
+      },
+    };
+    draw(F);
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.offset.x = 0.5;
+  return new THREE.Mesh(g, toon(rt, '#ffffff', { map: tex, side: THREE.DoubleSide }));
+}
+function innerCap(ctx: BuildContext, color: string, y = 0.6, r = 0.2) {
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(r, 28), toon(ctx.runtime, color, { side: THREE.DoubleSide }));
+  cap.rotation.x = PI / 2;
+  cap.scale.y = TZ;
+  cap.position.y = y;
+  ctx.attach(ctx.rig.body, cap, false);
+}
+function shirtCollar(ctx: BuildContext, mat: THREE.Material, z = 0.098) {
+  for (const s of [-1, 1]) {
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0);
+    sh.lineTo(0.12, 0.01);
+    sh.lineTo(0.035, -0.11);
+    sh.closePath();
+    const f = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: false }), mat);
+    f.position.set(s * 0.012, 1.13, z);
+    f.scale.x = s;
+    f.rotation.x = -0.72;
+    ctx.attach(ctx.rig.body, f);
+  }
+}
+function kamon(c: CanvasRenderingContext2D, x: number, y: number, s: number, petal: string, mid: string) {
+  c.fillStyle = petal;
+  for (const [dx, dy] of [
+    [0, -1],
+    [-1, 0],
+    [1, 0],
+    [0, 1],
+  ])
+    c.fillRect(x + dx * s - s / 2, y + dy * s - s / 2, s, s);
+  c.fillStyle = mid;
+  c.fillRect(x - s / 2, y - s / 2, s, s);
+}
+
+const BLAZER_PROF = [[0.236, 0.52], [0.216, 0.58], [0.209, 0.62], ...TORSO_PROF.slice(3)];
+function bajuAlmamater(ctx: BuildContext) {
+  const body = ctx.rig.body,
+    NAVY = '#273947',
+    DARK = '#1a242e',
+    LAPEL = '#30475a',
+    SHIRT = '#eae7d6';
+  ctx.attach(
+    body,
+    shellMesh(
+      ctx.runtime,
+      BLAZER_PROF,
+      (F) => {
+        F.poly([[-0.08, 1.142], [0.08, 1.142], [0, 0.8]], SHIRT);
+        F.line([[-0.05, 1.142], [0, 0.86], [0.05, 1.142]], '#cfcdb8', 3);
+        for (const s of [-1, 1])
+          F.poly(
+            [[s * 0.08, 1.142], [0, 0.8], [s * 0.03, 0.83], [s * 0.118, 1.055], [s * 0.098, 1.082], [s * 0.112, 1.142]],
+            LAPEL,
+            DARK,
+            3
+          );
+        F.line([[0, 0.8], [0, 0.52]], DARK, 3);
+        for (const s of [-1, 1])
+          F.poly([[s * 0.07, 0.68], [s * 0.172, 0.68], [s * 0.172, 0.655], [s * 0.07, 0.655]], DARK);
+        F.line([[0.07, 0.885], [0.165, 0.885]], DARK, 3);
+        F.c.fillStyle = DARK;
+        F.c.fillRect(0, F.Y(0.535), F.W, F.H);
+      },
+      { bg: NAVY }
+    )
+  );
+  innerCap(ctx, DARK);
+  sleeves(ctx, toon(ctx.runtime, NAVY, { side: THREE.DoubleSide }), true);
+  cuffs(ctx, toon(ctx.runtime, DARK));
+  collarRing(ctx, toon(ctx.runtime, '#2f4352'));
+  shirtCollar(ctx, toon(ctx.runtime, SHIRT));
+  const tie = toon(ctx.runtime, '#e0622e');
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), tie);
+  knot.scale.set(1, 0.9, 0.6);
+  ctx.attach(body, onShell(BLAZER_PROF, knot, 0, 1.095, 0.012));
+  ctx.attach(
+    body,
+    new THREE.Mesh(
+      frontStrip(BLAZER_PROF, [[0, 1.085], [0, 1.0], [0, 0.92], [0, 0.84]], {
+        w: 0.026,
+        d: 0.005,
+        off: 0.01,
+        pf: (t) => (t < 0.85 ? lerp(0.55, 1, t / 0.85) : lerp(1, 0.2, (t - 0.85) / 0.15)),
+      }),
+      tie
+    )
+  );
+  const badge = new THREE.Mesh(
+    new THREE.ExtrudeGeometry(
+      shapeFrom([[-0.028, 0.03], [0.028, 0.03], [0.028, -0.004], [0, -0.034], [-0.028, -0.004]]),
+      { depth: 0.008, bevelEnabled: false }
+    ),
+    toon(ctx.runtime, '#f0c93a')
+  );
+  ctx.attach(body, onShell(BLAZER_PROF, badge, 0.115, 0.93, -0.002));
+  const gold = toon(ctx.runtime, '#d9b341');
+  for (const y of [0.75, 0.65]) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 8), gold);
+    b.scale.z = 0.6;
+    ctx.attach(body, onShell(BLAZER_PROF, b, 0.012, y, 0.004));
+  }
+}
+
+const HAORI_PROF = [[0.258, 0.42], [0.224, 0.55], [0.212, 0.62], ...TORSO_PROF.slice(3)];
+interface HaoriPalette {
+  light: string;
+  shade: string;
+  inner: string;
+  band: string;
+  speck?: string;
+}
+const HAORI: Record<'biru' | 'lime', HaoriPalette> = {
+  biru: { light: '#2899e9', shade: '#0f74c2', inner: '#005fa3', band: '#111318' },
+  lime: { light: '#98cb00', shade: '#7aa800', inner: '#669900', band: '#111318', speck: '#86b400' },
+};
+function bajuHaori(ctx: BuildContext, pal: HaoriPalette) {
+  const body = ctx.rig.body;
+  const specks = (c: CanvasRenderingContext2D, W: number, H: number) => {
+    if (pal.speck)
+      for (let i = 0; i < 110; i++) {
+        c.fillStyle = pal.speck;
+        c.fillRect(Math.floor((hash(i * 1.7) * W) / 6) * 6, Math.floor((hash(i * 5.3 + 2) * H) / 6) * 6, 6, 6);
+      }
+  };
+  ctx.attach(
+    body,
+    shellMesh(
+      ctx.runtime,
+      HAORI_PROF,
+      (F) => {
+        const { c, W, H } = F;
+        for (const cx of [W * 0.25, W * 0.75]) {
+          const gr = c.createLinearGradient(cx - 70, 0, cx + 70, 0);
+          gr.addColorStop(0, pal.light);
+          gr.addColorStop(0.5, pal.shade);
+          gr.addColorStop(1, pal.light);
+          c.fillStyle = gr;
+          c.fillRect(cx - 70, 0, 140, H);
+        }
+        specks(c, W, H);
+        F.poly([[-0.07, 1.142], [0.07, 1.142], [0.052, 0.95], [0.055, 0.42], [-0.055, 0.42], [-0.052, 0.95]], pal.inner);
+        for (const s of [-1, 1])
+          F.poly(
+            [[s * 0.07, 1.142], [s * 0.1, 1.142], [s * 0.083, 0.95], [s * 0.085, 0.42], [s * 0.055, 0.42], [s * 0.052, 0.95]],
+            pal.band
+          );
+        for (const s of [-1, 1])
+          for (const y of [0.98, 0.6]) {
+            const [x, yy] = F.at(s * 0.145, y);
+            kamon(c, x, yy, 7, '#ffffff', pal.light);
+          }
+        for (const x of [0, W]) kamon(c, x, F.Y(0.98), 11, '#ffffff', pal.light);
+      },
+      { bg: pal.light }
+    )
+  );
+  innerCap(ctx, pal.inner);
+  const band = toon(ctx.runtime, pal.band);
+  const xb = (y: number) => (y > 0.95 ? lerp(0.0675, 0.085, (y - 0.95) / 0.192) : lerp(0.0675, 0.07, (0.95 - y) / 0.53));
+  for (const s of [-1, 1])
+    ctx.attach(
+      body,
+      new THREE.Mesh(
+        frontStrip(HAORI_PROF, [1.11, 1.03, 0.95, 0.8, 0.62, 0.44].map((y) => [s * xb(y), y]), {
+          w: 0.015,
+          d: 0.006,
+          off: 0.006,
+        }),
+        band
+      )
+    );
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.086, 0.02, 8, 24), band);
+  ring.rotation.x = PI / 2;
+  ring.scale.y = 0.9;
+  ring.position.y = 1.13;
+  ctx.attach(body, ring);
+  const sTex = canvasTex(256, 256, (c) => {
+    c.fillStyle = pal.light;
+    c.fillRect(0, 0, 256, 256);
+    const gr = c.createLinearGradient(70, 0, 186, 0);
+    gr.addColorStop(0, pal.light);
+    gr.addColorStop(0.5, pal.shade);
+    gr.addColorStop(1, pal.light);
+    c.fillStyle = gr;
+    c.fillRect(70, 0, 116, 256);
+    specks(c, 256, 256);
+    for (const [u, v] of [
+      [0, 0.72],
+      [1, 0.72],
+      [0, 0.3],
+      [1, 0.3],
+      [0.25, 0.5],
+      [0.75, 0.5],
+    ])
+      kamon(c, u * 256, (1 - v) * 256, 9, '#ffffff', pal.light);
+  });
+  const sMat = toon(ctx.runtime, '#ffffff', { map: sTex, side: THREE.DoubleSide }),
+    top = toon(ctx.runtime, pal.light),
+    hem = toon(ctx.runtime, pal.shade);
+  for (let i = 0; i < 2; i++) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.097, 16, 10, 0, TAU, 0, PI / 2), top));
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.097, 0.15, 0.36, 22, 1, true), sMat);
+    cyl.position.y = -0.18;
+    g.add(cyl);
+    const h = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.008, 6, 26), hem);
+    h.rotation.x = PI / 2;
+    h.position.y = -0.36;
+    g.add(h);
+    ctx.attach(ctx.rig.arms[i], g);
+  }
+}
+
+function bajuKostumSekolah(ctx: BuildContext) {
+  const body = ctx.rig.body,
+    LIGHT = '#6892f8',
+    DARK = '#2651b9',
+    NAVY = '#18367e',
+    WHITE = '#f3f3f3';
+  ctx.attach(
+    body,
+    shellMesh(
+      ctx.runtime,
+      TORSO_PROF,
+      (F) => {
+        const { c, W } = F;
+        F.poly([[-0.3, 1.142], [0, 1.142], [0, 0.565], [-0.3, 0.565]], LIGHT);
+        F.poly([[0, 1.142], [0.3, 1.142], [0.3, 0.565], [0, 0.565]], DARK);
+        for (let i = 0; i < 26; i++) {
+          const x = (hash(i * 3.3) - 0.5) * 0.4,
+            y = lerp(0.62, 1.05, hash(i * 7.7 + 1));
+          const [px, py] = F.at(x, y);
+          c.fillStyle = x < 0 ? '#5a80e6' : '#3462cc';
+          c.fillRect(Math.round(px / 6) * 6, Math.round(py / 6) * 6, 6, 6);
+        }
+        F.line([[0, 1.142], [0, 0.565]], NAVY, 4);
+        F.poly([[-0.064, 1.142], [0.064, 1.142], [0, 0.93]], WHITE);
+        F.line([[-0.064, 1.142], [0, 0.93], [0.064, 1.142]], '#bababa', 3);
+        c.fillStyle = DARK;
+        c.fillRect(0, F.Y(0.6), W, F.H);
+      },
+      { bg: '#3a68d8' }
+    )
+  );
+  const rib = new THREE.Mesh(new THREE.TorusGeometry(torsoR(0.585) + 0.004, 0.016, 6, 40), toon(ctx.runtime, NAVY));
+  rib.scale.y = TZ;
+  rib.rotation.x = PI / 2;
+  rib.position.y = 0.585;
+  ctx.attach(body, rib);
+  const white = toon(ctx.runtime, WHITE, { side: THREE.DoubleSide });
+  collarRing(ctx, toon(ctx.runtime, WHITE));
+  shirtCollar(ctx, toon(ctx.runtime, WHITE));
+  const tie = toon(ctx.runtime, '#4a4a4f');
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 8), tie);
+  knot.scale.set(1, 0.9, 0.6);
+  ctx.attach(body, onShell(TORSO_PROF, knot, 0, 1.095, 0.012));
+  ctx.attach(
+    body,
+    new THREE.Mesh(
+      frontStrip(TORSO_PROF, [[0, 1.085], [0, 1.02], [0, 0.95]], {
+        w: 0.022,
+        d: 0.005,
+        off: 0.01,
+        pf: (t) => (t < 0.8 ? lerp(0.6, 1, t / 0.8) : lerp(1, 0.3, (t - 0.8) / 0.2)),
+      }),
+      tie
+    )
+  );
+  const gold = toon(ctx.runtime, '#f0d040'),
+    ringM = toon(ctx.runtime, NAVY);
+  for (const y of [0.86, 0.74]) {
+    const b = new THREE.Group();
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), gold);
+    s.scale.z = 0.6;
+    b.add(s);
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.019, 0.004, 6, 16), ringM);
+    b.add(r);
+    ctx.attach(body, onShell(TORSO_PROF, b, -0.028, y, 0.004));
+  }
+  const strap = toon(ctx.runtime, '#f2780f'),
+    buckle = toon(ctx.runtime, '#4a4a4f');
+  for (const s of [-1, 1]) {
+    const x = s * 0.13,
+      z = (y: number) => shellZ(TORSO_PROF, x, y) + 0.012;
+    const pts = [
+      V3(s * 0.125, 0.8, z(0.8)),
+      V3(x, 0.95, z(0.95)),
+      V3(x, 1.06, z(1.06)),
+      V3(x, 1.138, 0),
+      V3(x, 1.06, -z(1.06)),
+      V3(x, 0.95, -z(0.95)),
+      V3(s * 0.125, 0.8, -z(0.8)),
+    ];
+    ctx.attach(
+      body,
+      new THREE.Mesh(strandGeo(pts, { w: 0.024, d: 0.007, prof: () => 1, center: V3(x, 0.95, 0), seg: 40, rad: 8 }), strap)
+    );
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.036, 0.012), buckle);
+    ctx.attach(body, onShell(TORSO_PROF, bk, x, 0.99, 0.02));
+  }
+  const blue = toon(ctx.runtime, LIGHT, { side: THREE.DoubleSide }),
+    cuff = toon(ctx.runtime, DARK),
+    seam = toon(ctx.runtime, NAVY);
+  for (let i = 0; i < 2; i++) {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 10, 0, TAU, 0, PI / 2), white));
+    const up = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.088, 0.21, 16, 1, true), white);
+    up.position.y = -0.105;
+    g.add(up);
+    const lo = new THREE.Mesh(new THREE.CylinderGeometry(0.089, 0.094, 0.18, 16, 1, true), blue);
+    lo.position.y = -0.3;
+    g.add(lo);
+    const sm = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.007, 6, 18), seam);
+    sm.rotation.x = PI / 2;
+    sm.position.y = -0.21;
+    g.add(sm);
+    const cf = new THREE.Mesh(new THREE.TorusGeometry(0.093, 0.016, 8, 18), cuff);
+    cf.rotation.x = PI / 2;
+    cf.position.y = -0.385;
+    g.add(cf);
+    ctx.attach(ctx.rig.arms[i], g);
+  }
+}
+
+const KARDUS = '#e6c262',
+  KARDUS_TUA = '#9c742c';
+const CJK =
+  '"Noto Sans CJK KR", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK JP", "Hiragino Sans", "Microsoft YaHei", sans-serif';
+function kardusBase(c: CanvasRenderingContext2D, W: number, H: number, { border = 10, seed = 1 } = {}) {
+  c.fillStyle = KARDUS;
+  c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(150,105,40,0.10)';
+  for (let y = 0; y < H; y += 6) c.fillRect(0, y, W, 2);
+  for (let i = 0; i < 140; i++) {
+    c.fillStyle = `rgba(120,80,30,${0.08 + hash(i * 2.3 + seed) * 0.12})`;
+    c.fillRect(hash(i * 7.1 + seed) * W, hash(i * 3.7 + seed * 2) * H, 3, 3);
+  }
+  if (border) {
+    c.strokeStyle = KARDUS_TUA;
+    c.lineWidth = border;
+    c.strokeRect(border / 2, border / 2, W - border, H - border);
+  }
+}
+function selotip(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, rot = 0) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(rot);
+  c.fillStyle = 'rgba(250,238,205,0.8)';
+  c.fillRect(-w / 2, -h / 2, w, h);
+  c.strokeStyle = 'rgba(160,120,60,0.35)';
+  c.lineWidth = 2;
+  c.strokeRect(-w / 2, -h / 2, w, h);
+  c.restore();
+}
+function tulis(
+  c: CanvasRenderingContext2D,
+  s: string,
+  x: number,
+  y: number,
+  size: number,
+  color: string,
+  { rot = 0, font = 'sans-serif', weight = 900, sx = 1 } = {}
+) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(rot);
+  c.scale(sx, 1);
+  c.font = `${weight} ${size}px ${font}`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillStyle = color;
+  c.fillText(s, 0, 0);
+  c.restore();
+}
+function capSin(c: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  c.fillStyle = '#f7a021';
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU);
+  c.fill();
+  c.strokeStyle = '#d24b17';
+  c.lineWidth = r * 0.14;
+  c.stroke();
+  tulis(c, '新', x, y + r * 0.04, r * 1.15, '#7a1608', { font: CJK });
+}
+function coretan(c: CanvasRenderingContext2D, x: number, y: number, s: number, color: string) {
+  c.strokeStyle = color;
+  c.lineWidth = s * 0.16;
+  c.lineCap = 'round';
+  for (let k = 0; k < 3; k++) {
+    c.beginPath();
+    for (let i = 0; i <= 12; i++) {
+      const px = x + (i / 12) * s * 1.6,
+        py = y + k * s * 0.42 + Math.sin((i / 12) * TAU * 1.5) * s * 0.12;
+      if (i) c.lineTo(px, py);
+      else c.moveTo(px, py);
+    }
+    c.stroke();
+  }
+}
+function stikerHey(c: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(-0.12);
+  c.fillStyle = '#ffffff';
+  c.beginPath();
+  c.ellipse(0, 0, s * 1.25, s * 0.7, 0, 0, TAU);
+  c.fill();
+  c.fillStyle = '#ffe14a';
+  c.beginPath();
+  c.ellipse(0, 0, s * 1.15, s * 0.6, 0, 0, TAU);
+  c.fill();
+  tulis(c, 'H', -s * 0.62, 0, s * 0.95, '#2fb24a');
+  tulis(c, 'e', 0, s * 0.05, s * 0.9, '#2a7de1');
+  tulis(c, 'y', s * 0.6, s * 0.05, s * 0.95, '#e53935');
+  c.restore();
+}
+function stikerMatahari(c: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  c.strokeStyle = '#f08a1c';
+  c.lineWidth = r * 0.22;
+  c.lineCap = 'round';
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * TAU;
+    c.beginPath();
+    c.moveTo(x + Math.cos(a) * r * 1.15, y + Math.sin(a) * r * 1.15);
+    c.lineTo(x + Math.cos(a) * r * 1.55, y + Math.sin(a) * r * 1.55);
+    c.stroke();
+  }
+  c.fillStyle = '#ffcf3a';
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU);
+  c.fill();
+  c.fillStyle = '#8a3a10';
+  c.beginPath();
+  c.arc(x - r * 0.3, y - r * 0.15, r * 0.1, 0, TAU);
+  c.arc(x + r * 0.3, y - r * 0.15, r * 0.1, 0, TAU);
+  c.fill();
+}
+function stikerSpiral(c: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  c.fillStyle = '#26221e';
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU);
+  c.fill();
+  c.strokeStyle = '#cdb47a';
+  c.lineWidth = r * 0.1;
+  c.beginPath();
+  for (let i = 0; i <= 80; i++) {
+    const a = (i / 80) * TAU * 2.6,
+      rr = (r * 0.85 * i) / 80;
+    const px = x + Math.cos(a) * rr,
+      py = y + Math.sin(a) * rr;
+    if (i) c.lineTo(px, py);
+    else c.moveTo(px, py);
+  }
+  c.stroke();
+}
+function barcode(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  c.fillStyle = '#f6f1e2';
+  c.fillRect(x - 6, y - 6, w + 12, h + 12);
+  c.fillStyle = '#1e1a16';
+  for (let px = 0; px < w; ) {
+    const bw = 2 + Math.floor(hash(px * 1.3 + x) * 4);
+    if (hash(px * 2.9 + y) > 0.45) c.fillRect(x + px, y, bw, h);
+    px += bw + 1;
+  }
+}
+function panahAtas(c: CanvasRenderingContext2D, x: number, y: number, s: number, color: string) {
+  c.fillStyle = color;
+  c.beginPath();
+  c.moveTo(x, y - s);
+  c.lineTo(x + s * 0.7, y - s * 0.2);
+  c.lineTo(x + s * 0.25, y - s * 0.2);
+  c.lineTo(x + s * 0.25, y + s * 0.7);
+  c.lineTo(x - s * 0.25, y + s * 0.7);
+  c.lineTo(x - s * 0.25, y - s * 0.2);
+  c.lineTo(x - s * 0.7, y - s * 0.2);
+  c.closePath();
+  c.fill();
+}
+function bajuArmorKardus(ctx: BuildContext) {
+  const body = ctx.rig.body;
+  const under = toon(ctx.runtime, '#6c63a6', { side: THREE.DoubleSide });
+  ctx.attach(body, torsoMesh(under));
+  sleeves(ctx, under, false);
+  for (let i = 0; i < 2; i++)
+    for (const [y, col] of [
+      [-0.12, '#6fa8ff'],
+      [-0.17, '#e57aa8'],
+    ] as [number, string][]) {
+      const t = new THREE.Mesh(new THREE.TorusGeometry(0.092, 0.01, 6, 18), toon(ctx.runtime, col));
+      t.rotation.x = PI / 2;
+      t.position.y = y;
+      ctx.attach(ctx.rig.arms[i], t);
+    }
+  const plainTex = (w: number, h: number, seed: number, extra?: (c: CanvasRenderingContext2D, w: number, h: number) => void) =>
+    canvasTex(w, h, (c) => {
+      kardusBase(c, w, h, { border: 8, seed });
+      if (extra) extra(c, w, h);
+    });
+  const PW = 0.43,
+    PH = 0.35;
+  const plate = (tex: THREE.Texture, z: number, back: boolean) => {
+    const m = roundedBox(PW, PH, 0.024, 0.014, toon(ctx.runtime, '#ffffff', { map: tex }));
+    remapUV(m.geometry, { minX: -PW / 2, minY: -PH / 2, w: PW, h: PH });
+    m.position.set(0, 0.93, z);
+    if (back) m.rotation.y = PI;
+    ctx.attach(body, m);
+  };
+  plate(
+    canvasTex(512, 416, (c) => {
+      kardusBase(c, 512, 416, { border: 14, seed: 3 });
+      capSin(c, 118, 118, 64);
+      coretan(c, 225, 62, 52, '#e2671b');
+      tulis(c, '라면', 392, 222, 96, '#3a2614', { rot: -0.08, font: CJK });
+      tulis(c, 'Dragon Food', 178, 346, 46, '#2b1d10', { rot: -0.03, sx: 0.95 });
+      c.fillStyle = '#c0392b';
+      c.fillRect(46, 376, 270, 8);
+      selotip(c, 38, 32, 130, 32, -0.65);
+      selotip(c, 474, 32, 130, 32, 0.65);
+    }),
+    0.196,
+    false
+  );
+  plate(
+    canvasTex(512, 416, (c) => {
+      kardusBase(c, 512, 416, { border: 14, seed: 7 });
+      panahAtas(c, 120, 110, 52, '#3a2614');
+      panahAtas(c, 200, 110, 52, '#3a2614');
+      tulis(c, 'THIS SIDE UP', 160, 190, 34, '#3a2614');
+      c.strokeStyle = '#c0392b';
+      c.lineWidth = 7;
+      c.strokeRect(300, 70, 170, 70);
+      tulis(c, 'FRAGILE', 385, 106, 38, '#c0392b', { rot: -0.04 });
+      tulis(c, 'Dragon Food', 256, 300, 58, '#2b1d10');
+      selotip(c, 256, 208, 60, 416, 0);
+    }),
+    -0.196,
+    true
+  );
+  const boxMat = (seed: number, extra?: (c: CanvasRenderingContext2D, w: number, h: number) => void) =>
+    toon(ctx.runtime, '#ffffff', { map: plainTex(128, 128, seed, extra) });
+  const stripM = boxMat(11, (c, w, h) => selotip(c, w / 2, h / 2, w, 26));
+  for (const s of [-1, 1]) {
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.014, 0.42), stripM);
+    st.position.set(s * 0.16, 1.122, 0);
+    ctx.attach(body, st);
+  }
+  const flapM = boxMat(13, (c, w, h) => {
+    c.strokeStyle = KARDUS_TUA;
+    c.lineWidth = 4;
+    c.beginPath();
+    c.moveTo(w * 0.5, 0);
+    c.lineTo(w * 0.5, h);
+    c.stroke();
+  });
+  for (let i = 0; i < 2; i++) {
+    const s = i === 0 ? -1 : 1,
+      g = new THREE.Group();
+    const f1 = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.014, 0.16), flapM);
+    f1.position.set(s * 0.07, 0.075, 0);
+    f1.rotation.z = -s * 0.6;
+    g.add(f1);
+    const f2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 0.15), flapM);
+    f2.position.set(s * 0.13, 0.02, 0);
+    f2.rotation.z = -s * 0.9;
+    g.add(f2);
+    ctx.attach(ctx.rig.arms[i], g);
+  }
+  const skTex = canvasTex(1024, 256, (c) => {
+    kardusBase(c, 1024, 256, { border: 0, seed: 5 });
+    c.fillStyle = KARDUS_TUA;
+    c.fillRect(0, 0, 1024, 14);
+    c.fillRect(0, 248, 1024, 8);
+    stikerMatahari(c, 34, 62, 18);
+    stikerHey(c, 66, 150, 42);
+    tulis(c, '간장', 192, 120, 64, '#2b1d10', { font: CJK, sx: 0.8 });
+    barcode(c, 150, 186, 82, 34);
+    stikerSpiral(c, 320, 128, 46);
+    panahAtas(c, 448, 110, 38, '#3a2614');
+    tulis(c, 'UP', 448, 182, 34, '#3a2614');
+    tulis(c, 'Dragon Food', 576, 128, 26, '#2b1d10', { sx: 0.9 });
+    selotip(c, 576, 128, 128, 22, 0.25);
+    selotip(c, 704, 128, 30, 256, 0);
+    capSin(c, 832, 110, 38);
+    coretan(c, 800, 176, 28, '#e2671b');
+    tulis(c, 'IN', 960, 92, 60, '#1e1a16');
+    barcode(c, 916, 150, 88, 44);
+    c.strokeStyle = KARDUS_TUA;
+    c.lineWidth = 4;
+    for (let k = 1; k < 8; k++) {
+      c.beginPath();
+      c.moveTo(k * 128, 0);
+      c.lineTo(k * 128, 256);
+      c.stroke();
+    }
+  });
+  const sk0 = new THREE.LatheGeometry([new THREE.Vector2(0.312, 0.4), new THREE.Vector2(0.246, 0.765)], 8, -PI / 8, TAU);
+  sk0.scale(1, 1, TZ);
+  const sk = sk0.toNonIndexed();
+  sk0.dispose();
+  sk.computeVertexNormals();
+  ctx.attach(body, new THREE.Mesh(sk, toon(ctx.runtime, '#ffffff', { map: skTex, side: THREE.DoubleSide })));
+  const lgTex = canvasTex(384, 128, (c) => {
+    kardusBase(c, 384, 128, { border: 0, seed: 9 });
+    c.fillStyle = KARDUS_TUA;
+    c.fillRect(0, 0, 384, 8);
+    c.fillRect(0, 120, 384, 8);
+    selotip(c, 192, 64, 384, 22, 0);
+    c.strokeStyle = '#6b4a1c';
+    c.lineWidth = 3;
+    c.setLineDash([8, 7]);
+    c.beginPath();
+    c.moveTo(0, 30);
+    c.lineTo(384, 30);
+    c.moveTo(0, 98);
+    c.lineTo(384, 98);
+    c.stroke();
+    c.setLineDash([]);
+    c.strokeStyle = KARDUS_TUA;
+    c.lineWidth = 3;
+    for (let k = 1; k < 6; k++) {
+      c.beginPath();
+      c.moveTo(k * 64, 0);
+      c.lineTo(k * 64, 128);
+      c.stroke();
+    }
+  });
+  const lgM = toon(ctx.runtime, '#ffffff', { map: lgTex, side: THREE.DoubleSide }),
+    coverM = boxMat(17);
+  for (let i = 0; i < 2; i++) {
+    const g0 = new THREE.LatheGeometry([new THREE.Vector2(0.124, -0.475), new THREE.Vector2(0.117, -0.285)], 6, -PI / 6, TAU);
+    const lg = g0.toNonIndexed();
+    g0.dispose();
+    lg.computeVertexNormals();
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(lg, lgM));
+    const cover = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.1, 0.012), coverM);
+    cover.position.set(0, -0.455, 0.1);
+    cover.rotation.x = -1.2;
+    g.add(cover);
+    ctx.attach(ctx.rig.legs[i], g);
+  }
+}
+
 /* =====================================================================
    CELANA
    ===================================================================== */
@@ -3444,6 +4198,11 @@ export const AVATAR_BUILDERS: Record<string, (ctx: BuildContext) => void> = {
   bx2: bajuHoodieHQ,
   bx3: bajuHoodieHQ,
   bx4: bajuRompiAkademi,
+  bx5: bajuAlmamater,
+  bx6: (ctx) => bajuHaori(ctx, HAORI.biru),
+  bx7: (ctx) => bajuHaori(ctx, HAORI.lime),
+  bx8: bajuKostumSekolah,
+  bx9: bajuArmorKardus,
   c1: celanaPendek,
   c2: celanaPanjang,
   c3: celanaJeans,
