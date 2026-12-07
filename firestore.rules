@@ -22,8 +22,7 @@ service cloud.firestore {
 
     match /progress/{userId} {
       allow read: if signedIn() && request.auth.uid == userId;
-      // Learning progress and avatar only. Currency, purchased ownership and XP
-      // are intentionally excluded until trusted Cloud Functions are deployed.
+      // Client writes are limited to learning progress and avatar fields. Economy fields remain server-only.
       allow create, update: if signedIn()
         && request.auth.uid == userId
         && request.resource.data.keys().hasOnly([
@@ -33,7 +32,12 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    match /activitySessions/{sessionId} {\n      // Session answer keys are private to Admin SDK Cloud Functions.\n      allow read, write: if false;\n    }\n\n    match /leaderboard/{userId} {
+    match /activitySessions/{sessionId} {
+      // Session answer keys are private to Admin SDK Cloud Functions.
+      allow read, write: if false;
+    }
+
+    match /xpClaims/{claimId} {\n      // XP idempotency claims are server-owned.\n      allow read, write: if false;\n    }\n\n    match /leaderboard/{userId} {
       allow read: if signedIn();
       allow write: if false;
     }
