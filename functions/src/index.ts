@@ -128,7 +128,7 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     }
     const correct = questions.reduce((sum,q)=>sum+(answerMap.get(q.id)===q.options[q.correctIndex]?1:0),0);
     const perfect = correct === questions.length;
-    const correctQuestions = questions.filter(q=>answerMap.get(q.id)===q.correctIndex);
+    const correctQuestions = questions.filter(q=>answerMap.get(q.id)===q.options[q.correctIndex]);
     const claimRefs = correctQuestions.map(q=>db.collection("xpClaims").doc(`${uid}_question_${q.id}`));
     const bonusClaims: Array<{key:string;amount:number}> = [];
     if (session.type === "chapter" && perfect) bonusClaims.push({key:`chapter_${session.metadata.topicId}`,amount:10});
