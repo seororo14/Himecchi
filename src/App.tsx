@@ -8,6 +8,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from './firebase/config';
 import { signInWithGoogle, signOutStudent } from './firebase/auth';
 import { ensureStudentProfile, loadStudentProgress, saveStudentProgress } from './firebase/studentData';
+import { startTrustedActivity, submitTrustedActivity, type ActivityAnswer } from './firebase/rewards';
 import { Coins, Sparkles } from 'lucide-react';
 import { ArenaGame } from './components/ArenaGame';
 import { AvatarStudio } from './components/AvatarStudio';
@@ -287,7 +288,7 @@ export default function App() {
     showToast(reason);
   };
 
-  const handleCompleteTopic = (topicId: TopicId, score: number) => {
+  const handleCompleteTopic = (topicId: TopicId, score: number, answers: ActivityAnswer[]) => {
     setProgress((prev) => {
       const result = awardTopicCompletion(prev, topicId, score);
       if (result.isFirstTime) {
@@ -297,6 +298,20 @@ export default function App() {
       }
       return result.next;
     });
+    if (accountUser && cloudReady) {
+      void (async () => {
+        const session = await startTrustedActivity({
+          type: 'chapter',
+          topicId,
+          questionIds: answers.map((answer) => answer.questionId),
+        });
+        const result = await submitTrustedActivity(session.sessionId, answers);
+        if (result.xpAwarded > 0) showToast(`Bab tervalidasi! +${result.xpAwarded} XP.`);
+      })().catch((error) => {
+        console.error('Validasi XP bab gagal:', error);
+        showToast('Bab tersimpan, tetapi XP belum tersinkron. Silakan coba lagi nanti.');
+      });
+    }
   };
 
   const handleFinishPsas = (
@@ -320,6 +335,21 @@ export default function App() {
     });
     const label = subject === 'pancasila' ? 'Pancasila' : 'Fiqih';
     showToast(`PSAS ${label} selesai! Nilai ${score}, +${rewardCoins} Koin!`);
+    if (accountUser && cloudReady) {
+      void (async () => {
+        const session = await startTrustedActivity({
+          type: 'psas',
+          subject,
+          difficulty: level,
+          questionIds: answers.map((answer) => answer.questionId),
+        });
+        const result = await submitTrustedActivity(session.sessionId, answers);
+        if (result.xpAwarded > 0) showToast(`PSAS tervalidasi! +${result.xpAwarded} XP.`);
+      })().catch((error) => {
+        console.error('Validasi XP PSAS gagal:', error);
+        showToast('Hasil PSAS tersimpan, tetapi XP belum tersinkron.');
+      });
+    }
   };
 
   const handleBuyAvatarItem = (item: AvatarShopCatalogItem): boolean => {
