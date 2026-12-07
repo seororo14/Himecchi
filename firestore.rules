@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.coins == 0
+        && request.resource.data.xp == 0
+        && request.resource.data.totalScore == 0;
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'avatar', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /progress/{userId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      // Client writes are limited to learning progress and avatar fields. Economy fields remain server-only.
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'completedTopics', 'topicScores', 'bestPsasScores',
+          'gamesPlayed', 'unlockedAchievements', 'avatar', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /activitySessions/{sessionId} {
+      // Session answer keys are private to Admin SDK Cloud Functions.
+      allow read, write: if false;
+    }
+
+    match /xpClaims/{claimId} {
+      // XP idempotency claims are server-owned.
+      allow read, write: if false;
+    }
+
+    match /leaderboard/{userId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+  }
+}

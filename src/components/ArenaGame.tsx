@@ -7,6 +7,7 @@ import {
   Skull,
 } from 'lucide-react';
 import type { AvatarConfig } from '../types/app';
+import type { ActivityAnswer } from '../firebase/rewards';
 import { KuisBerhadiah } from './games/KuisBerhadiah';
 import { SpinSoal } from './games/SpinSoal';
 import { Menjodohkan } from './games/Menjodohkan';
@@ -18,11 +19,13 @@ export type ArenaMode = 'kuis' | 'spin' | 'jodoh' | 'carikata' | 'hangaroo';
 interface ArenaGameProps {
   avatar: AvatarConfig;
   onEarnCoins: (coins: number, reason: string, isCorrect?: boolean) => void;
+  onFinishQuiz?: (answers: ActivityAnswer[]) => void;
 }
 
 export const ArenaGame: React.FC<ArenaGameProps> = ({
   avatar,
   onEarnCoins,
+  onFinishQuiz,
 }) => {
   const [mode, setMode] = useState<ArenaMode>('kuis');
 
@@ -118,7 +121,7 @@ export const ArenaGame: React.FC<ArenaGameProps> = ({
       </div>
 
       <section aria-live="polite">
-        {mode === 'kuis' && <KuisBerhadiah onEarnCoins={onEarnCoins} />}
+        {mode === 'kuis' && <KuisBerhadiah onEarnCoins={onEarnCoins} onFinishQuiz={onFinishQuiz} />}
         {mode === 'spin' && <SpinSoal onEarnCoins={onEarnCoins} />}
         {mode === 'jodoh' && <Menjodohkan onEarnCoins={onEarnCoins} />}
         {mode === 'carikata' && <CariKata onEarnCoins={onEarnCoins} />}
