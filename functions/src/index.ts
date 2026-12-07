@@ -40,7 +40,16 @@ function validateSubject(value: unknown): SubjectId {
   if (value !== "pancasila" && value !== "fiqih") throw new HttpsError("invalid-argument","Mata pelajaran tidak valid.");
   return value;
 }
-function selectRequested<T extends {id:string}>(pool:T[], requested:unknown, expected:number): T[] {\n  if (!Array.isArray(requested) || requested.length !== expected || requested.some(id=>typeof id !== "string") || new Set(requested).size !== expected) {\n    throw new HttpsError("invalid-argument",`Aktivitas harus berisi tepat ${expected} soal yang unik.`);\n  }\n  const byId = new Map(pool.map(item=>[item.id,item]));\n  const selected = requested.map(id=>byId.get(id as string));\n  if (selected.some(item=>!item)) throw new HttpsError("invalid-argument","Terdapat soal yang tidak termasuk bank soal resmi.");\n  return selected as T[];\n}\nfunction validateDifficulty(value: unknown): PsasDifficulty {
+function selectRequested<T extends {id:string}>(pool:T[], requested:unknown, expected:number): T[] {
+  if (!Array.isArray(requested) || requested.length !== expected || requested.some(id=>typeof id !== "string") || new Set(requested).size !== expected) {
+    throw new HttpsError("invalid-argument",`Aktivitas harus berisi tepat ${expected} soal yang unik.`);
+  }
+  const byId = new Map(pool.map(item=>[item.id,item]));
+  const selected = requested.map(id=>byId.get(id as string));
+  if (selected.some(item=>!item)) throw new HttpsError("invalid-argument","Terdapat soal yang tidak termasuk bank soal resmi.");
+  return selected as T[];
+}
+function validateDifficulty(value: unknown): PsasDifficulty {
   if (value !== "mudah" && value !== "sedang" && value !== "wni_sulit") throw new HttpsError("invalid-argument","Level PSAS tidak valid.");
   return value;
 }
@@ -70,7 +79,8 @@ export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, a
     if (!chapter || !Array.isArray(chapter.checkpointQuestions) || chapter.checkpointQuestions.length < 1) {
       throw new HttpsError("invalid-argument","Bab atau soal evaluasi bab tidak valid.");
     }
-    const chapterQuestions = request.data?.questionIds ? selectRequested(chapter.checkpointQuestions,request.data.questionIds,chapter.checkpointQuestions.length) : shuffle(chapter.checkpointQuestions);\n    selected = chapterQuestions.map(q=>({id:q.id,prompt:q.prompt,options:q.options,correctIndex:q.correctIndex}));
+    const chapterQuestions = request.data?.questionIds ? selectRequested(chapter.checkpointQuestions,request.data.questionIds,chapter.checkpointQuestions.length) : shuffle(chapter.checkpointQuestions);
+    selected = chapterQuestions.map(q=>({id:q.id,prompt:q.prompt,options:q.options,correctIndex:q.correctIndex}));
     metadata = {topicId};
   } else {
     throw new HttpsError("invalid-argument","Jenis aktivitas tidak dikenal.");
