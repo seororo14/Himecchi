@@ -4,10 +4,10 @@ import {
   signOut,
   type User,
 } from 'firebase/auth';
-import { auth, googleProvider } from './config';
+import { auth, googleProvider, missingFirebaseVariables } from './config';
 
 function requireAuth() {
-  if (!auth) throw new Error('Firebase belum dikonfigurasi.');
+  if (!auth) throw new Error(`Firebase belum dikonfigurasi. Variabel belum terbaca: ${missingFirebaseVariables.join(', ') || 'konfigurasi Firebase'}.`);
   return auth;
 }
 
