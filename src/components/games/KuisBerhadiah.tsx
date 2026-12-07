@@ -30,11 +30,13 @@ type QuizFilter = 'campur' | SubjectId;
 
 export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
   onEarnCoins,
+  onFinishQuiz,
 }) => {
   const [filterSubject, setFilterSubject] = useState<QuizFilter>('campur');
   const [seed, setSeed] = useState(1);
   const [idx, setIdx] = useState(0);
-  const [selected, setSelected] = useState<number | null>(null);\n  const [answerSelections, setAnswerSelections] = useState<Record<string, number>>({});
+  const [selected, setSelected] = useState<number | null>(null);
+  const [answerSelections, setAnswerSelections] = useState<Record<string, number>>({});
   const [streak, setStreak] = useState(0);
   const [scoreCoins, setScoreCoins] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
