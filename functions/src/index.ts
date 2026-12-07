@@ -1,0 +1,137 @@
+import { randomInt } from "node:crypto";
+import { getApps, initializeApp } from "firebase-admin/app";
+import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
+import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { logger } from "firebase-functions";
+import { ARENA_QUIZ_BANK } from "./data/arenaQuestions";
+import { PSAS_QUESTION_BANK } from "./data/psasBank";
+import { MATERI_CHAPTERS } from "./data/materiChapters";
+import type { SubjectId, PsasDifficulty, TopicId } from "./types/app";
+
+const app = getApps()[0] ?? initializeApp();
+// This project uses a named Firestore database, not the default database.
+const db = getFirestore(app, "leaderboard");
+const REGION = "asia-southeast1";
+const SESSION_TTL_MS = 20 * 60 * 1000;
+const MAX_OPEN_SESSIONS = 3;
+
+type ActivityType = "quiz" | "psas" | "chapter";
+type PublicQuestion = { id: string; prompt: string; options: string[] };
+type StoredQuestion = PublicQuestion & { correctIndex: number };
+
+function requireUid(request: Parameters<Parameters<typeof onCall>[1]>[0]): string {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "Silakan masuk terlebih dahulu.");
+  return uid;
+}
+function shuffle<T>(items: T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+function publicQuestions(rows: Array<{id:string; prompt?:string; narratives?:string[]; options:string[]; correctIndex:number}>): {stored:StoredQuestion[]; visible:PublicQuestion[]} {
+  const stored = rows.map((q) => ({id:q.id,prompt:q.prompt ?? q.narratives?.[0] ?? "Pilih jawaban yang benar.",options:q.options,correctIndex:q.correctIndex}));
+  return {stored,visible:stored.map(({id,prompt,options})=>({id,prompt,options}))};
+}
+function validateSubject(value: unknown): SubjectId {
+  if (value !== "pancasila" && value !== "fiqih") throw new HttpsError("invalid-argument","Mata pelajaran tidak valid.");
+  return value;
+}
+function validateDifficulty(value: unknown): PsasDifficulty {
+  if (value !== "mudah" && value !== "sedang" && value !== "wni_sulit") throw new HttpsError("invalid-argument","Level PSAS tidak valid.");
+  return value;
+}
+
+export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, async (request) => {
+  const uid = requireUid(request);
+  const type = request.data?.type as ActivityType;
+  let selected: Array<{id:string;prompt?:string;narratives?:string[];options:string[];correctIndex:number}> = [];
+  let metadata: Record<string,string> = {};
+
+  if (type === "quiz") {
+    const subject = request.data?.subject === "campur" ? "campur" : validateSubject(request.data?.subject);
+    const pool = subject === "campur" ? ARENA_QUIZ_BANK : ARENA_QUIZ_BANK.filter(q=>q.subject===subject);
+    if (pool.length < 1) throw new HttpsError("failed-precondition","Bank kuis belum tersedia.");
+    selected = shuffle(pool).slice(0,8);
+    metadata = {subject};
+  } else if (type === "psas") {
+    const subject = validateSubject(request.data?.subject);
+    const difficulty = validateDifficulty(request.data?.difficulty);
+    const pool = PSAS_QUESTION_BANK.filter(q=>q.subject===subject && q.difficulty===difficulty);
+    if (pool.length < 1) throw new HttpsError("failed-precondition","Soal PSAS untuk pilihan ini tidak ditemukan.");
+    selected = shuffle(pool).slice(0,12);
+    metadata = {subject,difficulty};
+  } else if (type === "chapter") {
+    const topicId = request.data?.topicId as TopicId;
+    const chapter = MATERI_CHAPTERS.find(c=>c.id===topicId);
+    if (!chapter || !Array.isArray(chapter.checkpointQuestions) || chapter.checkpointQuestions.length < 1) {
+      throw new HttpsError("invalid-argument","Bab atau soal evaluasi bab tidak valid.");
+    }
+    selected = shuffle(chapter.checkpointQuestions).map(q=>({id:q.id,prompt:q.prompt,options:q.options,correctIndex:q.correctIndex}));
+    metadata = {topicId};
+  } else {
+    throw new HttpsError("invalid-argument","Jenis aktivitas tidak dikenal.");
+  }
+
+  const open = await db.collection("activitySessions").where("uid","==",uid).where("status","==","open").get();
+  const now = Date.now();
+  const live = open.docs.filter(d => (d.get("expiresAt") as Timestamp)?.toMillis() > now);
+  if (live.length >= MAX_OPEN_SESSIONS) throw new HttpsError("resource-exhausted","Terlalu banyak sesi aktif. Selesaikan sesi sebelumnya terlebih dahulu.");
+  const batch = db.batch();
+  for (const expired of open.docs.filter(d => !live.some(x=>x.id===d.id))) batch.update(expired.ref,{status:"expired"});
+  const {stored,visible} = publicQuestions(selected);
+  const ref = db.collection("activitySessions").doc();
+  batch.create(ref,{uid,type,metadata,questions:stored,status:"open",createdAt:FieldValue.serverTimestamp(),expiresAt:Timestamp.fromMillis(now+SESSION_TTL_MS)});
+  await batch.commit();
+  return {sessionId:ref.id,type,metadata,questions:visible,expiresAt:now+SESSION_TTL_MS};
+});
+
+export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, async (request) => {
+  const uid = requireUid(request);
+  const sessionId = request.data?.sessionId;
+  const answers = request.data?.answers;
+  if (typeof sessionId !== "string" || !/^[A-Za-z0-9]{20}$/.test(sessionId) || !Array.isArray(answers) || answers.length > 20) {
+    throw new HttpsError("invalid-argument","Format jawaban tidak valid.");
+  }
+  const answerMap = new Map<string,number>();
+  for (const item of answers) {
+    if (!item || typeof item.questionId !== "string" || !Number.isInteger(item.selectedIndex) || item.selectedIndex < 0 || item.selectedIndex > 20 || answerMap.has(item.questionId)) {
+      throw new HttpsError("invalid-argument","Terdapat jawaban yang tidak valid atau duplikat.");
+    }
+    answerMap.set(item.questionId,item.selectedIndex);
+  }
+
+  const sessionRef = db.collection("activitySessions").doc(sessionId);
+  const result = await db.runTransaction(async tx => {
+    const sessionSnap = await tx.get(sessionRef);
+    if (!sessionSnap.exists) throw new HttpsError("not-found","Sesi tidak ditemukan.");
+    const session = sessionSnap.data()!;
+    if (session.uid !== uid) throw new HttpsError("permission-denied","Sesi ini bukan milik akun Anda.");
+    if (session.status !== "open") throw new HttpsError("failed-precondition","Sesi sudah digunakan atau ditutup.");
+    if (!(session.expiresAt as Timestamp).toMillis() > Date.now()) throw new HttpsError("deadline-exceeded","Waktu sesi sudah habis.");
+    const questions = session.questions as StoredQuestion[];
+    if (answerMap.size !== questions.length || questions.some(q=>!answerMap.has(q.id))) {
+      throw new HttpsError("invalid-argument","Semua soal harus dijawab tepat satu kali.");
+    }
+    const correct = questions.reduce((sum,q)=>sum+(answerMap.get(q.id)===q.correctIndex?1:0),0);
+    const perfect = correct === questions.length;
+    let xp = correct * 2;
+    if (session.type === "chapter" && perfect) xp += 10;
+    if (session.type === "psas") xp += 10 + (perfect ? 15 : 0);
+    const userRef = db.collection("users").doc(uid);
+    const boardRef = db.collection("leaderboard").doc(uid);
+    const [userSnap,boardSnap] = await Promise.all([tx.get(userRef),tx.get(boardRef)]);
+    const previousXp = Number(userSnap.get("xp") ?? boardSnap.get("xp") ?? 0);
+    const totalXp = previousXp + xp;
+    const displayName = String(userSnap.get("displayName") ?? userSnap.get("name") ?? "Siswa");
+    tx.update(sessionRef,{status:"submitted",submittedAt:FieldValue.serverTimestamp(),correct,total:questions.length,xpAwarded:xp});
+    tx.set(userRef,{xp:totalXp,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    tx.set(boardRef,{uid,displayName,xp:totalXp,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    return {correct,total:questions.length,perfect,xpAwarded:xp,totalXp,activityType:session.type,metadata:session.metadata};
+  });
+  logger.info("Activity reward granted",{uid,sessionId,xpAwarded:result.xpAwarded,type:result.activityType});
+  return result;
+});
