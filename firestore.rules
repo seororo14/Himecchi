@@ -7,15 +7,12 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if signedIn() && request.auth.uid == userId;
-      // Students may create their own zero-balance profile only.
       allow create: if signedIn()
         && request.auth.uid == userId
         && request.resource.data.uid == userId
         && request.resource.data.coins == 0
         && request.resource.data.xp == 0
         && request.resource.data.totalScore == 0;
-      // Only cosmetic/profile fields are client-editable. Currency and scores
-      // must be updated by trusted server code (e.g. Cloud Functions).
       allow update: if signedIn()
         && request.auth.uid == userId
         && request.resource.data.diff(resource.data).affectedKeys()
@@ -24,7 +21,15 @@ service cloud.firestore {
     }
 
     match /progress/{userId} {
-      allow read, create, update: if signedIn() && request.auth.uid == userId;
+      allow read: if signedIn() && request.auth.uid == userId;
+      // Learning progress and avatar only. Currency, purchased ownership and XP
+      // are intentionally excluded until trusted Cloud Functions are deployed.
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'completedTopics', 'topicScores', 'bestPsasScores',
+          'gamesPlayed', 'unlockedAchievements', 'avatar', 'updatedAt'
+        ]);
       allow delete: if false;
     }
 
