@@ -318,7 +318,8 @@ export default function App() {
     subject: SubjectId,
     level: PsasDifficulty,
     score: number,
-    rewardCoins: number
+    rewardCoins: number,
+    answers: ActivityAnswer[]
   ) => {
     const key = makePsasScoreKey(subject, level);
     setProgress((prev) => {
