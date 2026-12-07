@@ -42,12 +42,11 @@ Coin balance and purchased-item ownership are still local and are not yet part o
 The repository now contains a Node.js 22 Cloud Functions package under `functions/`. From the repository root, select the correct Firebase project and deploy the Functions plus rules and indexes:
 
 ```sh
-firebase use edu-play-kelas5
 cd functions
 npm install
 npm run build
 cd ..
-firebase deploy --only functions,firestore:rules,firestore:indexes
+firebase deploy --project edu-play-kelas5 --only functions,firestore:rules,firestore:indexes
 ```
 
 The named Firestore database ID `leaderboard` must exist before deployment. The functions use region `asia-southeast1` and the Admin SDK connects to that named database. Never upload a service-account JSON key to GitHub or Vercel; deployment should use Firebase CLI authentication and the managed Functions service identity.
