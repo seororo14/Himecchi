@@ -69,6 +69,12 @@ export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, a
   } else if (type === "psas") {
     const subject = validateSubject(request.data?.subject);
     const difficulty = validateDifficulty(request.data?.difficulty);
+    const subjectChapters = MATERI_CHAPTERS.filter(chapter=>chapter.subject===subject);
+    const chapterClaimRefs = subjectChapters.map(chapter=>db.collection("xpClaims").doc(`${uid}_bonus_chapter_${chapter.id}`));
+    const chapterClaims = await db.getAll(...chapterClaimRefs);
+    if (chapterClaims.some(claim=>!claim.exists)) {
+      throw new HttpsError("failed-precondition","Selesaikan evaluasi semua bab pada mata pelajaran ini sebelum membuka PSAS.");
+    }
     const pool = PSAS_QUESTION_BANK.filter(q=>q.subject===subject && q.difficulty===difficulty);
     if (pool.length < 1) throw new HttpsError("failed-precondition","Soal PSAS untuk pilihan ini tidak ditemukan.");
     selected = request.data?.questionIds ? selectRequested(pool,request.data.questionIds,12) : shuffle(pool).slice(0,12);
