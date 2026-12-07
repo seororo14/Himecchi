@@ -1,0 +1,58 @@
+import { getFunctions, httpsCallable } from 'firebase/functions';
+import { firebaseApp } from './config';
+import type { PsasDifficulty, SubjectId, TopicId } from '../types/app';
+
+export interface ActivityQuestion {
+  id: string;
+  prompt: string;
+  options: string[];
+}
+export interface ActivitySession {
+  sessionId: string;
+  type: 'quiz' | 'psas' | 'chapter';
+  metadata: Record<string, string>;
+  questions: ActivityQuestion[];
+  expiresAt: number;
+}
+export interface ActivityAnswer {
+  questionId: string;
+  selectedIndex: number;
+}
+export interface ActivityResult {
+  correct: number;
+  total: number;
+  perfect: boolean;
+  xpAwarded: number;
+  totalXp: number;
+  activityType: 'quiz' | 'psas' | 'chapter';
+  metadata: Record<string, string>;
+}
+
+function functionsClient() {
+  if (!firebaseApp) throw new Error('Firebase belum dikonfigurasi.');
+  return getFunctions(firebaseApp, 'asia-southeast1');
+}
+
+/** Ask the trusted backend for a question session. Answer keys are never returned. */
+export async function startTrustedActivity(input:
+  | { type: 'quiz'; subject: SubjectId | 'campur' }
+  | { type: 'psas'; subject: SubjectId; difficulty: PsasDifficulty }
+  | { type: 'chapter'; topicId: TopicId }
+): Promise<ActivitySession> {
+  const call = httpsCallable<typeof input, ActivitySession>(functionsClient(), 'startActivitySession');
+  const response = await call(input);
+  return response.data;
+}
+
+/** Submit only question IDs and selected indexes; XP is calculated by Cloud Functions. */
+export async function submitTrustedActivity(
+  sessionId: string,
+  answers: ActivityAnswer[]
+): Promise<ActivityResult> {
+  const call = httpsCallable<{ sessionId: string; answers: ActivityAnswer[] }, ActivityResult>(
+    functionsClient(),
+    'submitActivitySession'
+  );
+  const response = await call({ sessionId, answers });
+  return response.data;
+}
