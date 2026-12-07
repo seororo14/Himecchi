@@ -24,7 +24,15 @@ jobs:
         run: bun run lint
       - name: Production build
         run: bun run build
-      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n      - name: Build trusted Cloud Functions\n        run: |\n          cd functions\n          npm install\n          npm run build\n      - name: Commit refreshed Bun lockfile
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build trusted Cloud Functions
+        run: |
+          cd functions
+          npm install
+          npm run build
+      - name: Commit refreshed Bun lockfile
         run: |
           if ! git diff --quiet -- bun.lock; then
             git config user.name "github-actions[bot]"
