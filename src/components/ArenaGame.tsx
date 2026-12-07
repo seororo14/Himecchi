@@ -25,6 +25,7 @@ interface ArenaGameProps {
 export const ArenaGame: React.FC<ArenaGameProps> = ({
   avatar,
   onEarnCoins,
+  onFinishQuiz,
 }) => {
   const [mode, setMode] = useState<ArenaMode>('kuis');
 
