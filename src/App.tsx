@@ -288,6 +288,22 @@ export default function App() {
     showToast(reason);
   };
 
+  const handleFinishQuiz = (answers: ActivityAnswer[]) => {
+    if (!accountUser || !cloudReady) return;
+    void (async () => {
+      const session = await startTrustedActivity({
+        type: 'quiz',
+        subject: 'campur',
+        questionIds: answers.map((answer) => answer.questionId),
+      });
+      const result = await submitTrustedActivity(session.sessionId, answers);
+      if (result.xpAwarded > 0) showToast(`Kuis tervalidasi! +${result.xpAwarded} XP.`);
+    })().catch((error) => {
+      console.error('Validasi XP kuis gagal:', error);
+      showToast('Kuis selesai, tetapi XP belum tersinkron.');
+    });
+  };
+
   const handleCompleteTopic = (topicId: TopicId, score: number, answers: ActivityAnswer[]) => {
     setProgress((prev) => {
       const result = awardTopicCompletion(prev, topicId, score);
@@ -476,7 +492,7 @@ export default function App() {
         )}
 
         {activeTab === 'game' && (
-          <ArenaGame avatar={progress.avatar} onEarnCoins={handleEarnCoins} />
+          <ArenaGame avatar={progress.avatar} onEarnCoins={handleEarnCoins} onFinishQuiz={handleFinishQuiz} />
         )}
 
         {activeTab === 'psas' && (
