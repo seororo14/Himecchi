@@ -16,7 +16,7 @@ export interface ActivitySession {
 }
 export interface ActivityAnswer {
   questionId: string;
-  selectedIndex: number;
+  selectedAnswer: string;
 }
 export interface ActivityResult {
   correct: number;
@@ -35,9 +35,9 @@ function functionsClient() {
 
 /** Ask the trusted backend for a question session. Answer keys are never returned. */
 export async function startTrustedActivity(input:
-  | { type: 'quiz'; subject: SubjectId | 'campur' }
-  | { type: 'psas'; subject: SubjectId; difficulty: PsasDifficulty }
-  | { type: 'chapter'; topicId: TopicId }
+  | { type: 'quiz'; subject: SubjectId | 'campur'; questionIds?: string[] }
+  | { type: 'psas'; subject: SubjectId; difficulty: PsasDifficulty; questionIds?: string[] }
+  | { type: 'chapter'; topicId: TopicId; questionIds?: string[] }
 ): Promise<ActivitySession> {
   const call = httpsCallable<typeof input, ActivitySession>(functionsClient(), 'startActivitySession');
   const response = await call(input);
