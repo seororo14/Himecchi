@@ -37,7 +37,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    match /xpClaims/{claimId} {\n      // XP idempotency claims are server-owned.\n      allow read, write: if false;\n    }\n\n    match /leaderboard/{userId} {
+    match /xpClaims/{claimId} {
+      // XP idempotency claims are server-owned.
+      allow read, write: if false;
+    }
+
+    match /leaderboard/{userId} {
       allow read: if signedIn();
       allow write: if false;
     }
