@@ -33,7 +33,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    match /leaderboard/{userId} {
+    match /activitySessions/{sessionId} {\n      // Session answer keys are private to Admin SDK Cloud Functions.\n      allow read, write: if false;\n    }\n\n    match /leaderboard/{userId} {
       allow read: if signedIn();
       allow write: if false;
     }
