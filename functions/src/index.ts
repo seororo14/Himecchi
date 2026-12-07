@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
-import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { onCall, HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions";
 import { ARENA_QUIZ_BANK } from "./data/arenaQuestions";
 import { PSAS_QUESTION_BANK } from "./data/psasBank";
@@ -19,7 +19,7 @@ type ActivityType = "quiz" | "psas" | "chapter";
 type PublicQuestion = { id: string; prompt: string; options: string[] };
 type StoredQuestion = PublicQuestion & { correctIndex: number };
 
-function requireUid(request: Parameters<Parameters<typeof onCall>[1]>[0]): string {
+function requireUid(request: CallableRequest<unknown>): string {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Silakan masuk terlebih dahulu.");
   return uid;
@@ -111,7 +111,7 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     const session = sessionSnap.data()!;
     if (session.uid !== uid) throw new HttpsError("permission-denied","Sesi ini bukan milik akun Anda.");
     if (session.status !== "open") throw new HttpsError("failed-precondition","Sesi sudah digunakan atau ditutup.");
-    if (!(session.expiresAt as Timestamp).toMillis() > Date.now()) throw new HttpsError("deadline-exceeded","Waktu sesi sudah habis.");
+    if ((session.expiresAt as Timestamp).toMillis() <= Date.now()) throw new HttpsError("deadline-exceeded","Waktu sesi sudah habis.");
     const questions = session.questions as StoredQuestion[];
     if (answerMap.size !== questions.length || questions.some(q=>!answerMap.has(q.id))) {
       throw new HttpsError("invalid-argument","Semua soal harus dijawab tepat satu kali.");
