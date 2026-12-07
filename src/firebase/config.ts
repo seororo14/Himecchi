@@ -34,7 +34,10 @@ export const firebaseApp = isFirebaseConfigured
   : null;
 
 export const auth = firebaseApp ? getAuth(firebaseApp) : null;
-export const db = firebaseApp ? getFirestore(firebaseApp) : null;
+
+// Screenshot Firebase Console menunjukkan database ID "leaderboard".
+// getFirestore(app) tanpa argumen kedua akan mengarah ke "(default)".
+export const db = firebaseApp ? getFirestore(firebaseApp, 'leaderboard') : null;
 
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
