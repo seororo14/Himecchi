@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { AvatarFaceStyle } from '../types/app';
+import type { AvatarFaceGender, AvatarFaceStyle } from '../types/app';
 
 const PI = Math.PI;
 const TAU = PI * 2;
@@ -887,35 +887,49 @@ export function drawFaceCanvas(
   cv: HTMLCanvasElement,
   eye: string,
   mode: boolean | 'open' | 'closed' | 'happy' = 'open',
-  style: AvatarFaceStyle = 'normal'
+  style: AvatarFaceStyle = 'normal',
+  gender: AvatarFaceGender = 'female'
 ) {
   const c = cv.getContext('2d')!,
     W = cv.width,
     H = cv.height;
   c.clearRect(0, 0, W, H);
   const resolvedMode = mode === true ? 'closed' : mode === false ? 'open' : mode;
+  const isMale = gender === 'male';
 
-  // Pipi merona lembut khas Seal Online
-  const blushAlpha = style === 'vampire' ? 0.24 : style === 'emoticon' ? 0.36 : 0.42;
-  for (const s of [-1, 1]) {
-    const x = W / 2 + s * W * 0.225,
-      y = H * 0.74,
-      g = c.createRadialGradient(x, y, 4, x, y, 76);
-    g.addColorStop(0, `rgba(255,112,135,${blushAlpha})`);
-    g.addColorStop(1, 'rgba(255,112,135,0)');
-    c.fillStyle = g;
-    c.beginPath();
-    c.ellipse(x, y, 80, 40, 0, 0, TAU);
-    c.fill();
+  // Pipi merona (laki-laki tampak tegas tanpa perona di normal/vampire, lembut di emoticon/kucing)
+  const blushAlpha = isMale
+    ? style === 'emoticon'
+      ? 0.22
+      : style === 'cat'
+      ? 0.14
+      : 0
+    : style === 'vampire'
+    ? 0.24
+    : style === 'emoticon'
+    ? 0.36
+    : 0.42;
+  if (blushAlpha > 0) {
+    for (const s of [-1, 1]) {
+      const x = W / 2 + s * W * 0.225,
+        y = H * 0.74,
+        g = c.createRadialGradient(x, y, 4, x, y, 76);
+      g.addColorStop(0, `rgba(255,112,135,${blushAlpha})`);
+      g.addColorStop(1, 'rgba(255,112,135,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.ellipse(x, y, 80, 40, 0, 0, TAU);
+      c.fill();
+    }
   }
 
   c.lineCap = 'round';
   c.lineJoin = 'round';
 
-  // Mode senang (> < + mulut ceria saat melambai seperti 04:07 di video)
+  // Mode senang (> < + mulut ceria saat melambai)
   if (resolvedMode === 'happy') {
-    c.strokeStyle = '#3b2429';
-    c.lineWidth = 9;
+    c.strokeStyle = isMale ? '#2a1a1d' : '#3b2429';
+    c.lineWidth = isMale ? 11 : 9;
     for (const s of [-1, 1]) {
       const x = W / 2 + s * W * 0.145;
       c.beginPath();
@@ -936,7 +950,6 @@ export function drawFaceCanvas(
       c.lineTo(outX, y + 42);
       c.stroke();
     }
-    // Mulut segitiga ceria terbuka
     c.fillStyle = '#cf636c';
     c.strokeStyle = '#381e22';
     c.lineWidth = 8;
@@ -950,13 +963,44 @@ export function drawFaceCanvas(
     return;
   }
 
-  // Alis sesuai gaya wajah Seal Online
-  c.strokeStyle = style === 'vampire' ? '#24161b' : 'rgba(56,35,34,0.9)';
-  c.lineWidth = style === 'vampire' ? 11 : style === 'emoticon' ? 10 : 8.5;
+  // Alis sesuai gender & gaya wajah Seal Online
+  c.strokeStyle =
+    style === 'vampire'
+      ? '#1d1216'
+      : isMale
+      ? 'rgba(38,24,24,0.95)'
+      : 'rgba(56,35,34,0.9)';
+  c.lineWidth = isMale
+    ? style === 'vampire'
+      ? 14
+      : style === 'emoticon'
+      ? 10.5
+      : 12
+    : style === 'vampire'
+    ? 11
+    : style === 'emoticon'
+    ? 10
+    : 8.5;
+
   for (const s of [-1, 1]) {
     const x = W / 2 + s * W * (style === 'emoticon' ? 0.16 : 0.145);
     c.beginPath();
-    if (style === 'vampire') {
+    if (isMale) {
+      if (style === 'vampire') {
+        // Alis menukik tajam ke tengah seperti di 03:45 video laki-laki
+        c.moveTo(x - s * 44, H * 0.31);
+        c.quadraticCurveTo(x, H * 0.23, x + s * 46, H * 0.165);
+      } else if (style === 'cat') {
+        c.moveTo(x - s * 38, H * 0.255);
+        c.quadraticCurveTo(x, H * 0.205, x + s * 38, H * 0.215);
+      } else if (style === 'emoticon') {
+        c.moveTo(x - 35, H * 0.22);
+        c.quadraticCurveTo(x, H * 0.195, x + 35, H * 0.22);
+      } else {
+        c.moveTo(x - s * 36, H * 0.245);
+        c.quadraticCurveTo(x, H * 0.195, x + s * 38, H * 0.21);
+      }
+    } else if (style === 'vampire') {
       c.moveTo(x - s * 42, H * 0.27);
       c.quadraticCurveTo(x, H * 0.215, x + s * 44, H * 0.19);
     } else if (style === 'emoticon') {
@@ -981,45 +1025,52 @@ export function drawFaceCanvas(
       c.moveTo(x - 48, y + 8);
       c.quadraticCurveTo(x, y + 28, x + 48, y + 8);
       c.stroke();
-      c.lineWidth = 8;
-      c.beginPath();
-      c.moveTo(x + s * 46, y + 8);
-      c.lineTo(x + s * 60, y - 4);
-      c.stroke();
+      if (!isMale) {
+        c.lineWidth = 8;
+        c.beginPath();
+        c.moveTo(x + s * 46, y + 8);
+        c.lineTo(x + s * 60, y - 4);
+        c.stroke();
+      }
       continue;
     }
 
     if (style === 'emoticon') {
-      // Gaya Emoticon Seal Online (mata bulat gelap + kilau putih + bulu mata mungil)
+      const rxDot = isMale ? 22 : 33;
+      const ryDot = isMale ? 25 : 35;
       c.fillStyle = '#21181c';
       c.beginPath();
-      c.ellipse(x, y + 4, 33, 35, 0, 0, TAU);
+      c.ellipse(x, y + 4, rxDot, ryDot, 0, 0, TAU);
       c.fill();
 
-      c.fillStyle = '#4c343a';
-      c.beginPath();
-      c.ellipse(x, y + 14, 21, 12, 0, 0, PI);
-      c.fill();
+      if (!isMale) {
+        c.fillStyle = '#4c343a';
+        c.beginPath();
+        c.ellipse(x, y + 14, 21, 12, 0, 0, PI);
+        c.fill();
+      }
 
       c.fillStyle = '#ffffff';
       c.beginPath();
-      c.arc(x - 10, y - 9, 9.5, 0, TAU);
+      c.arc(x - 7, y - 6, isMale ? 6.5 : 9.5, 0, TAU);
       c.fill();
 
-      c.strokeStyle = '#21181c';
-      c.lineWidth = 8;
-      c.beginPath();
-      c.moveTo(x + s * 27, y - 16);
-      c.lineTo(x + s * 43, y - 30);
-      c.stroke();
+      if (!isMale) {
+        c.strokeStyle = '#21181c';
+        c.lineWidth = 8;
+        c.beginPath();
+        c.moveTo(x + s * 27, y - 16);
+        c.lineTo(x + s * 43, y - 30);
+        c.stroke();
+      }
       continue;
     }
 
     const isVamp = style === 'vampire';
     const isCat = style === 'cat';
-    const rx = 57;
-    const ry = isVamp ? 58 : isCat ? 70 : 75;
-    const irisBase = isVamp ? '#cf2338' : isCat ? '#2ca8ea' : eye;
+    const rx = isMale ? (isVamp ? 54 : 50) : 57;
+    const ry = isMale ? (isVamp ? 46 : isCat ? 60 : 63) : isVamp ? 58 : isCat ? 70 : 75;
+    const irisBase = isVamp ? '#cf2338' : isCat ? (isMale ? '#d47f2a' : '#2ca8ea') : eye;
 
     // Sklera putih dengan bayangan kelopak lembut
     c.fillStyle = '#ffffff';
@@ -1032,53 +1083,63 @@ export function drawFaceCanvas(
     c.ellipse(x, y - ry * 0.25, rx * 0.96, ry * 0.55, 0, PI, TAU);
     c.fill();
 
-    // Iris besar penuh khas anime chibi Seal Online
-    const ix = x - s * 4.5;
+    // Iris khas anime chibi Seal Online
+    const ix = x - s * (isMale ? 3.5 : 4.5);
     const iy = y + 3;
-    const irx = rx * 0.88;
-    const iry = ry * 0.9;
+    const irx = rx * (isMale ? 0.8 : 0.88);
+    const iry = ry * (isMale ? 0.84 : 0.9);
     const g = c.createLinearGradient(0, iy - iry, 0, iy + iry);
-    g.addColorStop(0, shade(irisBase, -0.82));
-    g.addColorStop(0.55, shade(irisBase, -0.22));
+    g.addColorStop(0, shade(irisBase, -0.78));
+    g.addColorStop(0.55, shade(irisBase, -0.18));
     g.addColorStop(1, shade(irisBase, 0.42));
     c.fillStyle = g;
     c.beginPath();
     c.ellipse(ix, iy, irx, iry, 0, 0, TAU);
     c.fill();
 
-    // Pupil gelap lembut menyatu dengan bagian atas iris
+    // Pupil (vertikal tajam pada kucing/vampire laki-laki)
     c.fillStyle = isVamp ? '#2a050b' : shade(irisBase, -0.86);
     c.beginPath();
-    c.ellipse(ix, iy + 2, irx * (isCat ? 0.34 : 0.45), iry * (isCat ? 0.58 : 0.46), 0, 0, TAU);
+    c.ellipse(
+      ix,
+      iy + 2,
+      irx * (isCat ? (isMale ? 0.26 : 0.34) : isMale && isVamp ? 0.3 : 0.45),
+      iry * (isCat ? 0.64 : 0.48),
+      0,
+      0,
+      TAU
+    );
     c.fill();
 
     // Kilau putih khas Seal
     c.fillStyle = '#ffffff';
     c.beginPath();
-    c.ellipse(ix - 15, iy - 24, 15, 17, -0.35, 0, TAU);
+    c.ellipse(ix - 13, iy - 20, isMale ? 12 : 15, isMale ? 14 : 17, -0.35, 0, TAU);
     c.fill();
     c.beginPath();
-    c.arc(ix + 14, iy + 24, 6.5, 0, TAU);
+    c.arc(ix + 12, iy + 20, isMale ? 5.5 : 6.5, 0, TAU);
     c.fill();
 
-    // Garis kelopak atas tebal & bulu mata sudut luar
+    // Garis kelopak atas
     c.strokeStyle = '#1d151c';
-    c.lineWidth = isVamp ? 17 : 16;
+    c.lineWidth = isVamp ? (isMale ? 14 : 17) : isMale ? 14 : 16;
     c.beginPath();
     if (isVamp) {
-      c.moveTo(x - s * (rx + 4), y - ry * 0.14);
-      c.quadraticCurveTo(x, y - ry * 1.15, x + s * (rx + 18), y - ry * 0.68);
+      c.moveTo(x - s * (rx + 4), y - ry * (isMale ? 0.04 : 0.14));
+      c.quadraticCurveTo(x, y - ry * (isMale ? 1.05 : 1.15), x + s * (rx + (isMale ? 8 : 18)), y - ry * 0.68);
     } else {
       c.ellipse(x, y, rx + 2, ry + 2, 0, PI * 1.04, PI * 1.96);
     }
     c.stroke();
 
-    // Ekor bulu mata luar & garis tipis kelopak bawah
-    c.lineWidth = 9;
-    c.beginPath();
-    c.moveTo(x + s * (rx - 2), y - ry * 0.42);
-    c.lineTo(x + s * (rx + 21), y - ry * (isCat || isVamp ? 0.78 : 0.64));
-    c.stroke();
+    // Ekor bulu mata hanya untuk karakter perempuan
+    if (!isMale) {
+      c.lineWidth = 9;
+      c.beginPath();
+      c.moveTo(x + s * (rx - 2), y - ry * 0.42);
+      c.lineTo(x + s * (rx + 21), y - ry * (isCat || isVamp ? 0.78 : 0.64));
+      c.stroke();
+    }
 
     c.lineWidth = 5;
     c.strokeStyle = 'rgba(36, 24, 30, 0.7)';
@@ -1087,9 +1148,8 @@ export function drawFaceCanvas(
     c.stroke();
   }
 
-  // Mulut sesuai gaya wajah Seal Online
+  // Mulut sesuai gender & gaya wajah Seal Online
   if (style === 'cat') {
-    // Kumis halus & mulut :3
     c.strokeStyle = 'rgba(130, 82, 86, 0.48)';
     c.lineWidth = 4.5;
     for (const s of [-1, 1]) {
@@ -1112,27 +1172,36 @@ export function drawFaceCanvas(
     c.strokeStyle = '#3a2429';
     c.lineWidth = 8.5;
     c.beginPath();
-    c.moveTo(W / 2 - 20, H * 0.86);
-    c.lineTo(W / 2 + 20, H * 0.86);
+    c.moveTo(W / 2 - (isMale ? 16 : 20), H * 0.86);
+    c.lineTo(W / 2 + (isMale ? 16 : 20), H * 0.86);
     c.stroke();
   } else if (style === 'vampire') {
-    c.strokeStyle = '#4e262c';
-    c.lineWidth = 7.5;
-    c.beginPath();
-    c.moveTo(W / 2 - 20, H * 0.875);
-    c.quadraticCurveTo(W / 2 + 4, H * 0.885, W / 2 + 22, H * 0.848);
-    c.stroke();
-    // Taring mungil khas vampire
-    c.fillStyle = '#ffffff';
-    c.strokeStyle = '#4e262c';
-    c.lineWidth = 3;
-    c.beginPath();
-    c.moveTo(W / 2 + 7, H * 0.865);
-    c.lineTo(W / 2 + 13, H * 0.915);
-    c.lineTo(W / 2 + 19, H * 0.858);
-    c.closePath();
-    c.fill();
-    c.stroke();
+    if (isMale) {
+      // Cemberut tajam Vampire Laki-laki (03:45-04:05 video)
+      c.strokeStyle = '#4a252a';
+      c.lineWidth = 8;
+      c.beginPath();
+      c.moveTo(W / 2 - 24, H * 0.89);
+      c.quadraticCurveTo(W / 2, H * 0.84, W / 2 + 24, H * 0.89);
+      c.stroke();
+    } else {
+      c.strokeStyle = '#4e262c';
+      c.lineWidth = 7.5;
+      c.beginPath();
+      c.moveTo(W / 2 - 20, H * 0.875);
+      c.quadraticCurveTo(W / 2 + 4, H * 0.885, W / 2 + 22, H * 0.848);
+      c.stroke();
+      c.fillStyle = '#ffffff';
+      c.strokeStyle = '#4e262c';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(W / 2 + 7, H * 0.865);
+      c.lineTo(W / 2 + 13, H * 0.915);
+      c.lineTo(W / 2 + 19, H * 0.858);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
   } else {
     c.strokeStyle = '#5a2d33';
     c.lineWidth = 7.5;
@@ -2059,6 +2128,538 @@ function hairAfroHijau(ctx: BuildContext) {
     g.add(puff);
   }
   ctx.attach(ctx.rig.head, g);
+}
+
+// =====================================================================
+// RAMBUT LAKI-LAKI (SEAL ONLINE MALE HAIRSTYLES 00:44 - 02:43)
+// =====================================================================
+
+// 1. Belah Tengah Rapi (Red Hair Normal - 00:44)
+function hairBelahTengah(ctx: BuildContext) {
+  const m = hairMat(ctx.runtime, ctx.color),
+    g = new THREE.Group();
+  g.add(HM(helmet(hairline(0.32 * PI, 0.56 * PI, 0.7 * PI, 0.75)), m));
+  for (const s of [-1, 1]) {
+    // Poni belah tengah membingkai pelipis & dahi
+    g.add(
+      HM(
+        strandGeo(
+          [P(0.14 * PI, s * 0.08, 0.535), P(0.3 * PI, s * 0.34, 0.56), P(0.5 * PI, s * 0.52, 0.558)],
+          { w: 0.115, d: 0.032, prof: taper(0.65) }
+        ),
+        m
+      )
+    );
+    g.add(
+      HM(
+        strandGeo(
+          [P(0.18 * PI, s * 0.42, 0.53), P(0.36 * PI, s * 0.68, 0.556), P(0.57 * PI, s * 0.84, 0.545)],
+          { w: 0.095, d: 0.028, prof: taper(0.7) }
+        ),
+        m
+      )
+    );
+    // Jambang tipis di depan telinga
+    g.add(
+      HM(
+        strandGeo([P(0.38 * PI, s * 1.1, 0.535), P(0.52 * PI, s * 1.05, 0.545), P(0.64 * PI, s * 0.98, 0.532)], {
+          w: 0.06,
+          d: 0.024,
+          prof: taper(0.75),
+        }),
+        m
+      )
+    );
+  }
+  g.add(HM(spikeGeo(P(0.52 * PI, PI, 0.5), P(0.68 * PI, PI, 0.62), 0.13, 0.05, PI), m));
+  ctx.attach(ctx.rig.head, g);
+}
+
+// 2. Poni Pendek Akon (Akon Hair - 00:56)
+function hairPoniAkon(ctx: BuildContext) {
+  const m = hairMat(ctx.runtime, ctx.color),
+    g = new THREE.Group();
+  g.add(HM(helmet(hairline(0.31 * PI, 0.58 * PI, 0.71 * PI, 0.76)), m));
+  // Poni penuh agak pendek menutupi atas alis
+  g.add(
+    HM(
+      paramSheet(
+        (u, v) => {
+          const az = -0.82 + 1.64 * u;
+          const end = (0.385 + 0.03 * Math.abs(az)) * PI;
+          return P(lerp(0.11 * PI, end, v), az, 0.548 + 0.014 * Math.sin(v * PI));
+        },
+        28,
+        8
+      ),
+      m
+    )
+  );
+  for (const s of [-1, 1]) {
+    g.add(
+      HM(
+        strandGeo([P(0.2 * PI, s * 0.25, 0.53), P(0.32 * PI, s * 0.32, 0.556), P(0.45 * PI, s * 0.36, 0.554)], {
+          w: 0.088,
+          d: 0.026,
+          prof: taper(0.75),
+        }),
+        m
+      )
+    );
+    // Helai samping melengkung ke depan pipi
+    g.add(
+      HM(
+        strandGeo([P(0.32 * PI, s * 0.96, 0.54), P(0.5 * PI, s * 0.94, 0.552), P(0.65 * PI, s * 0.84, 0.535)], {
+          w: 0.075,
+          d: 0.026,
+          prof: taper(0.65),
+        }),
+        m
+      )
+    );
+  }
+  ctx.attach(ctx.rig.head, g);
+}
+
+// 3. Darek Perak (Darek Hair - 01:02)
+function hairDarekPerak(ctx: BuildContext) {
+  const m = hairMat(ctx.runtime, '#d9e7f7'),
+    g = new THREE.Group();
+  g.add(HM(helmet(hairline(0.32 * PI, 0.58 * PI, 0.72 * PI, 0.78)), m));
+  // Poni berlapis menyapu miring ke kanan & kiri
+  for (const [az, sweep, end] of [
+    [-0.58, 0.18, 0.46],
+    [-0.24, 0.24, 0.45],
+    [0.06, 0.26, 0.43],
+    [0.36, 0.14, 0.46],
+    [0.62, 0.08, 0.47],
+  ]) {
+    g.add(
+      HM(
+        strandGeo([P(0.14 * PI, az, 0.53), P(0.31 * PI, az + sweep * 0.5, 0.562), P(end * PI, az + sweep, 0.564)], {
+          w: 0.1,
+          d: 0.032,
+          prof: taper(0.7),
+        }),
+        m
+      )
+    );
+  }
+  // Jumbai pelipis mekar khas Darek & ujung tengkuk
+  for (const s of [-1, 1]) {
+    g.add(HM(spikeGeo(P(0.3 * PI, s * 1.15, 0.51), P(0.42 * PI, s * 1.42, 0.7), 0.125, 0.06, s * 1.3), m));
+    g.add(HM(spikeGeo(P(0.48 * PI, s * 1.25, 0.51), P(0.6 * PI, s * 1.42, 0.68), 0.11, 0.055, s * 1.35), m));
+    g.add(
+      HM(
+        strandGeo([P(0.34 * PI, s * 0.9, 0.54), P(0.5 * PI, s * 0.88, 0.555), P(0.64 * PI, s * 0.84, 0.54)], {
+          w: 0.072,
+          d: 0.028,
+          prof: taper(0.6),
+        }),
+        m
+      )
+    );
+  }
+  g.add(HM(spikeGeo(P(0.44 * PI, PI - 0.18, 0.5), P(0.58 * PI, PI - 0.25, 0.7), 0.13, 0.06, PI), m));
+  g.add(HM(spikeGeo(P(0.56 * PI, PI + 0.15, 0.5), P(0.7 * PI, PI + 0.2, 0.67), 0.125, 0.055, PI), m));
+  ctx.attach(ctx.rig.head, g);
+}
+
+// 4. Jambul Cokelat Sp (Brown Hair Sp - 01:14)
+function hairJambulCokelat(ctx: BuildContext) {
+  const m = hairMat(ctx.runtime, '#5e3f30'),
+    g = new THREE.Group();
+  const side = hairline(0.31 * PI, 0.56 * PI, 0.69 * PI, 0.58);
+  g.add(
+    HM(
+      helmet((az) => {
+        const a = Math.abs(wrapAz(az));
+        return a < 0.48 ? lerp(0.39 * PI, 0.31 * PI, smooth(0, 0.48, a)) : side(az);
+      }),
+      m
+    )
+  );
+  // Jambul tinggi kokoh menyapu sedikit ke belakang (seperti 01:14 video)
+  g.add(
+    HM(
+      paramSheet(
+        (u, v) => {
+          const az = PI + u * TAU;
+          const y = lerp(1.08, 0.14, v);
+          const rr = 0.46 * Math.pow(v, 1.18) * (1 + 0.06 * Math.cos(az * 5) * v);
+          return V3(Math.sin(az) * rr, y, Math.cos(az) * rr - 0.11 * (1 - v));
+        },
+        60,
+        24
+      ),
+      m
+    )
+  );
+  for (const s of [-1, 1]) {
+    g.add(
+      HM(
+        strandGeo([P(0.41 * PI, s * 1.18, 0.532), P(0.53 * PI, s * 1.12, 0.545), P(0.63 * PI, s * 1.05, 0.535)], {
+          w: 0.062,
+          d: 0.025,
+          prof: taper(0.75),
+        }),
+        m
+      )
+    );
+  }
+  ctx.attach(ctx.rig.head, g);
+}
+
+// 5. Kuncir Pirang Jn (Blonde Hair Jn - 01:27)
+function hairKuncirPirangJn(ctx: BuildContext) {
+  const m = hairMat(ctx.runtime, '#e2c16a'),
+    tieMat = toon(ctx.runtime, '#2b2430'),
+    g = new THREE.Group();
+  g.add(HM(helmet(hairline(0.3 * PI, 0.56 * PI, 0.67 * PI, 0.68)), m));
+  // Poni ikonik melengkung anggun dari garis rambut dahi menyamping kanan (01:27 video)
+  g.add(
+    HM(
+      strandGeo(
+        [
+          P(0.14 * PI, 0.04, 0.53),
+          P(0.26 * PI, 0.14, 0.575),
+          V3(0.14, 0.14, 0.565),
+          V3(0.22, -0.08, 0.55),
+          V3(0.25, -0.34, 0.48),
+        ],
+        {
+          w: 0.12,
+          d: 0.055,
+          ref: V3(0, 0, 1),
+          seg: 24,
+          prof: (t) => (t < 0.25 ? 0.55 + 1.8 * t : Math.pow(Math.max(0.06, (1 - t) / 0.75), 0.72)),
+        }
+      ),
+      m
+    )
+  );
+  // Helai poni halus kiri & jambang samping rapi
+  g.add(
+    HM(
+      strandGeo([P(0.18 * PI, -0.08, 0.53), P(0.3 * PI, -0.32, 0.555), P(0.42 * PI, -0.56, 0.548)], {
+        w: 0.075,
+        d: 0.024,
+        prof: taper(0.75),
+      }),
+      m
+    )
+  );
+  for (const s of [-1, 1]) {
+    g.add(
+      HM(
+        strandGeo([P(0.36 * PI, s * 1.06, 0.535), P(0.49 * PI, s * 1.04, 0.548), P(0.61 * PI, s * 0.98, 0.535)], {
+          w: 0.055,
+          d: 0.022,
+          prof: taper(0.75),
+        }),
+        m
+      )
+    );
+  }
+  // Kuncir kecil di belakang kepala
+  const base = P(0.38 * PI, PI, 0.54);
+  const tail = new THREE.Group();
+  tail.position.copy(base);
+  g.add(tail);
+  tail.add(
+    HM(
+      strandGeo(
+        [V3(0, 0, 0), V3(0, 0.04, -0.18), V3(0, -0.18, -0.25), V3(0, -0.44, -0.2)],
+        { w: 0.1, d: 0.085, ref: ZAXIS, seg: 20, prof: (t) => (t < 0.2 ? 0.6 + 2 * t : Math.pow(1 - t, 0.75)) }
+      ),
+      m
+    )
+  );
+  const tie = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.024, 8, 16), tieMat);
+  faceDir(tie, V3(0, 0.25, -1));
+  tail.add(tie);
+  ctx.attach(ctx.rig.head, g);
+  ctx.anim((t) => {
+    tail.rotation.z = Math.sin(t * 1.7) * 0.06;
+  });
+}
+
+// 6. Jabrik Biru Langit (Blue Hair Shs - 01:40)
+function hairJabrikBiru(ctx: BuildContext) {
+  const m = hairMat(ctx.runtime, '#54a9ea'),
+    g = new THREE.Group();
+  g.add(HM(helmet(hairline(0.31 * PI, 0.56 * PI, 0.69 * PI, 0.74)), m));
+  // Puncak jabrik menyapu ke atas & belakang
+  const spikes: [number, number, number, number][] = [
+    [0.05, PI - 0.1, 0.56, 0.15],
+    [0.14, PI + 0.35, 0.54, 0.14],
+    [0.14, PI - 0.45, 0.54, 0.14],
+    [0.24, PI, 0.52, 0.14],
+    [0.28, PI + 0.65, 0.48, 0.13],
+    [0.28, PI - 0.65, 0.48, 0.13],
+    [0.18, 1.35, 0.46, 0.13],
+    [0.18, -1.35, 0.46, 0.13],
+    [0.36, 1.55, 0.42, 0.115],
+    [0.36, -1.55, 0.42, 0.115],
+    [0.44, PI, 0.42, 0.125],
+  ];
+  for (const [th, az, len, rad] of spikes) {
+    g.add(
+      HM(
+        spikeGeo(P(th * PI, az, 0.38), P(Math.max(0.02, th - 0.05) * PI, az + (az >= 0 ? 0.08 : -0.08), 0.54 + len), rad, rad * 0.55, az),
+        m
+      )
+    );
+  }
+  for (const [az, end, sw] of [
+    [-0.58, 0.46, -0.14],
+    [-0.25, 0.49, 0.12],
+    [0.08, 0.47, 0.18],
+    [0.42, 0.48, 0.16],
+  ]) {
+    g.add(
+      HM(
+        strandGeo([P(0.16 * PI, az, 0.525), P(0.32 * PI, az + sw * 0.5, 0.558), P(end * PI, az + sw, 0.562)], {
+          w: 0.1,
+          d: 0.032,
+          prof: taper(0.7),
+        }),
+        m
+      )
+    );
+  }
+  ctx.attach(ctx.rig.head, g);
+}
+
+// 7. Belah Hijau Oh (Green Hair Oh - 01:46)
+function hairBelahHijau(ctx: BuildContext) {
+  const m = hairMat(ctx.runtime, '#216944'),
+    g = new THREE.Group();
+  g.add(HM(helmet(hairline(0.32 * PI, 0.56 * PI, 0.7 * PI, 0.76)), m));
+  // Dua jambul belah ringan di mahkota atas
+  for (const s of [-1, 1]) {
+    g.add(HM(spikeGeo(P(0.1 * PI, s * 0.5, 0.46), P(0.06 * PI, s * 0.9, 0.72), 0.135, 0.06, s * 0.7), m));
+    // Poni belah tengah membentuk tirai M-shape
+    g.add(
+      HM(
+        strandGeo([P(0.14 * PI, s * 0.06, 0.535), P(0.31 * PI, s * 0.32, 0.56), P(0.49 * PI, s * 0.5, 0.556)], {
+          w: 0.115,
+          d: 0.032,
+          prof: taper(0.68),
+        }),
+        m
+      )
+    );
+    g.add(
+      HM(
+        strandGeo([P(0.2 * PI, s * 0.48, 0.53), P(0.38 * PI, s * 0.72, 0.555), P(0.58 * PI, s * 0.85, 0.54)], {
+          w: 0.088,
+          d: 0.028,
+          prof: taper(0.65),
+        }),
+        m
+      )
+    );
+  }
+  g.add(HM(spikeGeo(P(0.45 * PI, PI, 0.5), P(0.62 * PI, PI, 0.64), 0.13, 0.05, PI), m));
+  ctx.attach(ctx.rig.head, g);
+}
+
+// 8. Tirai Perak Shb (Gray Hair Shb - 01:59)
+function hairTiraiPerak(ctx: BuildContext) {
+  const m = hairMat(ctx.runtime, '#9ca3af'),
+    g = new THREE.Group();
+  // Bob tirai berlapis bervolume menyelimuti samping wajah & belakang (01:59 video)
+  const cut = (az: number) => {
+    const a = Math.abs(wrapAz(az));
+    return lerp(0.32 * PI, 0.73 * PI, smooth(0.55, 1.05, a));
+  };
+  g.add(
+    HM(
+      paramSheet(
+        (u, v) => {
+          const az = PI + u * TAU,
+            a = Math.abs(wrapAz(az));
+          return P(v * cut(az), az, 0.545 + 0.015 * Math.sin(v * PI) + 0.085 * Math.pow(v, 2.0) * smooth(0.5, 1.15, a));
+        },
+        72,
+        22
+      ),
+      m
+    )
+  );
+  // Tirai poni tebal terbelah asimetris di depan
+  for (const s of [-1, 1]) {
+    g.add(
+      HM(
+        strandGeo(
+          [P(0.11 * PI, s * 0.06, 0.538), P(0.31 * PI, s * 0.36, 0.578), P(0.55 * PI, s * 0.62, 0.582)],
+          { w: 0.135, d: 0.038, prof: taper(0.55) }
+        ),
+        m
+      )
+    );
+    g.add(
+      HM(
+        strandGeo(
+          [P(0.18 * PI, s * 0.42, 0.54), V3(s * 0.5, 0.04, 0.32), V3(s * 0.52, -0.34, 0.22)],
+          { w: 0.13, d: 0.042, prof: taper(0.5), seg: 16 }
+        ),
+        m
+      )
+    );
+  }
+  ctx.attach(ctx.rig.head, g);
+}
+
+// 9. Runcing Cokelat Fm (Brown Hair Fm - 02:11)
+function hairRuncingCokelat(ctx: BuildContext) {
+  const m = hairMat(ctx.runtime, '#884a2d'),
+    g = new THREE.Group();
+  g.add(HM(helmet(hairline(0.31 * PI, 0.55 * PI, 0.69 * PI, 0.74)), m));
+  const tufts: [number, number, number][] = [
+    [0.08, 0.2, 0.3],
+    [0.14, 1.1, 0.34],
+    [0.14, -1.1, 0.34],
+    [0.24, 2.1, 0.35],
+    [0.24, -2.1, 0.35],
+    [0.22, PI, 0.36],
+    [0.36, 1.55, 0.3],
+    [0.36, -1.55, 0.3],
+    [0.44, PI - 0.5, 0.3],
+    [0.44, PI + 0.5, 0.3],
+  ];
+  for (const [th, az, len] of tufts) {
+    g.add(HM(spikeGeo(P(th * PI, az, 0.44), P(Math.max(0.02, th - 0.04) * PI, az, 0.53 + len), 0.115, 0.055, az), m));
+  }
+  for (const [az, end] of [
+    [-0.5, 0.45],
+    [-0.18, 0.46],
+    [0.18, 0.46],
+    [0.5, 0.45],
+  ]) {
+    g.add(
+      HM(
+        strandGeo([P(0.18 * PI, az, 0.525), P(0.32 * PI, az + 0.04, 0.555), P(end * PI, az + 0.06, 0.556)], {
+          w: 0.095,
+          d: 0.028,
+          prof: taper(0.75),
+        }),
+        m
+      )
+    );
+  }
+  ctx.attach(ctx.rig.head, g);
+}
+
+// 10. Poni Salmon Lembut (Light Brown Hair - 02:30)
+function hairPoniSalmon(ctx: BuildContext) {
+  const m = hairMat(ctx.runtime, '#df9d8c'),
+    g = new THREE.Group();
+  const cut = (az: number) => {
+    const a = Math.abs(wrapAz(az));
+    return lerp(0.33 * PI, 0.72 * PI, smooth(0.68, 1.25, a));
+  };
+  g.add(
+    HM(
+      paramSheet(
+        (u, v) => {
+          const az = PI + u * TAU,
+            a = Math.abs(wrapAz(az));
+          return P(v * cut(az), az, 0.54 + 0.014 * Math.sin(v * PI) + 0.062 * Math.pow(v, 2.2) * smooth(0.65, 1.25, a));
+        },
+        72,
+        22
+      ),
+      m
+    )
+  );
+  // Poni lembut menyebar rapi di dahi + jambang runcing ke pipi
+  for (const [az, end, sw] of [
+    [-0.64, 0.44, -0.06],
+    [-0.34, 0.46, -0.04],
+    [-0.04, 0.44, 0.05],
+    [0.26, 0.46, 0.08],
+    [0.56, 0.45, 0.1],
+  ]) {
+    g.add(
+      HM(
+        strandGeo([P(0.14 * PI, az, 0.528), P(0.3 * PI, az + sw * 0.5, 0.556), P(end * PI, az + sw, 0.558)], {
+          w: 0.095,
+          d: 0.028,
+          prof: taper(0.72),
+        }),
+        m
+      )
+    );
+  }
+  for (const s of [-1, 1]) {
+    g.add(
+      HM(
+        strandGeo([P(0.3 * PI, s * 0.94, 0.545), V3(s * 0.5, -0.14, 0.25), V3(s * 0.46, -0.42, 0.22)], {
+          w: 0.09,
+          d: 0.032,
+          prof: taper(0.6),
+          seg: 14,
+        }),
+        m
+      )
+    );
+  }
+  ctx.attach(ctx.rig.head, g);
+}
+
+// 11. Kuncir Pirang Rapi (Tied Hair - 02:42)
+function hairKuncirPirangRapi(ctx: BuildContext) {
+  const m = hairMat(ctx.runtime, '#c9a679'),
+    tieMat = toon(ctx.runtime, '#4a85b5'),
+    g = new THREE.Group();
+  g.add(HM(helmet(hairline(0.32 * PI, 0.56 * PI, 0.65 * PI, 0.74)), m));
+  // Poni belah rapi berbingkai di kedua pelipis (02:42 video)
+  for (const s of [-1, 1]) {
+    g.add(
+      HM(
+        strandGeo([P(0.14 * PI, s * 0.08, 0.532), P(0.3 * PI, s * 0.36, 0.556), P(0.48 * PI, s * 0.56, 0.552)], {
+          w: 0.11,
+          d: 0.03,
+          prof: taper(0.68),
+        }),
+        m
+      )
+    );
+    g.add(
+      HM(
+        strandGeo([P(0.28 * PI, s * 0.9, 0.538), P(0.48 * PI, s * 0.92, 0.548), P(0.66 * PI, s * 0.86, 0.532)], {
+          w: 0.068,
+          d: 0.025,
+          prof: taper(0.65),
+        }),
+        m
+      )
+    );
+  }
+  // Kuncir belakang sedang diikat karet biru lembut
+  const base = P(0.37 * PI, PI, 0.54);
+  const tail = new THREE.Group();
+  tail.position.copy(base);
+  g.add(tail);
+  tail.add(
+    HM(
+      strandGeo(
+        [V3(0, 0, 0), V3(0, 0.06, -0.18), V3(0, -0.16, -0.26), V3(0, -0.48, -0.22)],
+        { w: 0.11, d: 0.095, ref: ZAXIS, seg: 22, prof: (t) => (t < 0.22 ? 0.55 + 2 * t : Math.pow(1 - t, 0.72)) }
+      ),
+      m
+    )
+  );
+  const tie = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.025, 8, 18), tieMat);
+  faceDir(tie, V3(0, 0.3, -1));
+  tail.add(tie);
+  ctx.attach(ctx.rig.head, g);
+  ctx.anim((t) => {
+    tail.rotation.z = Math.sin(t * 1.7) * 0.08;
+    tail.rotation.x = Math.sin(t * 1.2) * 0.04;
+  });
 }
 
 /* =====================================================================
@@ -4851,6 +5452,8 @@ export const AVATAR_BUILDERS: Record<string, (ctx: BuildContext) => void> = {
   r5: hairKerudung,
   r6: hairPitaSilang,
   r7: hairBobClaire,
+  r8: hairBelahTengah,
+  r9: hairPoniAkon,
   rx1: hairTandukEmas,
   rx2: hairHime,
   rx3: hairJambul,
@@ -4862,6 +5465,15 @@ export const AVATAR_BUILDERS: Record<string, (ctx: BuildContext) => void> = {
   rx9: hairOmbakPink,
   rx10: hairBobBiru,
   rx11: hairAfroHijau,
+  rx12: hairDarekPerak,
+  rx13: hairJambulCokelat,
+  rx14: hairKuncirPirangJn,
+  rx15: hairJabrikBiru,
+  rx16: hairBelahHijau,
+  rx17: hairTiraiPerak,
+  rx18: hairRuncingCokelat,
+  rx19: hairPoniSalmon,
+  rx20: hairKuncirPirangRapi,
   b1: bajuKaos,
   b2: bajuKemeja,
   b3: bajuHoodie,

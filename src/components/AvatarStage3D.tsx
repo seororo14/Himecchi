@@ -122,10 +122,10 @@ export const AvatarStage3D = React.forwardRef<AvatarStage3DHandle, AvatarStage3D
         const rt: SceneRuntime = createSceneRuntime();
         const scene = new THREE.Scene();
         const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
-        camera.position.set(1.1, 1.6, 6.2);
+        camera.position.set(1.02, 1.46, 5.7);
 
         const controls = new OrbitControls(camera, renderer.domElement);
-        controls.target.set(0, 1.18, 0);
+        controls.target.set(0, 1.05, 0);
         controls.enableDamping = true;
         controls.enablePan = false;
         controls.minDistance = 2.6;
@@ -179,8 +179,8 @@ export const AvatarStage3D = React.forwardRef<AvatarStage3DHandle, AvatarStage3D
         blob.position.y = 0.005;
         scene.add(blob);
 
-        // Tubuh dasar chibi
-        const HEAD_Y = 1.62;
+        // Tubuh dasar chibi proporsional Seal Online (~2.5x rasio kepala ke tinggi badan)
+        const HEAD_Y = 1.5;
         const HEAD_R = 0.5;
         const skinMat = sharedMat(toon(rt, '#f6d2a8'));
         const shoeMat = sharedMat(toon(rt, '#33395a'));
@@ -213,9 +213,11 @@ export const AvatarStage3D = React.forwardRef<AvatarStage3DHandle, AvatarStage3D
         const root = new THREE.Group();
         scene.add(root);
         const body = new THREE.Group();
+        body.scale.setScalar(1.06);
         root.add(body);
         const head = new THREE.Group();
         head.position.y = HEAD_Y;
+        head.scale.setScalar(0.74);
         body.add(head);
 
         head.add(new THREE.Mesh(new THREE.SphereGeometry(HEAD_R, 48, 32), skinMat));
@@ -233,7 +235,7 @@ export const AvatarStage3D = React.forwardRef<AvatarStage3DHandle, AvatarStage3D
         face.renderOrder = 1;
         head.add(face);
         const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.074, 0.16, 16), skinMat);
-        neck.position.y = 1.115;
+        neck.position.y = 1.105;
         body.add(neck);
 
         const arms: THREE.Group[] = [];
@@ -278,6 +280,7 @@ export const AvatarStage3D = React.forwardRef<AvatarStage3DHandle, AvatarStage3D
         const equipped: Partial<Record<AvatarSlot, EquippedSlotRecord>> = {};
         let lastEyeHex = '';
         let lastFaceStyle = '';
+        let lastFaceGender = '';
         let lastSkinId = '';
 
         const unequipSlot = (slot: AvatarSlot) => {
@@ -305,15 +308,21 @@ export const AvatarStage3D = React.forwardRef<AvatarStage3DHandle, AvatarStage3D
         const applyState = (cfg: AvatarConfig, prev: AvatarStage3DProps['preview']) => {
           const eyeHex = cfg.colors.mata || '#5b3a29';
           const faceStyle = cfg.colors.faceStyle || 'normal';
-          if (eyeHex !== lastEyeHex || faceStyle !== lastFaceStyle) {
-            drawFaceCanvas(faceCanvasO, eyeHex, 'open', faceStyle);
-            drawFaceCanvas(faceCanvasC, eyeHex, 'closed', faceStyle);
-            drawFaceCanvas(faceCanvasH, eyeHex, 'happy', faceStyle);
+          const faceGender = cfg.colors.faceGender || 'female';
+          if (
+            eyeHex !== lastEyeHex ||
+            faceStyle !== lastFaceStyle ||
+            faceGender !== lastFaceGender
+          ) {
+            drawFaceCanvas(faceCanvasO, eyeHex, 'open', faceStyle, faceGender);
+            drawFaceCanvas(faceCanvasC, eyeHex, 'closed', faceStyle, faceGender);
+            drawFaceCanvas(faceCanvasH, eyeHex, 'happy', faceStyle, faceGender);
             faceTexO.needsUpdate = true;
             faceTexC.needsUpdate = true;
             faceTexH.needsUpdate = true;
             lastEyeHex = eyeHex;
             lastFaceStyle = faceStyle;
+            lastFaceGender = faceGender;
           }
 
           const skinId = getEffectiveSlotId(cfg, prev, 'kulit');

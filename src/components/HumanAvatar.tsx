@@ -36,6 +36,8 @@ export const HumanAvatar: React.FC<HumanAvatarProps> = ({
   const pantsColor = avatar.colors.celana || pantsItem?.color || '#2c3e75';
 
   const eyeColor = avatar.colors.mata || '#5b3a29';
+  const isMaleFace = avatar.colors.faceGender === 'male';
+  const faceStyle = avatar.colors.faceStyle || 'normal';
   const hasDragonMask = avatar.outfit.kepala === 'kx1';
   const hasHeadCrown = avatar.outfit.kepala === 'k2';
   const hasHeadCap = avatar.outfit.kepala === 'k1';
@@ -111,54 +113,79 @@ export const HumanAvatar: React.FC<HumanAvatarProps> = ({
             />
           )}
 
-          {/* Mata */}
-          {avatar.colors.faceStyle === 'emoticon' ? (
+          {/* Alis */}
+          {isMaleFace && faceStyle === 'vampire' ? (
             <>
-              <circle cx="51" cy="42" r="2.8" fill="#21181c" />
-              <circle cx="69" cy="42" r="2.8" fill="#21181c" />
-              <circle cx="50.2" cy="41.2" r="0.9" fill="#ffffff" />
-              <circle cx="68.2" cy="41.2" r="0.9" fill="#ffffff" />
+              <line x1="45" y1="34" x2="55" y2="37.5" stroke="#1d1216" strokeWidth="2.4" strokeLinecap="round" />
+              <line x1="75" y1="34" x2="65" y2="37.5" stroke="#1d1216" strokeWidth="2.4" strokeLinecap="round" />
+            </>
+          ) : isMaleFace ? (
+            <>
+              <line x1="46" y1="35.5" x2="55" y2="36" stroke="#2b1b1c" strokeWidth="2" strokeLinecap="round" />
+              <line x1="74" y1="35.5" x2="65" y2="36" stroke="#2b1b1c" strokeWidth="2" strokeLinecap="round" />
+            </>
+          ) : null}
+
+          {/* Mata */}
+          {faceStyle === 'emoticon' ? (
+            <>
+              <circle cx="51" cy="42" r={isMaleFace ? 2.1 : 2.8} fill="#21181c" />
+              <circle cx="69" cy="42" r={isMaleFace ? 2.1 : 2.8} fill="#21181c" />
+              <circle cx="50.3" cy="41.2" r="0.8" fill="#ffffff" />
+              <circle cx="68.3" cy="41.2" r="0.8" fill="#ffffff" />
             </>
           ) : (
             <>
               <circle
                 cx="51"
                 cy="42"
-                r="4"
+                r={isMaleFace ? 3.5 : 4}
                 fill={
-                  avatar.colors.faceStyle === 'vampire'
+                  faceStyle === 'vampire'
                     ? '#cf2338'
-                    : avatar.colors.faceStyle === 'cat'
-                    ? '#2ca8ea'
+                    : faceStyle === 'cat'
+                    ? isMaleFace
+                      ? '#d47f2a'
+                      : '#2ca8ea'
                     : eyeColor
                 }
               />
               <circle
                 cx="69"
                 cy="42"
-                r="4"
+                r={isMaleFace ? 3.5 : 4}
                 fill={
-                  avatar.colors.faceStyle === 'vampire'
+                  faceStyle === 'vampire'
                     ? '#cf2338'
-                    : avatar.colors.faceStyle === 'cat'
-                    ? '#2ca8ea'
+                    : faceStyle === 'cat'
+                    ? isMaleFace
+                      ? '#d47f2a'
+                      : '#2ca8ea'
                     : eyeColor
                 }
               />
-              <circle cx="50" cy="40.5" r="1.3" fill="#ffffff" />
-              <circle cx="68" cy="40.5" r="1.3" fill="#ffffff" />
+              <circle cx="50" cy="40.5" r="1.2" fill="#ffffff" />
+              <circle cx="68" cy="40.5" r="1.2" fill="#ffffff" />
             </>
           )}
 
           {/* Pipi & mulut */}
-          <ellipse cx="45" cy="48" rx="3.5" ry="2" fill="#fb7185" opacity="0.45" />
-          <ellipse cx="75" cy="48" rx="3.5" ry="2" fill="#fb7185" opacity="0.45" />
+          {(!isMaleFace || faceStyle === 'emoticon' || faceStyle === 'cat') && (
+            <>
+              <ellipse cx="45" cy="48" rx="3.5" ry="2" fill="#fb7185" opacity={isMaleFace ? 0.25 : 0.45} />
+              <ellipse cx="75" cy="48" rx="3.5" ry="2" fill="#fb7185" opacity={isMaleFace ? 0.25 : 0.45} />
+            </>
+          )}
           {mood === 'worried' ? (
             <path d="M54 55 Q60 51 66 55" fill="none" stroke="#881337" strokeWidth="2.2" strokeLinecap="round" />
-          ) : avatar.colors.faceStyle === 'emoticon' ? (
+          ) : faceStyle === 'emoticon' ? (
             <line x1="56" y1="53" x2="64" y2="53" stroke="#3a2429" strokeWidth="2" strokeLinecap="round" />
-          ) : avatar.colors.faceStyle === 'cat' ? (
+          ) : faceStyle === 'cat' ? (
             <path d="M54 52 Q57 56 60 52 Q63 56 66 52" fill="none" stroke="#4f282e" strokeWidth="2" strokeLinecap="round" />
+          ) : isMaleFace && faceStyle === 'vampire' ? (
+            <path d="M55 54 Q60 51.5 65 54" fill="none" stroke="#4a252a" strokeWidth="2" strokeLinecap="round" />
+          ) : isMaleFace ? (
+            <line x1="56" y1="53" x2="64" y2="53" stroke="#5a2d33" strokeWidth="2" strokeLinecap="round" />
           ) : (
             <path d="M55 53 Q60 56 65 53" fill="none" stroke="#68353b" strokeWidth="2" strokeLinecap="round" />
           )}

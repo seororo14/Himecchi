@@ -1,6 +1,7 @@
 import {
   AvatarColors,
   AvatarConfig,
+  AvatarFaceGender,
   AvatarFaceStyle,
   AvatarOutfit,
   AvatarSlot,
@@ -45,6 +46,7 @@ export const DEFAULT_AVATAR_OUTFIT: AvatarOutfit = {
 };
 
 export const VALID_FACE_STYLES: AvatarFaceStyle[] = ['normal', 'emoticon', 'cat', 'vampire'];
+export const VALID_FACE_GENDERS: AvatarFaceGender[] = ['female', 'male'];
 
 export const DEFAULT_AVATAR_COLORS: AvatarColors = {
   rambut: '#4a3026',
@@ -52,6 +54,7 @@ export const DEFAULT_AVATAR_COLORS: AvatarColors = {
   celana: null,
   mata: '#5b3a29',
   faceStyle: 'normal',
+  faceGender: 'female',
 };
 
 export const DEFAULT_AVATAR_CONFIG: AvatarConfig = {
@@ -206,6 +209,10 @@ export function migrateLegacyAvatarConfig(raw: unknown): AvatarConfig {
         typeof c.faceStyle === 'string' && VALID_FACE_STYLES.includes(c.faceStyle as AvatarFaceStyle)
           ? (c.faceStyle as AvatarFaceStyle)
           : DEFAULT_AVATAR_COLORS.faceStyle,
+      faceGender:
+        typeof c.faceGender === 'string' && VALID_FACE_GENDERS.includes(c.faceGender as AvatarFaceGender)
+          ? (c.faceGender as AvatarFaceGender)
+          : DEFAULT_AVATAR_COLORS.faceGender,
     };
     return { outfit, colors };
   }
@@ -375,6 +382,11 @@ export function setAvatarColor(
       hex && VALID_FACE_STYLES.includes(hex as AvatarFaceStyle)
         ? (hex as AvatarFaceStyle)
         : DEFAULT_AVATAR_COLORS.faceStyle;
+  } else if (target === 'faceGender') {
+    nextColors.faceGender =
+      hex && VALID_FACE_GENDERS.includes(hex as AvatarFaceGender)
+        ? (hex as AvatarFaceGender)
+        : DEFAULT_AVATAR_COLORS.faceGender;
   } else if (target === 'baju') {
     nextColors.baju = hex;
   } else if (target === 'celana') {

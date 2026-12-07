@@ -28,12 +28,15 @@ export type AvatarOutfit = Record<AvatarSlot, string>;
 
 export type AvatarFaceStyle = 'normal' | 'emoticon' | 'cat' | 'vampire';
 
+export type AvatarFaceGender = 'female' | 'male';
+
 export interface AvatarColors {
   rambut: string;
   baju: string | null;
   celana: string | null;
   mata: string;
   faceStyle: AvatarFaceStyle;
+  faceGender: AvatarFaceGender;
 }
 
 export interface AvatarConfig {

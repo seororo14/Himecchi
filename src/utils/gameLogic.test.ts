@@ -201,23 +201,36 @@ test('3D Avatar shop catalog migrates all legacy items, validates purchases, equ
   assert.equal(colored.avatar.colors.rambut, '#e11d48');
 
   assert.equal(migrated2dAvatar.colors.faceStyle, 'normal');
+  assert.equal(migrated2dAvatar.colors.faceGender, 'female');
   const emoticonStyled = setAvatarColor(colored, 'faceStyle', 'emoticon');
   assert.equal(emoticonStyled.avatar.colors.faceStyle, 'emoticon');
   const invalidStyled = setAvatarColor(emoticonStyled, 'faceStyle', 'unknown');
   assert.equal(invalidStyled.avatar.colors.faceStyle, 'normal');
+  const maleFaced = setAvatarColor(colored, 'faceGender', 'male');
+  assert.equal(maleFaced.avatar.colors.faceGender, 'male');
+  const invalidGender = setAvatarColor(maleFaced, 'faceGender', 'robot');
+  assert.equal(invalidGender.avatar.colors.faceGender, 'female');
 
-  for (const id of ['r6', 'r7']) {
+  for (const id of ['r6', 'r7', 'r8', 'r9']) {
     const found = AVATAR_ITEMS.rambut.find((r) => r.id === id);
-    assert.ok(found, `Free female hair ${id} must exist in AVATAR_ITEMS.rambut`);
+    assert.ok(found, `Free hair ${id} must exist in AVATAR_ITEMS.rambut`);
     assert.equal(found.price, 0);
   }
-  for (const id of ['rx5', 'rx6', 'rx7', 'rx8', 'rx9', 'rx10', 'rx11']) {
+  for (const id of [
+    'rx5', 'rx6', 'rx7', 'rx8', 'rx9', 'rx10', 'rx11',
+    'rx12', 'rx13', 'rx14', 'rx15', 'rx16', 'rx17', 'rx18', 'rx19', 'rx20',
+  ]) {
     const found = AVATAR_ITEMS.rambut.find((r) => r.id === id);
-    assert.ok(found, `Exclusive female hair ${id} must exist in AVATAR_ITEMS.rambut`);
+    assert.ok(found, `Exclusive hair ${id} must exist in AVATAR_ITEMS.rambut`);
     assert.equal(found.exclusive, true);
     assert.ok(found.fixedColor, `${id} should have fixedColor`);
     assert.ok(found.price >= 75 && found.price <= 150, `${id} price must fit economy`);
   }
+  assert.equal(
+    AVATAR_ITEMS.rambut.filter((r) => r.id.startsWith('rx1') && Number(r.id.slice(2)) >= 12).every((r) => !/afro/i.test(r.name)),
+    true,
+    'Male hairstyles batch must exclude Afro hairstyle'
+  );
 
   const newOutfitIds = ['bx5', 'bx6', 'bx7', 'bx8', 'bx9'];
   for (const id of newOutfitIds) {

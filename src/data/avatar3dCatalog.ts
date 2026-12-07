@@ -1,4 +1,5 @@
 import {
+  AvatarFaceGender,
   AvatarFaceStyle,
   AvatarMainCategory,
   AvatarRarity,
@@ -84,6 +85,15 @@ export const EYE_COLORS: [string, string][] = [
   ['#8a52c9', 'Ungu'],
 ];
 
+export const FACE_GENDERS: {
+  id: AvatarFaceGender;
+  label: string;
+  icon: string;
+}[] = [
+  { id: 'female', label: 'Perempuan', icon: '👧' },
+  { id: 'male', label: 'Laki-laki', icon: '👦' },
+];
+
 export const FACE_STYLES: {
   id: AvatarFaceStyle;
   label: string;
@@ -92,7 +102,7 @@ export const FACE_STYLES: {
 }[] = [
   { id: 'normal', label: 'Normal', icon: '😊', desc: 'Mata anime ekspresif khas gaya Seal' },
   { id: 'emoticon', label: 'Emoticon', icon: '😶', desc: 'Mata bulat mungil lucu dengan tawa > <' },
-  { id: 'cat', label: 'Kucing', icon: '😺', desc: 'Mata biru manis dengan senyum kucing :3' },
+  { id: 'cat', label: 'Kucing', icon: '😺', desc: 'Mata manis dengan ekspresi kucing :3' },
   { id: 'vampire', label: 'Vampire', icon: '🧛', desc: 'Tatapan merah tajam penuh karisma' },
 ];
 
@@ -114,6 +124,8 @@ export const AVATAR_ITEMS: Record<AvatarSlot, AvatarShopCatalogItem[]> = {
     { id: 'r5', slot: 'rambut', name: 'Kerudung', icon: '🧕', price: 0, legacyIds: ['hair_5'] },
     { id: 'r6', slot: 'rambut', name: 'Kuncir Pita Silang', icon: '🎀', price: 0 },
     { id: 'r7', slot: 'rambut', name: 'Bob Sleek Claire', icon: '👩', price: 0 },
+    { id: 'r8', slot: 'rambut', name: 'Belah Tengah Rapi', icon: '🧑', price: 0 },
+    { id: 'r9', slot: 'rambut', name: 'Poni Pendek Akon', icon: '👦', price: 0 },
     {
       id: 'rx1',
       slot: 'rambut',
@@ -238,6 +250,105 @@ export const AVATAR_ITEMS: Record<AvatarSlot, AvatarShopCatalogItem[]> = {
       rarity: 'epik',
       fixedColor: '#4f8c42',
       desc: 'Rambut afro rimbun berbentuk mahkota daun hijau yang unik dan ikonik.',
+    },
+    {
+      id: 'rx12',
+      slot: 'rambut',
+      name: 'Darek Perak',
+      icon: '❄️',
+      exclusive: true,
+      price: 95,
+      rarity: 'langka',
+      fixedColor: '#d9e7f7',
+      desc: 'Gaya rambut ikonik Darek berwarna putih perak berhelai lembut dan jambul samping.',
+    },
+    {
+      id: 'rx13',
+      slot: 'rambut',
+      name: 'Jambul Cokelat Sp',
+      icon: '🦅',
+      exclusive: true,
+      price: 85,
+      rarity: 'langka',
+      fixedColor: '#5e3f30',
+      desc: 'Jambul tinggi cokelat menyapu ke atas yang gagah dan penuh percaya diri.',
+    },
+    {
+      id: 'rx14',
+      slot: 'rambut',
+      name: 'Kuncir Pirang Jn',
+      icon: '🌟',
+      exclusive: true,
+      price: 105,
+      rarity: 'epik',
+      fixedColor: '#e2c16a',
+      desc: 'Rambut pirang berponi tebal melengkung di dahi dengan kuncir kecil di belakang.',
+    },
+    {
+      id: 'rx15',
+      slot: 'rambut',
+      name: 'Jabrik Biru Langit',
+      icon: '⚡',
+      exclusive: true,
+      price: 95,
+      rarity: 'langka',
+      fixedColor: '#54a9ea',
+      desc: 'Rambut biru cerah berdiri lancip ke atas penuh semangat petualang.',
+    },
+    {
+      id: 'rx16',
+      slot: 'rambut',
+      name: 'Belah Hijau Oh',
+      icon: '🍀',
+      exclusive: true,
+      price: 80,
+      rarity: 'langka',
+      fixedColor: '#216944',
+      desc: 'Potongan pendek hijau zamrud dengan poni belah tengah yang rapi.',
+    },
+    {
+      id: 'rx17',
+      slot: 'rambut',
+      name: 'Tirai Perak Shb',
+      icon: '🩶',
+      exclusive: true,
+      price: 95,
+      rarity: 'langka',
+      fixedColor: '#9ca3af',
+      desc: 'Rambut perak keabuan berlapis panjang yang membingkai wajah secara lembut.',
+    },
+    {
+      id: 'rx18',
+      slot: 'rambut',
+      name: 'Runcing Cokelat Fm',
+      icon: '🦊',
+      exclusive: true,
+      price: 90,
+      rarity: 'langka',
+      fixedColor: '#884a2d',
+      desc: 'Potongan cokelat kemerahan dengan helaian runcing mekar di mahkota kepala.',
+    },
+    {
+      id: 'rx19',
+      slot: 'rambut',
+      name: 'Poni Salmon Lembut',
+      icon: '🍑',
+      exclusive: true,
+      price: 85,
+      rarity: 'langka',
+      fixedColor: '#df9d8c',
+      desc: 'Rambut cokelat muda bernuansa persik lembut dengan poni tipis menyamping.',
+    },
+    {
+      id: 'rx20',
+      slot: 'rambut',
+      name: 'Kuncir Pirang Rapi',
+      icon: '🥋',
+      exclusive: true,
+      price: 100,
+      rarity: 'epik',
+      fixedColor: '#c9a679',
+      desc: 'Rambut pirang pasir dengan poni belah dua dan ikatan kuncir belakang.',
     },
   ],
   kulit: SKIN_PALETTE,

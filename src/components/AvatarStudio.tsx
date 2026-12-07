@@ -25,6 +25,7 @@ import {
   AVATAR_SUB_CATS,
   CLOTH_COLORS,
   EYE_COLORS,
+  FACE_GENDERS,
   FACE_STYLES,
   findAvatarItem,
   getExclusiveItems,
@@ -175,6 +176,7 @@ export const AvatarStudio: React.FC<AvatarStudioProps> = ({
         celana: pick(PANTS_COLORS)[0],
         mata: pick(EYE_COLORS)[0],
         faceStyle: pick(FACE_STYLES).id,
+        faceGender: pick(FACE_GENDERS).id,
       },
     };
     onRandomizeAvatar(nextAvatar);
@@ -234,8 +236,36 @@ export const AvatarStudio: React.FC<AvatarStudioProps> = ({
 
     if (activeSlot === 'kulit') {
       const currentFaceStyle = avatar.colors.faceStyle || 'normal';
+      const currentFaceGender = avatar.colors.faceGender || 'female';
       return (
         <div className="space-y-3 border-b border-[#ece2d4] px-3.5 py-2.5">
+          <div>
+            <p className="mb-1.5 text-xs font-extrabold uppercase tracking-wider text-[#7a6f93]">
+              Wajah Karakter
+            </p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {FACE_GENDERS.map((fg) => {
+                const active = currentFaceGender === fg.id;
+                return (
+                  <button
+                    key={fg.id}
+                    type="button"
+                    onClick={() => onSetColor('faceGender', fg.id)}
+                    aria-pressed={active}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-xl border-2 px-2.5 py-1.5 text-left text-xs font-extrabold transition-all ${
+                      active
+                        ? 'border-[#7b5cff] bg-[#f4f0ff] text-[#5b3fd6]'
+                        : 'border-[#ece2d4] bg-white text-[#2a2140] hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className="text-base leading-none">{fg.icon}</span>
+                    <span className="truncate">{fg.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div>
             <p className="mb-1.5 text-xs font-extrabold uppercase tracking-wider text-[#7a6f93]">
               Gaya Wajah
