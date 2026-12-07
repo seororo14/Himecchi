@@ -118,18 +118,41 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     }
     const correct = questions.reduce((sum,q)=>sum+(answerMap.get(q.id)===q.correctIndex?1:0),0);
     const perfect = correct === questions.length;
-    let xp = correct * 2;
-    if (session.type === "chapter" && perfect) xp += 10;
-    if (session.type === "psas") xp += 10 + (perfect ? 15 : 0);
+    const correctQuestions = questions.filter(q=>answerMap.get(q.id)===q.correctIndex);
+    const claimRefs = correctQuestions.map(q=>db.collection("xpClaims").doc(`${uid}_question_${q.id}`));
+    const bonusClaims: Array<{key:string;amount:number}> = [];
+    if (session.type === "chapter" && perfect) bonusClaims.push({key:`chapter_${session.metadata.topicId}`,amount:10});
+    if (session.type === "psas") {
+      bonusClaims.push({key:`psas_complete_${session.metadata.subject}_${session.metadata.difficulty}`,amount:10});
+      if (perfect) bonusClaims.push({key:`psas_perfect_${session.metadata.subject}_${session.metadata.difficulty}`,amount:15});
+    }
+    const bonusRefs = bonusClaims.map(claim=>db.collection("xpClaims").doc(`${uid}_bonus_${claim.key}`));
     const userRef = db.collection("users").doc(uid);
     const boardRef = db.collection("leaderboard").doc(uid);
-    const [userSnap,boardSnap] = await Promise.all([tx.get(userRef),tx.get(boardRef)]);
+    // Read every claim before writing anything: transaction retries cannot award a claim twice.
+    const [userSnap,boardSnap,...claimSnaps] = await tx.getAll(userRef,boardRef,...claimRefs,...bonusRefs);
+    const questionClaimSnaps = claimSnaps.slice(0,claimRefs.length);
+    const bonusClaimSnaps = claimSnaps.slice(claimRefs.length);
+    let xp = 0;
+    correctQuestions.forEach((question,index)=>{
+      if (!questionClaimSnaps[index].exists) {
+        xp += 2;
+        tx.create(claimRefs[index],{uid,kind:"question",questionId:question.id,createdAt:FieldValue.serverTimestamp()});
+      }
+    });
+    bonusClaims.forEach((claim,index)=>{
+      if (!bonusClaimSnaps[index].exists) {
+        xp += claim.amount;
+        tx.create(bonusRefs[index],{uid,kind:"bonus",claimKey:claim.key,createdAt:FieldValue.serverTimestamp()});
+      }
+    });
     const previousXp = Number(userSnap.get("xp") ?? boardSnap.get("xp") ?? 0);
     const totalXp = previousXp + xp;
     const displayName = String(userSnap.get("displayName") ?? userSnap.get("name") ?? "Siswa");
+    const totalScore = Number(userSnap.get("totalScore") ?? boardSnap.get("totalScore") ?? 0);
     tx.update(sessionRef,{status:"submitted",submittedAt:FieldValue.serverTimestamp(),correct,total:questions.length,xpAwarded:xp});
     tx.set(userRef,{xp:totalXp,updatedAt:FieldValue.serverTimestamp()},{merge:true});
-    const totalScore = Number(userSnap.get("totalScore") ?? boardSnap.get("totalScore") ?? 0);\n    tx.set(boardRef,{uid,displayName,xp:totalXp,totalScore,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    tx.set(boardRef,{uid,displayName,xp:totalXp,totalScore,updatedAt:FieldValue.serverTimestamp()},{merge:true});
     return {correct,total:questions.length,perfect,xpAwarded:xp,totalXp,activityType:session.type,metadata:session.metadata};
   });
   logger.info("Activity reward granted",{uid,sessionId,xpAwarded:result.xpAwarded,type:result.activityType});
