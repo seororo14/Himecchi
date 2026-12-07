@@ -397,9 +397,12 @@ export default function App() {
         studentName={accountUser?.displayName || uiPrefs.studentName}
         accountUser={accountUser ? { displayName: accountUser.displayName, photoURL: accountUser.photoURL } : null}
         onSignIn={() => {
-          void signInWithGoogle().catch((error) => {
+          void signInWithGoogle().catch((error: unknown) => {
             console.error('Google sign-in gagal:', error);
-            showToast('Login Google gagal. Periksa koneksi dan Authorized domains.');
+            const authError = error as { code?: string; message?: string };
+            const errorCode = authError?.code || 'unknown';
+            const errorMessage = authError?.message || 'Tidak ada detail dari Firebase.';
+            showToast(`Login Google gagal [${errorCode}]. ${errorMessage}`);
           });
         }}
         onSignOut={() => {
