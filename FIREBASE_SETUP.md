@@ -33,10 +33,27 @@ Current browser permissions are intentionally limited:
 
 Google sign-in and sign-out are wired into the navigation. On first sign-in, the app creates a student profile. It loads cloud learning progress when available; otherwise, it migrates the current browser's learning progress to Firestore without clearing localStorage.
 
-The current cloud progress record stores completed topics, topic scores, best PSAS scores, games played, achievements, and avatar configuration. Coin balance and purchased-item ownership remain local for now. They will be synchronized only after trusted Cloud Functions validate rewards and purchases.
+The cloud progress record stores completed topics, topic scores, best PSAS scores, games played, achievements, and avatar configuration. Trusted Cloud Functions now validate chapter checkpoints, Arena quiz answers, and PSAS answers before awarding XP. XP claims are idempotent per question; chapter and PSAS bonuses are also one-time per chapter or PSAS level. The server updates `users/{uid}.xp` and `leaderboard/{uid}`. PSAS sessions are blocked until the backend has verified every chapter checkpoint for that subject.
 
-## 5. Install and verify
+Coin balance and purchased-item ownership are still local and are not yet part of the trusted economy backend. Do not treat local coins as a cloud balance or permit browser writes to coin/ownership fields.
 
-The branch includes a GitHub Actions workflow to install Firebase, refresh `bun.lock`, run TypeScript checks, and build the production bundle. Check the Actions tab and PR checks before merging.
+## 5. Deploy trusted Cloud Functions
 
-Do not merge/deploy this draft as a complete leaderboard/economy implementation. The leaderboard UI and trusted reward backend are still pending.
+The repository now contains a Node.js 22 Cloud Functions package under `functions/`. From the repository root, select the correct Firebase project and deploy the Functions plus rules and indexes:
+
+```sh
+firebase use edu-play-kelas5
+cd functions
+npm install
+npm run build
+cd ..
+firebase deploy --only functions,firestore:rules,firestore:indexes
+```
+
+The named Firestore database ID `leaderboard` must exist before deployment. The functions use region `asia-southeast1` and the Admin SDK connects to that named database. Never upload a service-account JSON key to GitHub or Vercel; deployment should use Firebase CLI authentication and the managed Functions service identity.
+
+## 6. Verification and remaining work
+
+The GitHub Actions workflow runs the web TypeScript check, production build, and Cloud Functions TypeScript build. Verify the latest run on the Actions tab before merging. After deployment, test a chapter checkpoint, a full Arena quiz, and a PSAS attempt while signed in; confirm XP changes in `users/{uid}` and `leaderboard/{uid}`, and confirm the same question/bonus cannot award XP twice.
+
+The leaderboard display UI, cloud coin balance, secure avatar purchases, and migration of existing local coins/owned items are not finished. Keep PR #1 as a draft until those pieces are implemented and tested.
