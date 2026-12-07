@@ -40,7 +40,7 @@ function validateSubject(value: unknown): SubjectId {
   if (value !== "pancasila" && value !== "fiqih") throw new HttpsError("invalid-argument","Mata pelajaran tidak valid.");
   return value;
 }
-function validateDifficulty(value: unknown): PsasDifficulty {
+function selectRequested<T extends {id:string}>(pool:T[], requested:unknown, expected:number): T[] {\n  if (!Array.isArray(requested) || requested.length !== expected || requested.some(id=>typeof id !== "string") || new Set(requested).size !== expected) {\n    throw new HttpsError("invalid-argument",`Aktivitas harus berisi tepat ${expected} soal yang unik.`);\n  }\n  const byId = new Map(pool.map(item=>[item.id,item]));\n  const selected = requested.map(id=>byId.get(id as string));\n  if (selected.some(item=>!item)) throw new HttpsError("invalid-argument","Terdapat soal yang tidak termasuk bank soal resmi.");\n  return selected as T[];\n}\nfunction validateDifficulty(value: unknown): PsasDifficulty {
   if (value !== "mudah" && value !== "sedang" && value !== "wni_sulit") throw new HttpsError("invalid-argument","Level PSAS tidak valid.");
   return value;
 }
@@ -55,14 +55,14 @@ export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, a
     const subject = request.data?.subject === "campur" ? "campur" : validateSubject(request.data?.subject);
     const pool = subject === "campur" ? ARENA_QUIZ_BANK : ARENA_QUIZ_BANK.filter(q=>q.subject===subject);
     if (pool.length < 1) throw new HttpsError("failed-precondition","Bank kuis belum tersedia.");
-    selected = shuffle(pool).slice(0,8);
+    selected = request.data?.questionIds ? selectRequested(pool,request.data.questionIds,8) : shuffle(pool).slice(0,8);
     metadata = {subject};
   } else if (type === "psas") {
     const subject = validateSubject(request.data?.subject);
     const difficulty = validateDifficulty(request.data?.difficulty);
     const pool = PSAS_QUESTION_BANK.filter(q=>q.subject===subject && q.difficulty===difficulty);
     if (pool.length < 1) throw new HttpsError("failed-precondition","Soal PSAS untuk pilihan ini tidak ditemukan.");
-    selected = shuffle(pool).slice(0,12);
+    selected = request.data?.questionIds ? selectRequested(pool,request.data.questionIds,12) : shuffle(pool).slice(0,12);
     metadata = {subject,difficulty};
   } else if (type === "chapter") {
     const topicId = request.data?.topicId as TopicId;
@@ -70,7 +70,7 @@ export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, a
     if (!chapter || !Array.isArray(chapter.checkpointQuestions) || chapter.checkpointQuestions.length < 1) {
       throw new HttpsError("invalid-argument","Bab atau soal evaluasi bab tidak valid.");
     }
-    selected = shuffle(chapter.checkpointQuestions).map(q=>({id:q.id,prompt:q.prompt,options:q.options,correctIndex:q.correctIndex}));
+    const chapterQuestions = request.data?.questionIds ? selectRequested(chapter.checkpointQuestions,request.data.questionIds,chapter.checkpointQuestions.length) : shuffle(chapter.checkpointQuestions);\n    selected = chapterQuestions.map(q=>({id:q.id,prompt:q.prompt,options:q.options,correctIndex:q.correctIndex}));
     metadata = {topicId};
   } else {
     throw new HttpsError("invalid-argument","Jenis aktivitas tidak dikenal.");
@@ -96,12 +96,12 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
   if (typeof sessionId !== "string" || !/^[A-Za-z0-9]{20}$/.test(sessionId) || !Array.isArray(answers) || answers.length > 20) {
     throw new HttpsError("invalid-argument","Format jawaban tidak valid.");
   }
-  const answerMap = new Map<string,number>();
+  const answerMap = new Map<string,string>();
   for (const item of answers) {
-    if (!item || typeof item.questionId !== "string" || !Number.isInteger(item.selectedIndex) || item.selectedIndex < 0 || item.selectedIndex > 20 || answerMap.has(item.questionId)) {
+    if (!item || typeof item.questionId !== "string" || typeof item.selectedAnswer !== "string" || item.selectedAnswer.length > 500 || answerMap.has(item.questionId)) {
       throw new HttpsError("invalid-argument","Terdapat jawaban yang tidak valid atau duplikat.");
     }
-    answerMap.set(item.questionId,item.selectedIndex);
+    answerMap.set(item.questionId,item.selectedAnswer);
   }
 
   const sessionRef = db.collection("activitySessions").doc(sessionId);
@@ -116,7 +116,7 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     if (answerMap.size !== questions.length || questions.some(q=>!answerMap.has(q.id))) {
       throw new HttpsError("invalid-argument","Semua soal harus dijawab tepat satu kali.");
     }
-    const correct = questions.reduce((sum,q)=>sum+(answerMap.get(q.id)===q.correctIndex?1:0),0);
+    const correct = questions.reduce((sum,q)=>sum+(answerMap.get(q.id)===q.options[q.correctIndex]?1:0),0);
     const perfect = correct === questions.length;
     const correctQuestions = questions.filter(q=>answerMap.get(q.id)===q.correctIndex);
     const claimRefs = correctQuestions.map(q=>db.collection("xpClaims").doc(`${uid}_question_${q.id}`));
