@@ -25,6 +25,7 @@ import {
   AVATAR_SUB_CATS,
   CLOTH_COLORS,
   EYE_COLORS,
+  FACE_STYLES,
   findAvatarItem,
   getExclusiveItems,
   getItemRarity,
@@ -173,6 +174,7 @@ export const AvatarStudio: React.FC<AvatarStudioProps> = ({
         baju: pick(CLOTH_COLORS)[0],
         celana: pick(PANTS_COLORS)[0],
         mata: pick(EYE_COLORS)[0],
+        faceStyle: pick(FACE_STYLES).id,
       },
     };
     onRandomizeAvatar(nextAvatar);
@@ -231,30 +233,61 @@ export const AvatarStudio: React.FC<AvatarStudioProps> = ({
     }
 
     if (activeSlot === 'kulit') {
+      const currentFaceStyle = avatar.colors.faceStyle || 'normal';
       return (
-        <div className="border-b border-[#ece2d4] px-3.5 py-2.5">
-          <p className="mb-1.5 text-xs font-extrabold uppercase tracking-wider text-[#7a6f93]">
-            Warna Mata
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {EYE_COLORS.map(([hex, label]) => {
-              const active = avatar.colors.mata.toLowerCase() === hex.toLowerCase();
-              return (
-                <button
-                  key={hex}
-                  type="button"
-                  onClick={() => onSetColor('mata', hex)}
-                  aria-label={label}
-                  title={label}
-                  style={{ backgroundColor: hex }}
-                  className={`h-7 w-7 cursor-pointer rounded-full border-2 border-white transition-transform ${
-                    active
-                      ? 'scale-110 ring-2 ring-[#7b5cff]'
-                      : 'ring-1 ring-[#d8cebe] hover:scale-105'
-                  }`}
-                />
-              );
-            })}
+        <div className="space-y-3 border-b border-[#ece2d4] px-3.5 py-2.5">
+          <div>
+            <p className="mb-1.5 text-xs font-extrabold uppercase tracking-wider text-[#7a6f93]">
+              Gaya Wajah
+            </p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {FACE_STYLES.map((fs) => {
+                const active = currentFaceStyle === fs.id;
+                return (
+                  <button
+                    key={fs.id}
+                    type="button"
+                    onClick={() => onSetColor('faceStyle', fs.id)}
+                    aria-pressed={active}
+                    title={fs.desc}
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-xl border-2 px-2.5 py-1.5 text-left text-xs font-extrabold transition-all ${
+                      active
+                        ? 'border-[#7b5cff] bg-[#f4f0ff] text-[#5b3fd6]'
+                        : 'border-[#ece2d4] bg-white text-[#2a2140] hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className="text-base leading-none">{fs.icon}</span>
+                    <span className="truncate">{fs.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-1.5 text-xs font-extrabold uppercase tracking-wider text-[#7a6f93]">
+              Warna Mata
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {EYE_COLORS.map(([hex, label]) => {
+                const active = avatar.colors.mata.toLowerCase() === hex.toLowerCase();
+                return (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => onSetColor('mata', hex)}
+                    aria-label={label}
+                    title={label}
+                    style={{ backgroundColor: hex }}
+                    className={`h-7 w-7 cursor-pointer rounded-full border-2 border-white transition-transform ${
+                      active
+                        ? 'scale-110 ring-2 ring-[#7b5cff]'
+                        : 'ring-1 ring-[#d8cebe] hover:scale-105'
+                    }`}
+                  />
+                );
+              })}
+            </div>
           </div>
         </div>
       );

@@ -188,11 +188,13 @@ export const AvatarStage3D = React.forwardRef<AvatarStage3DHandle, AvatarStage3D
 
         const faceCanvasO = document.createElement('canvas');
         const faceCanvasC = document.createElement('canvas');
-        faceCanvasO.width = faceCanvasC.width = 1024;
-        faceCanvasO.height = faceCanvasC.height = 512;
+        const faceCanvasH = document.createElement('canvas');
+        faceCanvasO.width = faceCanvasC.width = faceCanvasH.width = 1024;
+        faceCanvasO.height = faceCanvasC.height = faceCanvasH.height = 512;
         const faceTexO = new THREE.CanvasTexture(faceCanvasO);
         const faceTexC = new THREE.CanvasTexture(faceCanvasC);
-        for (const t of [faceTexO, faceTexC]) {
+        const faceTexH = new THREE.CanvasTexture(faceCanvasH);
+        for (const t of [faceTexO, faceTexC, faceTexH]) {
           t.colorSpace = THREE.SRGBColorSpace;
           t.anisotropy = 4;
           t.userData.shared = true;
@@ -275,6 +277,7 @@ export const AvatarStage3D = React.forwardRef<AvatarStage3DHandle, AvatarStage3D
         const rig: AvatarRig = { root, body, head, arms, hands, legs };
         const equipped: Partial<Record<AvatarSlot, EquippedSlotRecord>> = {};
         let lastEyeHex = '';
+        let lastFaceStyle = '';
         let lastSkinId = '';
 
         const unequipSlot = (slot: AvatarSlot) => {
@@ -301,12 +304,16 @@ export const AvatarStage3D = React.forwardRef<AvatarStage3DHandle, AvatarStage3D
 
         const applyState = (cfg: AvatarConfig, prev: AvatarStage3DProps['preview']) => {
           const eyeHex = cfg.colors.mata || '#5b3a29';
-          if (eyeHex !== lastEyeHex) {
-            drawFaceCanvas(faceCanvasO, eyeHex, false);
-            drawFaceCanvas(faceCanvasC, eyeHex, true);
+          const faceStyle = cfg.colors.faceStyle || 'normal';
+          if (eyeHex !== lastEyeHex || faceStyle !== lastFaceStyle) {
+            drawFaceCanvas(faceCanvasO, eyeHex, 'open', faceStyle);
+            drawFaceCanvas(faceCanvasC, eyeHex, 'closed', faceStyle);
+            drawFaceCanvas(faceCanvasH, eyeHex, 'happy', faceStyle);
             faceTexO.needsUpdate = true;
             faceTexC.needsUpdate = true;
+            faceTexH.needsUpdate = true;
             lastEyeHex = eyeHex;
+            lastFaceStyle = faceStyle;
           }
 
           const skinId = getEffectiveSlotId(cfg, prev, 'kulit');
@@ -447,13 +454,18 @@ export const AvatarStage3D = React.forwardRef<AvatarStage3DHandle, AvatarStage3D
             A.rotation.x = lerp(A.rotation.x, 0, k);
           }
           if (t > nextBlink) {
-            faceMat.map = faceTexC;
             blinkUntil = t + 0.12;
             nextBlink = t + 2.2 + Math.random() * 3;
           }
           if (blinkUntil && t > blinkUntil) {
-            faceMat.map = faceTexO;
             blinkUntil = 0;
+          }
+          if (k > 0.08) {
+            faceMat.map = faceTexH;
+          } else if (blinkUntil > 0 && t <= blinkUntil) {
+            faceMat.map = faceTexC;
+          } else {
+            faceMat.map = faceTexO;
           }
           for (const key of Object.keys(equipped) as AvatarSlot[]) {
             const u = equipped[key]?.update;
@@ -535,6 +547,7 @@ export const AvatarStage3D = React.forwardRef<AvatarStage3DHandle, AvatarStage3D
           disposeObj(scene);
           faceTexO.dispose();
           faceTexC.dispose();
+          faceTexH.dispose();
           skinMat.dispose();
           shoeMat.dispose();
           soleMat.dispose();

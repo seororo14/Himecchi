@@ -1,4 +1,5 @@
 import {
+  AvatarFaceStyle,
   AvatarMainCategory,
   AvatarRarity,
   AvatarShopCatalogItem,
@@ -83,6 +84,18 @@ export const EYE_COLORS: [string, string][] = [
   ['#8a52c9', 'Ungu'],
 ];
 
+export const FACE_STYLES: {
+  id: AvatarFaceStyle;
+  label: string;
+  icon: string;
+  desc: string;
+}[] = [
+  { id: 'normal', label: 'Normal', icon: '😊', desc: 'Mata anime ekspresif khas gaya Seal' },
+  { id: 'emoticon', label: 'Emoticon', icon: '😶', desc: 'Mata bulat mungil lucu dengan tawa > <' },
+  { id: 'cat', label: 'Kucing', icon: '😺', desc: 'Mata biru manis dengan senyum kucing :3' },
+  { id: 'vampire', label: 'Vampire', icon: '🧛', desc: 'Tatapan merah tajam penuh karisma' },
+];
+
 const noneItem = (slot: AvatarSubCategory): AvatarShopCatalogItem => ({
   id: 'none',
   slot,
@@ -99,6 +112,8 @@ export const AVATAR_ITEMS: Record<AvatarSlot, AvatarShopCatalogItem[]> = {
     { id: 'r3', slot: 'rambut', name: 'Bob Bulat', icon: '🌰', price: 0, legacyIds: ['hair_3'] },
     { id: 'r4', slot: 'rambut', name: 'Kuncir Kuda', icon: '🎗️', price: 0, legacyIds: ['hair_4'] },
     { id: 'r5', slot: 'rambut', name: 'Kerudung', icon: '🧕', price: 0, legacyIds: ['hair_5'] },
+    { id: 'r6', slot: 'rambut', name: 'Kuncir Pita Silang', icon: '🎀', price: 0 },
+    { id: 'r7', slot: 'rambut', name: 'Bob Sleek Claire', icon: '👩', price: 0 },
     {
       id: 'rx1',
       slot: 'rambut',
@@ -146,6 +161,83 @@ export const AVATAR_ITEMS: Record<AvatarSlot, AvatarShopCatalogItem[]> = {
       fixedColor: '#a2401f',
       desc: 'Rambut jabrik merah bata yang berani dan penuh energi.',
       legacyIds: ['rambut_ex_4'],
+    },
+    {
+      id: 'rx5',
+      slot: 'rambut',
+      name: 'Kuncir Dua Biru',
+      icon: '🩵',
+      exclusive: true,
+      price: 95,
+      rarity: 'langka',
+      fixedColor: '#9bc8f5',
+      desc: 'Kuncir dua biru pastel lengkap dengan poni rata dan pita merah mungil.',
+    },
+    {
+      id: 'rx6',
+      slot: 'rambut',
+      name: 'Odango Merah Putih',
+      icon: '🍡',
+      exclusive: true,
+      price: 100,
+      rarity: 'langka',
+      fixedColor: '#241c20',
+      desc: 'Gaya cepol kembar odango berbalut kain putih dan pita merah menyala.',
+    },
+    {
+      id: 'rx7',
+      slot: 'rambut',
+      name: 'Kuncir Mahkota Oranye',
+      icon: '🧡',
+      exclusive: true,
+      price: 110,
+      rarity: 'epik',
+      fixedColor: '#d97128',
+      desc: 'Kuncir dua panjang warna oranye hangat dengan hiasan jepit emas di atas kepala.',
+    },
+    {
+      id: 'rx8',
+      slot: 'rambut',
+      name: 'Cepol Dua Oranye',
+      icon: '🍑',
+      exclusive: true,
+      price: 85,
+      rarity: 'langka',
+      fixedColor: '#d86e54',
+      desc: 'Dua cepol bulat besar di sisi kepala dengan poni lancip menggemaskan.',
+    },
+    {
+      id: 'rx9',
+      slot: 'rambut',
+      name: 'Kuncir Ombak Pink',
+      icon: '🌸',
+      exclusive: true,
+      price: 95,
+      rarity: 'langka',
+      fixedColor: '#db8179',
+      desc: 'Kuncir dua bergelombang merah muda dengan poni panjang menyamping dan pita biru.',
+    },
+    {
+      id: 'rx10',
+      slot: 'rambut',
+      name: 'Bob Pendek Biru',
+      icon: '💠',
+      exclusive: true,
+      price: 75,
+      rarity: 'langka',
+      fixedColor: '#96bde5',
+      desc: 'Potongan rambut bob pendek berlayer warna biru es yang segar dan lincah.',
+    },
+    {
+      id: 'rx11',
+      slot: 'rambut',
+      name: 'Afro Pohon Hijau',
+      icon: '🌳',
+      exclusive: true,
+      price: 120,
+      rarity: 'epik',
+      fixedColor: '#4f8c42',
+      desc: 'Rambut afro rimbun berbentuk mahkota daun hijau yang unik dan ikonik.',
     },
   ],
   kulit: SKIN_PALETTE,

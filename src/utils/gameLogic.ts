@@ -1,6 +1,7 @@
 import {
   AvatarColors,
   AvatarConfig,
+  AvatarFaceStyle,
   AvatarOutfit,
   AvatarSlot,
   PsasDifficulty,
@@ -43,11 +44,14 @@ export const DEFAULT_AVATAR_OUTFIT: AvatarOutfit = {
   aura: 'none',
 };
 
+export const VALID_FACE_STYLES: AvatarFaceStyle[] = ['normal', 'emoticon', 'cat', 'vampire'];
+
 export const DEFAULT_AVATAR_COLORS: AvatarColors = {
   rambut: '#4a3026',
   baju: null,
   celana: null,
   mata: '#5b3a29',
+  faceStyle: 'normal',
 };
 
 export const DEFAULT_AVATAR_CONFIG: AvatarConfig = {
@@ -198,6 +202,10 @@ export function migrateLegacyAvatarConfig(raw: unknown): AvatarConfig {
       baju: typeof c.baju === 'string' && /^#[0-9a-f]{6}$/i.test(c.baju) ? c.baju : null,
       celana: typeof c.celana === 'string' && /^#[0-9a-f]{6}$/i.test(c.celana) ? c.celana : null,
       mata: typeof c.mata === 'string' && /^#[0-9a-f]{6}$/i.test(c.mata) ? c.mata : DEFAULT_AVATAR_COLORS.mata,
+      faceStyle:
+        typeof c.faceStyle === 'string' && VALID_FACE_STYLES.includes(c.faceStyle as AvatarFaceStyle)
+          ? (c.faceStyle as AvatarFaceStyle)
+          : DEFAULT_AVATAR_COLORS.faceStyle,
     };
     return { outfit, colors };
   }
@@ -362,6 +370,11 @@ export function setAvatarColor(
     nextColors.rambut = hex || DEFAULT_AVATAR_COLORS.rambut;
   } else if (target === 'mata') {
     nextColors.mata = hex || DEFAULT_AVATAR_COLORS.mata;
+  } else if (target === 'faceStyle') {
+    nextColors.faceStyle =
+      hex && VALID_FACE_STYLES.includes(hex as AvatarFaceStyle)
+        ? (hex as AvatarFaceStyle)
+        : DEFAULT_AVATAR_COLORS.faceStyle;
   } else if (target === 'baju') {
     nextColors.baju = hex;
   } else if (target === 'celana') {

@@ -112,18 +112,55 @@ export const HumanAvatar: React.FC<HumanAvatarProps> = ({
           )}
 
           {/* Mata */}
-          <circle cx="51" cy="42" r="3.8" fill={eyeColor} />
-          <circle cx="69" cy="42" r="3.8" fill={eyeColor} />
-          <circle cx="50" cy="40.5" r="1.2" fill="#ffffff" />
-          <circle cx="68" cy="40.5" r="1.2" fill="#ffffff" />
+          {avatar.colors.faceStyle === 'emoticon' ? (
+            <>
+              <circle cx="51" cy="42" r="2.8" fill="#21181c" />
+              <circle cx="69" cy="42" r="2.8" fill="#21181c" />
+              <circle cx="50.2" cy="41.2" r="0.9" fill="#ffffff" />
+              <circle cx="68.2" cy="41.2" r="0.9" fill="#ffffff" />
+            </>
+          ) : (
+            <>
+              <circle
+                cx="51"
+                cy="42"
+                r="4"
+                fill={
+                  avatar.colors.faceStyle === 'vampire'
+                    ? '#cf2338'
+                    : avatar.colors.faceStyle === 'cat'
+                    ? '#2ca8ea'
+                    : eyeColor
+                }
+              />
+              <circle
+                cx="69"
+                cy="42"
+                r="4"
+                fill={
+                  avatar.colors.faceStyle === 'vampire'
+                    ? '#cf2338'
+                    : avatar.colors.faceStyle === 'cat'
+                    ? '#2ca8ea'
+                    : eyeColor
+                }
+              />
+              <circle cx="50" cy="40.5" r="1.3" fill="#ffffff" />
+              <circle cx="68" cy="40.5" r="1.3" fill="#ffffff" />
+            </>
+          )}
 
           {/* Pipi & mulut */}
           <ellipse cx="45" cy="48" rx="3.5" ry="2" fill="#fb7185" opacity="0.45" />
           <ellipse cx="75" cy="48" rx="3.5" ry="2" fill="#fb7185" opacity="0.45" />
           {mood === 'worried' ? (
             <path d="M54 55 Q60 51 66 55" fill="none" stroke="#881337" strokeWidth="2.2" strokeLinecap="round" />
+          ) : avatar.colors.faceStyle === 'emoticon' ? (
+            <line x1="56" y1="53" x2="64" y2="53" stroke="#3a2429" strokeWidth="2" strokeLinecap="round" />
+          ) : avatar.colors.faceStyle === 'cat' ? (
+            <path d="M54 52 Q57 56 60 52 Q63 56 66 52" fill="none" stroke="#4f282e" strokeWidth="2" strokeLinecap="round" />
           ) : (
-            <path d="M54 52 Q60 57 66 52" fill="none" stroke="#881337" strokeWidth="2.2" strokeLinecap="round" />
+            <path d="M55 53 Q60 56 65 53" fill="none" stroke="#68353b" strokeWidth="2" strokeLinecap="round" />
           )}
 
           {/* Kacamata */}
