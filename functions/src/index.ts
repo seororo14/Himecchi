@@ -129,7 +129,7 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     const displayName = String(userSnap.get("displayName") ?? userSnap.get("name") ?? "Siswa");
     tx.update(sessionRef,{status:"submitted",submittedAt:FieldValue.serverTimestamp(),correct,total:questions.length,xpAwarded:xp});
     tx.set(userRef,{xp:totalXp,updatedAt:FieldValue.serverTimestamp()},{merge:true});
-    tx.set(boardRef,{uid,displayName,xp:totalXp,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    const totalScore = Number(userSnap.get("totalScore") ?? boardSnap.get("totalScore") ?? 0);\n    tx.set(boardRef,{uid,displayName,xp:totalXp,totalScore,updatedAt:FieldValue.serverTimestamp()},{merge:true});
     return {correct,total:questions.length,perfect,xpAwarded:xp,totalXp,activityType:session.type,metadata:session.metadata};
   });
   logger.info("Activity reward granted",{uid,sessionId,xpAwarded:result.xpAwarded,type:result.activityType});
