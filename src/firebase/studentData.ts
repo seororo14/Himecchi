@@ -5,6 +5,10 @@ import {
   serverTimestamp,
   setDoc,
   type Unsubscribe,
+  collection,
+  limit,
+  orderBy,
+  query,
 } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { db } from './config';
@@ -99,7 +103,6 @@ export function watchLeaderboard(
   callback: (rows: StudentProfile[]) => void,
   onError?: (error: Error) => void
 ): Unsubscribe {
-  const { collection, limit, orderBy, query } = firestoreQueryApi;
   const rankingQuery = query(
     collection(requireDb(), 'leaderboard'),
     orderBy('xp', 'desc'),
@@ -112,5 +115,3 @@ export function watchLeaderboard(
     (error) => onError?.(error)
   );
 }
-
-import * as firestoreQueryApi from 'firebase/firestore';
