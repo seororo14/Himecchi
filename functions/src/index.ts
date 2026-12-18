@@ -290,3 +290,31 @@ export const setAchievementShowcase = onCall({region:REGION, timeoutSeconds:30},
   });
   return {success:true};
 });
+
+/** Purchases use server-owned prices and a transaction over the account's coin balance. */
+export const purchaseAvatarItem = onCall({region:REGION, timeoutSeconds:30}, async (request) => {
+  const uid = requireUid(request);
+  const itemId = request.data?.itemId;
+  if (typeof itemId !== "string" || !Object.prototype.hasOwnProperty.call(AVATAR_SHOP_ITEMS,itemId)) {
+    throw new HttpsError("invalid-argument","Barang toko tidak dikenal.");
+  }
+  const item = AVATAR_SHOP_ITEMS[itemId];
+  const userRef = db.collection("users").doc(uid);
+  const boardRef = db.collection("leaderboard").doc(uid);
+  return db.runTransaction(async tx => {
+    const userSnap = await tx.get(userRef);
+    if (!userSnap.exists) throw new HttpsError("failed-precondition","Profil siswa belum tersedia.");
+    const owned = Array.isArray(userSnap.get("ownedItems")) ? userSnap.get("ownedItems") as string[] : [];
+    if (owned.includes(itemId)) throw new HttpsError("already-exists","Barang ini sudah dimiliki.");
+    const balance = Number(userSnap.get("coins") ?? 0);
+    if (balance < item.price) throw new HttpsError("failed-precondition",`Koin tidak cukup. Dibutuhkan ${item.price-balance} koin lagi.`);
+    const nextBalance = balance-item.price;
+    const nextOwned = [...owned,itemId];
+    const displayName = String(userSnap.get("displayName") ?? "Siswa");
+    const xp = Number(userSnap.get("xp") ?? 0);
+    const totalScore = Number(userSnap.get("totalScore") ?? 0);
+    tx.update(userRef,{coins:nextBalance,ownedItems:nextOwned,updatedAt:FieldValue.serverTimestamp()});
+    tx.set(boardRef,{uid,displayName,xp,coins:nextBalance,totalScore,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    return {success:true,coins:nextBalance,ownedItems:nextOwned,itemId};
+  });
+});
