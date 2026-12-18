@@ -5,7 +5,7 @@ This package contains callable Cloud Functions for server-issued activity sessio
 ## Security model
 - Question selection and answer keys are read from server-side copies of the activity banks.
 - `startActivitySession` returns questions without correct answers and stores the answer key in the named Firestore database.
-- The client starts a session using IDs from the displayed quiz, chapter checkpoint, or PSAS set. The backend verifies every ID against its server-side bank and stores the official answer key privately.
+- The client can request a randomized practice or PSAS set by subject and difficulty; the server selects the questions and randomizes answer options. Chapter checkpoint and Arena sessions are verified against their server-side IDs. Official answer keys remain private until submission feedback is returned.
 - `submitActivitySession` accepts only question IDs and selected answer text. The server validates the full answer set, expiry, ownership, and one-time use in a Firestore transaction.
 - XP is calculated only on the server: +2 per correct response (each unique question can award this once per account); chapter completion adds +10 once per chapter; a completed PSAS adds +10 once per subject/level and a perfect PSAS adds another +15 once per subject/level.
 - Cloud coins are awarded only from verified sessions: 1 coin per unique correct question, +10 for a first chapter completion, +5 for a passing PSAS or +8 for a perfect PSAS. The combined daily earning cap is 30 coins per account in Asia/Jakarta time.
