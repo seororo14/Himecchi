@@ -51,7 +51,7 @@ const LEVEL_INFO: Array<{
   id: PsasDifficulty;
   title: string;
   badge: string;
-  descBySubject: Record<SubjectId, string>;
+  descBySubject: Partial<Record<SubjectId, string>>;
   questionCount: number;
   extraBonus: number;
 }> = [
@@ -419,7 +419,7 @@ export const SimulasiPsas: React.FC<SimulasiPsasProps> = ({
                           {lvl.title}
                         </h2>
                         <p className="text-sm text-slate-700 leading-relaxed">
-                          {lvl.descBySubject[selectedSubject]}
+                          {lvl.descBySubject[selectedSubject] ?? 'Materi dan bank soal mata pelajaran ini sedang disiapkan untuk kurikulum baru.'}
                         </p>
                       </div>
 
