@@ -30,7 +30,7 @@ for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasi
       subjectQuestions.push({
         id:`${chapter.id}_bank_mc_${subjectQuestions.length+1}`,subject,topic:chapter.id,
         type:'single_choice',difficulty:subjectQuestions.length>=16?'HOTS':'sedang',
-        prompt:`Dalam kegiatan belajar bab “${chapter.title}”, kesimpulan yang tepat adalah ... (${fact})`,
+        prompt:`Saat mempelajari bagian “${chapter.sections[subjectQuestions.length % chapter.sections.length].heading}” pada bab “${chapter.title}”, informasi yang sesuai adalah ...`,
         options:[fact,'Informasi tersebut tidak berkaitan dengan topik bab.','Semua tindakan boleh dilakukan tanpa mempertimbangkan akibat.','Pendapat pribadi selalu lebih kuat daripada bukti.'],
         correctOptionIndexes:[0],
         explanation:`Pernyataan yang sesuai dengan materi adalah: ${fact}`,
@@ -44,7 +44,7 @@ for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasi
     subjectQuestions.push({
       id:`${chapter.id}_bank_mc_${subjectQuestions.length+1}`,subject,topic:chapter.id,
       type:'single_choice',difficulty:'HOTS',
-      prompt:`Ketika menghadapi situasi yang berkaitan dengan “${chapter.title}”, prinsip yang sebaiknya digunakan adalah ...`,
+      prompt:`Kamu menemukan masalah yang berkaitan dengan bab “${chapter.title}”. Tindakan yang paling sesuai dengan materi adalah ...`,
       options:[fact,distractors[0],distractors[1],distractors[2]],
       correctOptionIndexes:[0],explanation:`Prinsip tersebut sejalan dengan materi: ${fact}`,
     });
@@ -56,12 +56,20 @@ for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasi
     const points=chapter.sections.flatMap(section=>section.points);
     const a=points[i%points.length];
     const b=points[(i+1)%points.length];
+    const section=chapter.sections[i%chapter.sections.length];
+    const multiPrompts=[
+      `Pilih DUA tindakan yang tepat saat menerapkan materi “${chapter.title}”.`,
+      `Pilih DUA pernyataan yang benar tentang bagian “${section.heading}”.`,
+      `Pilih DUA langkah yang membantu mencapai tujuan pembelajaran bab “${chapter.title}”.`,
+      `Pilih DUA informasi yang mendukung pemahaman tentang “${section.heading}”.`,
+      `Pilih DUA contoh penerapan materi “${chapter.title}” dalam kehidupan sehari-hari.`,
+    ];
     const d1=distractors[i%distractors.length];
     const d2=distractors[(i+1)%distractors.length];
     subjectQuestions.push({
       id:`${chapter.id}_bank_ms_${i+1}`,subject,topic:chapter.id,type:'multiple_select',
       difficulty:i>=4?'HOTS':'sedang',
-      prompt:`Pilih DUA pernyataan yang sesuai dengan materi “${chapter.title}”.`,
+      prompt:multiPrompts[i%multiPrompts.length],
       options:[a,b,d1,d2],correctOptionIndexes:[0,1],
       explanation:`Dua jawaban benar adalah “${a}” dan “${b}”. Keduanya merupakan bagian dari materi bab.`,
     });
@@ -76,8 +84,8 @@ for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasi
       id:`${chapter.id}_bank_tf_${i+1}`,subject,topic:chapter.id,type:'true_false',
       difficulty:i>=6?'HOTS':'mudah',
       prompt:isTrue
-        ? `Benar atau salah: “${fact}”`
-        : `Benar atau salah: “Pernyataan bahwa materi ${chapter.title} tidak mencakup hal berikut adalah tepat: ${fact}.”`,
+        ? `Benar atau salah: Bab “${chapter.title}” membahas hal berikut: ${fact}`
+        : `Benar atau salah: Bab “${chapter.title}” tidak membahas hal berikut: ${fact}` ,
       options:['Benar','Salah'],correctBoolean:isTrue,
       explanation:isTrue
         ? `Benar. ${fact}`
