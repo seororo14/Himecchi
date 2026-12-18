@@ -13,7 +13,9 @@ service cloud.firestore {
         && request.resource.data.coins == 0
         && request.resource.data.xp == 0
         && request.resource.data.totalScore == 0
-        && request.resource.data.keys().hasOnly(['uid','displayName','email','photoURL','avatar','coins','xp','totalScore','createdAt','updatedAt']);
+        && request.resource.data.totalCoinsEarned == 0
+        && request.resource.data.ownedItems == []
+        && request.resource.data.keys().hasOnly(['uid','displayName','email','photoURL','avatar','coins','xp','totalScore','totalCoinsEarned','ownedItems','createdAt','updatedAt']);
       allow update: if signedIn()
         && request.auth.uid == userId
         && request.resource.data.diff(resource.data).affectedKeys()
