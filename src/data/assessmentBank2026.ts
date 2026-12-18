@@ -20,7 +20,7 @@ for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasi
       if (subjectQuestions.length >= 20) break;
       subjectQuestions.push({
         id:`${chapter.id}_bank_mc_${subjectQuestions.length+1}`,subject,topic:chapter.id,
-        type:'single_choice',difficulty:subjectQuestions.length<10?'mudah':'sedang',
+        type:'single_choice',difficulty:subjectQuestions.length<6?'mudah':subjectQuestions.length>=16?'HOTS':'sedang',
         prompt:q.prompt,options:q.options,correctOptionIndexes:[q.correctIndex],explanation:q.explanation,
       });
     }
@@ -29,7 +29,7 @@ for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasi
       if (subjectQuestions.length>=20) break;
       subjectQuestions.push({
         id:`${chapter.id}_bank_mc_${subjectQuestions.length+1}`,subject,topic:chapter.id,
-        type:'single_choice',difficulty:subjectQuestions.length>=10?'HOTS':'sedang',
+        type:'single_choice',difficulty:subjectQuestions.length>=16?'HOTS':'sedang',
         prompt:`Dalam kegiatan belajar bab “${chapter.title}”, kesimpulan yang tepat adalah ... (${fact})`,
         options:[fact,'Informasi tersebut tidak berkaitan dengan topik bab.','Semua tindakan boleh dilakukan tanpa mempertimbangkan akibat.','Pendapat pribadi selalu lebih kuat daripada bukti.'],
         correctOptionIndexes:[0],
@@ -60,7 +60,7 @@ for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasi
     const d2=distractors[(i+1)%distractors.length];
     subjectQuestions.push({
       id:`${chapter.id}_bank_ms_${i+1}`,subject,topic:chapter.id,type:'multiple_select',
-      difficulty:i>=6?'HOTS':'sedang',
+      difficulty:i>=4?'HOTS':'sedang',
       prompt:`Pilih DUA pernyataan yang sesuai dengan materi “${chapter.title}”.`,
       options:[a,b,d1,d2],correctOptionIndexes:[0,1],
       explanation:`Dua jawaban benar adalah “${a}” dan “${b}”. Keduanya merupakan bagian dari materi bab.`,
