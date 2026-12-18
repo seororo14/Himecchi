@@ -71,28 +71,33 @@ function evaluateServerAchievements(stats: AchievementStats, xp: number): string
   const days = [...new Set(stats.activeDays)].sort();
   const chapters = new Set(stats.completedTopics);
   const psas = stats.psasAttempts;
-  const scoreCount = (min:number) => psas.filter(x=>x.score>=min).length;
+  const psasCount = (min:number) => psas.filter(x=>x.score>=min).length;
   const perfectPsas = psas.filter(x=>x.perfect).length;
-  const chapterScores = Object.values(stats.chapterScores);
-  const perfectChapters = chapterScores.filter(x=>x===100).length;
+  const allScores = [...Object.values(stats.chapterScores),...psas.map(x=>x.score)];
+  const scoreCount = (min:number) => allScores.filter(x=>x>=min).length;
+  const perfectCount = allScores.filter(x=>x===100).length;
   const allChapters = chapters.size >= MATERI_CHAPTERS.length;
   const everyChapterAtLeast = (min:number) => allChapters && MATERI_CHAPTERS.every(ch=>Number(stats.chapterScores[ch.id] ?? 0)>=min);
+  const daySpan = days.length >= 2
+    ? new Date(days[days.length-1]+"T00:00:00Z").getTime()-new Date(days[0]+"T00:00:00Z").getTime()
+    : 0;
   const rules: Record<string,boolean> = {
     first_step: chapters.size>=1, three_chapters:chapters.size>=3,
     half_chapters:chapters.size>=Math.ceil(MATERI_CHAPTERS.length/2), all_chapters:allChapters,
     master_of_knowledge:everyChapterAtLeast(90),
-    eternal_legend:everyChapterAtLeast(95) && psas.length>=20 && scoreCount(95)>=20 && perfectPsas>=10 && days.length>=30 && days.length>=30 && xp>=2500 && (days.length>=30 && (new Date(days[days.length-1]+"T00:00:00Z").getTime()-new Date(days[0]+"T00:00:00Z").getTime())>=44*86400000),
+    eternal_legend:everyChapterAtLeast(95) && psasCount(95)>=20 && perfectPsas>=10 && days.length>=30 && daySpan>=44*86400000 && xp>=2500,
     three_study_days:days.length>=3, seven_study_days:days.length>=7, fourteen_study_days:days.length>=14,
-    twenty_one_study_days:days.length>=21, thirty_study_days:days.length>=30, forty_five_study_days:days.length>=45,
-    first_25_correct:stats.correctAnswers>=25, fifty_correct_answers:stats.correctAnswers>=50,
-    hundred_correct_answers:stats.correctAnswers>=100,
-    first_250_xp:xp>=250, five_hundred_xp:xp>=500, fifteen_hundred_xp:xp>=1500, twenty_five_hundred_xp:xp>=2500,
+    twenty_one_study_days:days.length>=21, thirty_study_days:days.length>=30 && daySpan>=44*86400000,
+    forty_five_study_days:days.length>=45 && daySpan>=89*86400000,
+    first_25_correct:stats.correctAnswers>=25, '50_correct_answers':stats.correctAnswers>=50,
+    '100_correct_answers':stats.correctAnswers>=100,
+    first_250_xp:xp>=250, '500_xp':xp>=500, '1500_xp':xp>=1500, '2500_xp':xp>=2500,
     first_psas:psas.length>=1, five_psas:psas.length>=5,
-    ten_psas_85:scoreCount(85)>=10, five_psas_90:scoreCount(90)>=5, twenty_psas_85:scoreCount(85)>=20,
-    perfect_psas_three:perfectPsas>=3,
+    ten_psas_85:psasCount(85)>=10, five_psas_90:psasCount(90)>=5, twenty_psas_85:psasCount(85)>=20,
+    three_subject_perfect_psas:perfectPsas>=3,
     five_scores_80:scoreCount(80)>=5, five_scores_90:scoreCount(90)>=5, ten_scores_90:scoreCount(90)>=10, twenty_scores_90:scoreCount(90)>=20,
-    first_perfect_answer:perfectChapters>=1, five_perfect_evaluations:perfectChapters>=5, ten_perfect_evaluations:perfectChapters>=10,
-    five_chapter_perfect:perfectChapters>=5,
+    first_perfect_answer:perfectCount>=1, five_perfect_evaluations:perfectCount>=5, ten_perfect_evaluations:perfectCount>=10,
+    five_chapter_perfect:Object.values(stats.chapterScores).filter(x=>x===100).length>=5,
     all_chapters_fifteen_psas:allChapters && psas.length>=15,
     five_subject_psas:psas.filter(x=>x.subject==="pancasila"&&x.score>=85).length>=3 && psas.filter(x=>x.subject==="fiqih"&&x.score>=85).length>=3,
   };
