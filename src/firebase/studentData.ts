@@ -24,6 +24,9 @@ export interface StudentProfile {
   coins: number;
   xp: number;
   totalScore: number;
+  totalCoinsEarned?: number;
+  ownedItems?: string[];
+  unlockedAchievements?: string[];
   updatedAt?: unknown;
 }
 
@@ -31,7 +34,7 @@ export interface StudentProfile {
 export type CloudLearningProgress = Pick<
   StudentProgress,
   'completedTopics' | 'topicScores' | 'bestPsasScores' | 'gamesPlayed' | 'avatar'
->;
+> & { ownedItems: string[] };
 
 function requireDb() {
   if (!db) throw new Error('Firebase belum dikonfigurasi.');
@@ -53,26 +56,33 @@ export async function ensureStudentProfile(user: User): Promise<void> {
     coins: 0,
     xp: 0,
     totalScore: 0,
+    totalCoinsEarned: 0,
+    ownedItems: [],
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
 }
 
 export async function loadStudentProgress(uid: string): Promise<CloudLearningProgress | null> {
-  const snapshot = await getDoc(doc(requireDb(), 'progress', uid));
+  const [snapshot, userSnapshot] = await Promise.all([
+    getDoc(doc(requireDb(), 'progress', uid)),
+    getDoc(doc(requireDb(), 'users', uid)),
+  ]);
   if (!snapshot.exists()) return null;
   const data = snapshot.data();
+  const userData = userSnapshot.data();
   return {
     completedTopics: Array.isArray(data.completedTopics) ? data.completedTopics as TopicId[] : [],
     topicScores: (data.topicScores ?? {}) as Partial<Record<TopicId, number>>,
     bestPsasScores: (data.bestPsasScores ?? {}) as Partial<Record<PsasScoreKey, number>>,
     gamesPlayed: Number.isFinite(data.gamesPlayed) ? data.gamesPlayed : 0,
     avatar: (data.avatar ?? createDefaultProgress().avatar) as AvatarConfig,
+    ownedItems: Array.isArray(userData?.ownedItems) ? userData.ownedItems as string[] : [],
   };
 }
 
 export async function saveStudentProgress(uid: string, progress: StudentProgress): Promise<void> {
-  const cloudProgress: CloudLearningProgress = {
+  const cloudProgress: Omit<CloudLearningProgress, 'ownedItems'> = {
     completedTopics: progress.completedTopics,
     topicScores: progress.topicScores,
     bestPsasScores: progress.bestPsasScores,
