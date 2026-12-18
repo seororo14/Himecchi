@@ -8,7 +8,7 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from './firebase/config';
 import { signInWithGoogle, signOutStudent } from './firebase/auth';
 import { ensureStudentProfile, loadStudentProgress, loadStudentEconomy, saveStudentProgress } from './firebase/studentData';
-import { startTrustedActivity, submitTrustedActivity, purchaseTrustedAvatarItem, type ActivityAnswer } from './firebase/rewards';
+import { startTrustedActivity, submitTrustedActivity, purchaseTrustedAvatarItem, type ActivityAnswer, type ActivityResult } from './firebase/rewards';
 import { Coins, Sparkles } from 'lucide-react';
 import { ArenaGame } from './components/ArenaGame';
 import { AvatarStudio } from './components/AvatarStudio';
@@ -531,6 +531,12 @@ export default function App() {
           <MateriHub
             key={materiTopicId}
             initialTopicId={materiTopicId}
+            accountMode={Boolean(accountUser && cloudReady)}
+            onAssessmentValidated={(result: ActivityResult) => {
+              setProgress((prev) => ({...prev, coins:result.totalCoins, totalEarned:result.totalCoinsEarned}));
+              showToast(`Latihan tervalidasi! +${result.xpAwarded} XP, +${result.coinAwarded} koin.`);
+              announceAchievements(result.newlyUnlockedAchievements);
+            }}
             completedTopics={progress.completedTopics}
             onCompleteTopic={handleCompleteTopic}
             onOpenPsas={(subject) => {
