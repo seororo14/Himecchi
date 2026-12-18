@@ -54,7 +54,7 @@ The catalogue also contains the previously proposed milestones, including the si
 All requirements must be met:
 1. Complete 100% of available chapters.
 2. Score at least 95 on every chapter final evaluation.
-3. Complete 20 distinct PSAS simulations with a score of at least 95 each.
+3. Complete 20 distinct PSAS simulations with a score of at least 90 each.
 4. Score 100 on at least 10 distinct PSAS simulations.
 5. Be active on 30 distinct calendar days spanning at least 45 days.
 6. Earn at least 500 XP through trusted server-validated learning activities.
