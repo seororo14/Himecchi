@@ -649,6 +649,7 @@ export const MateriHub: React.FC<MateriHubProps> = ({
             {checkpointError && <span role="alert" className="text-sm font-semibold text-rose-700">{checkpointError}</span>}
             {!accountMode && <span className="text-xs text-amber-800">Masuk Google untuk memvalidasi jawaban dan menyimpan progres.</span>}
             {checkedTopic[activeTopic.id] && (
+              <>
               <span
                 className={`text-sm font-extrabold ${
                   allCorrectInTopic ? 'text-emerald-700' : 'text-rose-700'
@@ -665,6 +666,7 @@ export const MateriHub: React.FC<MateriHubProps> = ({
                   <div>{item.explanation}</div>
                 </div>
               ))}
+              </>
             )}
           </div>
         </div>
