@@ -595,7 +595,6 @@ export const MateriHub: React.FC<MateriHubProps> = ({
             {activeTopic.checkpointQuestions.map((q, qIdx) => {
               const selectedOpt = answers[q.id];
               const isChecked = checkedTopic[activeTopic.id];
-              const isQCorrect = selectedOpt === q.correctIndex;
               return (
                 <div
                   key={q.id}
@@ -608,18 +607,9 @@ export const MateriHub: React.FC<MateriHubProps> = ({
                     <div className="space-y-2">
                       {q.options.map((opt, optIdx) => {
                         const picked = selectedOpt === optIdx;
-                        let optStyle =
-                          'border-slate-200 bg-white hover:bg-slate-50 text-slate-700';
-                        if (picked && !isChecked) {
-                          optStyle =
-                            'border-[#152440] bg-slate-100 text-[#152440] font-bold';
-                        } else if (isChecked && optIdx === q.correctIndex) {
-                          optStyle =
-                            'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
-                        } else if (isChecked && picked && !isQCorrect) {
-                          optStyle =
-                            'border-rose-400 bg-rose-50 text-rose-900 font-bold';
-                        }
+                        const optStyle = picked
+                          ? 'border-[#152440] bg-slate-100 text-[#152440] font-bold'
+                          : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700';
                         return (
                           <button
                             key={optIdx}
@@ -641,17 +631,7 @@ export const MateriHub: React.FC<MateriHubProps> = ({
                       })}
                     </div>
                   </div>
-                  {isChecked && (
-                    <div
-                      className={`text-xs rounded-lg p-2.5 font-semibold ${
-                        isQCorrect
-                          ? 'bg-emerald-100 text-emerald-900'
-                          : 'bg-amber-100 text-amber-950'
-                      }`}
-                    >
-                      {q.explanation}
-                    </div>
-                  )}
+
                 </div>
               );
             })}
