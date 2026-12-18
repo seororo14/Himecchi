@@ -284,27 +284,18 @@ const TopicDiagram: React.FC<{ type: MateriChapter['diagramType'] }> = ({
   }
 
   return (
-    <svg
-      viewBox="0 0 420 155"
-      className="w-full h-auto rounded-xl bg-[#0F172A] border border-slate-700"
-      role="img"
-      aria-label="Larangan tasyabbuh, bertato, mencabut alis, dan potongan rambut qaza"
-    >
-      <rect width="420" height="155" fill="#3B0764" />
-      <text x="210" y="28" textAnchor="middle" fill="#FDE047" fontSize="12" fontWeight="800">
-        Menjaga Identitas Muslim &amp; Menjauhi Tasyabbuh
-      </text>
-      <rect x="18" y="46" width="186" height="88" rx="10" fill="#581C87" stroke="#D8B4FE" />
-      <text x="111" y="68" textAnchor="middle" fill="#F3E8FF" fontSize="11" fontWeight="800">Larangan Tasyabbuh</text>
-      <text x="30" y="88" fill="#E9D5FF" fontSize="9.5">• Meniru gaya khas kaum lain</text>
-      <text x="30" y="104" fill="#E9D5FF" fontSize="9.5">• Menyerupai lawan jenis (Haram)</text>
-      <text x="30" y="120" fill="#E9D5FF" fontSize="9.5">• Bertato &amp; An-Namshu (alis)</text>
-
-      <rect x="216" y="46" width="186" height="88" rx="10" fill="#701A75" stroke="#F0ABFC" />
-      <text x="309" y="68" textAnchor="middle" fill="#FAE8FF" fontSize="11" fontWeight="800">Potongan Qaza&apos;</text>
-      <text x="228" y="88" fill="#F5D0FE" fontSize="9.5">• Gundul sebagian kepala,</text>
-      <text x="228" y="104" fill="#F5D0FE" fontSize="9.5">  sisa lainnya panjang (Makruh)</text>
-      <text x="228" y="120" fill="#FDE047" fontSize="9.5">• Haram jika niat tasyabbuh</text>
+    <svg viewBox="0 0 420 155" className="w-full h-auto rounded-xl bg-[#0F172A] border border-slate-700" role="img" aria-label="Peta konsep umum materi bab">
+      <rect width="420" height="155" fill="#0F172A" />
+      <text x="210" y="28" textAnchor="middle" fill="#FDE68A" fontSize="12" fontWeight="800">Peta Konsep Materi</text>
+      <rect x="18" y="48" width="116" height="82" rx="10" fill="#1E3A8A" stroke="#93C5FD" />
+      <rect x="152" y="48" width="116" height="82" rx="10" fill="#065F46" stroke="#6EE7B7" />
+      <rect x="286" y="48" width="116" height="82" rx="10" fill="#78350F" stroke="#FCD34D" />
+      <text x="76" y="80" textAnchor="middle" fill="#DBEAFE" fontSize="11" fontWeight="800">Konsep</text>
+      <text x="76" y="99" textAnchor="middle" fill="#DBEAFE" fontSize="9">Apa yang dipelajari</text>
+      <text x="210" y="80" textAnchor="middle" fill="#D1FAE5" fontSize="11" fontWeight="800">Contoh</text>
+      <text x="210" y="99" textAnchor="middle" fill="#D1FAE5" fontSize="9">Dalam kehidupan</text>
+      <text x="344" y="80" textAnchor="middle" fill="#FEF3C7" fontSize="11" fontWeight="800">Penerapan</text>
+      <text x="344" y="99" textAnchor="middle" fill="#FEF3C7" fontSize="9">Tindakan nyata</text>
     </svg>
   );
 };
