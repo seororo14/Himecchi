@@ -1,6 +1,7 @@
 import React from 'react';
 import {
-  BookOpen,\n  Award,
+  BookOpen,
+  Award,
   Coins,
   Gamepad2,
   GraduationCap,
@@ -59,14 +60,16 @@ export const Navbar: React.FC<NavbarProps> = ({
       ),
       locked: !psasUnlocked,
     },
-    { id: 'avatar', label: 'Avatar 3D', icon: <Sparkles className="w-4 h-4 shrink-0" /> },\n    { id: 'profile', label: 'Profil', icon: <Award className="w-4 h-4 shrink-0" /> },
+    { id: 'avatar', label: 'Avatar 3D', icon: <Sparkles className="w-4 h-4 shrink-0" /> },
+    { id: 'profile', label: 'Profil', icon: <Award className="w-4 h-4 shrink-0" /> },
   ];
 
   const mobileLabels: Record<AppTab, string> = {
     materi: 'Materi',
     game: 'Arena',
     psas: 'PSAS',
-    avatar: 'Avatar',\n    profile: 'Profil',
+    avatar: 'Avatar',
+    profile: 'Profil',
   };
 
   return (
