@@ -62,3 +62,10 @@ export async function saveAchievementShowcase(input: {titleId: string | null; ba
   const call = httpsCallable<typeof input, {success:boolean}>(functionsClient(), 'setAchievementShowcase');
   await call(input);
 }
+
+export async function purchaseTrustedAvatarItem(itemId: string): Promise<{coins:number;ownedItems:string[]}> {
+  const input = {itemId};
+  const call = httpsCallable<typeof input, {success:boolean;coins:number;ownedItems:string[];itemId:string}>(functionsClient(), 'purchaseAvatarItem');
+  const response = await call(input);
+  return {coins:response.data.coins,ownedItems:response.data.ownedItems};
+}
