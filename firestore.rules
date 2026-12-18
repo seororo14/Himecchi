@@ -41,7 +41,7 @@ service cloud.firestore {
       allow update: if signedIn()
         && request.auth.uid == userId
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['displayName', 'avatar', 'updatedAt']);
+          .hasOnly(['displayName', 'updatedAt']);
       allow delete: if false;
     }
 
