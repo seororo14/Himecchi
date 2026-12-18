@@ -65,7 +65,7 @@ export const SimulasiPsas:React.FC<SimulasiPsasProps>=({completedTopics,bestPsas
       ? shuffle([...shuffle(single).slice(0,3),...shuffle(truth).slice(0,5)])
       : nextLevel==='sedang'
         ? shuffle([...shuffle(single).slice(0,5),...shuffle(multi).slice(0,3)])
-        : shuffle([...shuffle(single).slice(0,3),...shuffle(multi).slice(0,3),...shuffle(truth).slice(0,2)]);
+        : shuffle([...shuffle(single).slice(0,2),...shuffle(multi).slice(0,4),...shuffle(truth).slice(0,2)]);
     if(selected.length!==8) throw new Error('Bank soal untuk level ini belum lengkap.');
     setLevel(nextLevel);setQuestions(selected);setAnswers({});setScore(0);setEarnedCoins(0);setPhase('exam');
     Suara.playTone(587.33,0.12,'triangle',0.1);
