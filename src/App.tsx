@@ -394,8 +394,9 @@ export default function App() {
     if (accountUser && cloudReady) {
       void (async () => {
         const session = await startTrustedActivity({
-          type: 'psas',
+          type: 'assessment',
           subject,
+          mode: 'psas',
           difficulty: level,
           questionIds: answers.map((answer) => answer.questionId),
         });
