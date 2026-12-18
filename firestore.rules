@@ -5,6 +5,28 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+
+    function ownsOrFreeAvatarItem(userId, itemId, freeIds) {
+      let profile = get(/databases/$(database)/documents/users/$(userId)).data;
+      return itemId == 'none'
+        || itemId in freeIds
+        || (profile.keys().hasAny(['ownedItems']) && profile.ownedItems.hasAny([itemId]));
+    }
+
+    function validAvatarForUser(userId) {
+      let outfit = request.resource.data.avatar.outfit;
+      return ownsOrFreeAvatarItem(userId, outfit.rambut, ['r1','r2','r3','r4','r5','r6','r7'])
+        && ownsOrFreeAvatarItem(userId, outfit.kulit, ['s1','s2','s3','s4','s5'])
+        && ownsOrFreeAvatarItem(userId, outfit.baju, ['b1','b2','b3','b4','b5'])
+        && ownsOrFreeAvatarItem(userId, outfit.celana, ['c1','c2','c3','c4','c5'])
+        && ownsOrFreeAvatarItem(userId, outfit.punggung, ['p1','p2','p3','p4','p5'])
+        && ownsOrFreeAvatarItem(userId, outfit.kepala, ['k1','k2','k3','k4','k5'])
+        && ownsOrFreeAvatarItem(userId, outfit.wajah, ['w1','w2','w3','w4','w5'])
+        && ownsOrFreeAvatarItem(userId, outfit.tangan, ['t1','t2','t3','t4','t5'])
+        && ownsOrFreeAvatarItem(userId, outfit.pinggang, [])
+        && ownsOrFreeAvatarItem(userId, outfit.aura, ['a1','a2','a3','a4','a5']);
+    }
+
     match /users/{userId} {
       allow read: if signedIn() && request.auth.uid == userId;
       allow create: if signedIn()
@@ -31,7 +53,8 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'completedTopics', 'topicScores', 'bestPsasScores',
           'gamesPlayed', 'avatar', 'updatedAt'
-        ]);
+        ])
+        && validAvatarForUser(userId);
       allow delete: if false;
     }
 
