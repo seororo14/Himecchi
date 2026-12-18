@@ -32,6 +32,7 @@ import type {
 } from './types/app';
 import {
   ALL_TOPICS,
+  SUBJECT_TOPICS,
   applyCoinResetForDate,
   awardTopicCompletion,
   createDefaultProgress,
@@ -196,8 +197,8 @@ export default function App() {
   const [progress, setProgress] = useState<StudentProgress>(initialBoot.progress);
   const [uiPrefs, setUiPrefs] = useState<UiPrefs>(loadUiPrefs);
   const [activeTab, setActiveTab] = useState<AppTab>('materi');
-  const [materiTopicId, setMateriTopicId] = useState<TopicId>('pkn_bab1');
-  const [psasSubject, setPsasSubject] = useState<SubjectId>('pancasila');
+  const [materiTopicId, setMateriTopicId] = useState<TopicId>('bi_bab4');
+  const [psasSubject, setPsasSubject] = useState<SubjectId>('bahasa_indonesia');
   const [accountUser, setAccountUser] = useState<User | null>(null);
   const [cloudReady, setCloudReady] = useState(false);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(() =>
@@ -307,9 +308,9 @@ export default function App() {
     if (names.length) showToast(`Achievement baru diperoleh: ${names.join(', ')}!`);
   };
 
-  const psasUnlocked =
-    isPsasUnlocked(progress.completedTopics, 'pancasila') ||
-    isPsasUnlocked(progress.completedTopics, 'fiqih');
+  const psasUnlocked = (Object.keys(SUBJECT_TOPICS) as SubjectId[])
+    .filter((subject) => subject !== 'fiqih')
+    .some((subject) => isPsasUnlocked(progress.completedTopics, subject));
 
   const handleEarnCoins = (coins: number, reason: string) => {
     if (accountUser) return; // Browser-only mini-game rewards are not trusted for account balances.
@@ -388,8 +389,8 @@ export default function App() {
         },
       };
     });
-    const label = subject === 'pancasila' ? 'Pancasila' : 'Fiqih';
-    showToast(accountUser ? `PSAS ${label} selesai! Nilai ${score}. Hasil sedang divalidasi.` : `PSAS ${label} selesai! Nilai ${score}, +${rewardCoins} Koin!`);
+    const label: Record<SubjectId,string> = {bahasa_indonesia:'Bahasa Indonesia',ipas:'IPAS',bahasa_inggris:'Bahasa Inggris',pai:'PAI',pancasila:'Pendidikan Pancasila',fiqih:'Fiqih'};
+    showToast(accountUser ? `PSAS ${label[subject]} selesai! Nilai ${score}. Hasil sedang divalidasi.` : `PSAS ${label[subject]} selesai! Nilai ${score}, +${rewardCoins} Koin!`);
     if (accountUser && cloudReady) {
       void (async () => {
         const session = await startTrustedActivity({
@@ -597,7 +598,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-slate-200 bg-white py-5 px-4 text-center text-xs font-semibold text-slate-500">
-        Petualangan Belajar Kelas 5 • Pendidikan Pancasila (Bab 1–4) &amp; Fiqih Islam (Bab 1–6) • Lemari Karakter 3D
+        Petualangan Belajar Kelas 5 • 5 Mata Pelajaran • Lemari Karakter 3D
       </footer>
     </div>
   );
