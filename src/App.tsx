@@ -15,6 +15,7 @@ import { AvatarStudio } from './components/AvatarStudio';
 import { MateriHub } from './components/MateriHub';
 import { Navbar } from './components/Navbar';
 import { AchievementProfile } from './components/AchievementProfile';
+import { LeaderboardPage } from './components/LeaderboardPage';
 import { SimulasiPsas } from './components/SimulasiPsas';
 import { findAvatarItem } from './data/avatar3dCatalog';
 import { ACHIEVEMENTS } from './data/achievements';
@@ -537,6 +538,15 @@ export default function App() {
             }}
             onFinishPsas={handleFinishPsas}
           />
+        )}
+
+        {activeTab === 'leaderboard' && (
+          accountUser ? <LeaderboardPage /> : (
+            <section className="rounded-2xl bg-white border border-slate-200 p-8 text-center space-y-3">
+              <h1 className="text-2xl font-extrabold">Masuk untuk melihat leaderboard</h1>
+              <p className="text-slate-600">Peringkat XP dan koin tersedia untuk siswa yang masuk ke akun.</p>
+            </section>
+          )
         )}
 
         {activeTab === 'profile' && (
