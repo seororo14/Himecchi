@@ -14,6 +14,12 @@ interface PublicProfile {
   badgeIds: string[];
 }
 
+const PENDING_ACHIEVEMENT_IDS = new Set([
+  'first_100_coins','first_arena_game','first_matching','first_word_search','first_hangaroo',
+  '500_coin_savings','ten_arena_games','five_matching_games','five_word_search_games',
+  'comeback_85','1000_lifetime_coins','all_game_modes','ten_hangaroo_games',
+  '3000_lifetime_coins','all_modes_ten_times',
+]);
 const tierLabels: Record<AchievementTier,string> = {
   common:'Common', rare:'Rare', epic:'Epic', legendary:'Legendary', mythical:'Mythical',
 };
@@ -116,12 +122,13 @@ export const AchievementProfile: React.FC<Props> = ({uid,displayName}) => {
         <h3 className="font-extrabold text-slate-700">{tierLabels[tier]}</h3>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {ACHIEVEMENTS.filter(a=>a.tier===tier).map(a=>{
-            const have=unlocked.includes(a.id); const selected=badgeIds.includes(a.id);
+            const have=unlocked.includes(a.id); const selected=badgeIds.includes(a.id); const available=!PENDING_ACHIEVEMENT_IDS.has(a.id);
             return <article key={a.id} className={`rounded-2xl border p-4 space-y-2 ${have?tierClasses[tier]:'border-slate-200 bg-white'}`}>
               <div className="flex items-center justify-between"><div className="flex items-center gap-2"><Award className="w-5 h-5"/><span className="text-xs font-extrabold uppercase">{tierLabels[tier]}</span></div>{have?<ShieldCheck className="w-5 h-5"/>:<Lock className="w-4 h-4 text-slate-400"/>}</div>
               <div className="font-extrabold">{have?a.name:'???'}</div>
               <p className="text-xs leading-relaxed opacity-80">{a.requirement}</p>
-              {have&&<button onClick={()=>toggleBadge(a.id)} className="text-xs font-extrabold underline">{selected?'Hapus dari profil':badgeIds.length<3?'Pamerkan Badge':'Slot Badge penuh'}</button>}
+              {have&&available&&<button onClick={()=>toggleBadge(a.id)} className="text-xs font-extrabold underline">{selected?'Hapus dari profil':badgeIds.length<3?'Pamerkan Badge':'Slot Badge penuh'}</button>}
+              {!available&&<div className="text-xs font-bold text-slate-500">Segera aktif setelah validasi aktivitas tersedia</div>}
               {!have&&tier==='mythical'&&<div className="text-xs font-bold flex items-center gap-1"><Sparkles className="w-3 h-3"/> Achievement rahasia</div>}
             </article>;
           })}
