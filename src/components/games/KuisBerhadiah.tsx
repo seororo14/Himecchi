@@ -19,20 +19,24 @@ import {
   shuffleArray,
 } from '../../utils/gameLogic';
 import { Suara } from '../../utils/soundEngine';
+import type { ActivityAnswer } from '../../firebase/rewards';
 
 interface KuisBerhadiahProps {
   onEarnCoins: (coins: number, reason: string, isCorrect?: boolean) => void;
+  onFinishQuiz?: (answers: ActivityAnswer[]) => void;
 }
 
 type QuizFilter = 'campur' | SubjectId;
 
 export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
   onEarnCoins,
+  onFinishQuiz,
 }) => {
   const [filterSubject, setFilterSubject] = useState<QuizFilter>('campur');
   const [seed, setSeed] = useState(1);
   const [idx, setIdx] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
+  const [answerSelections, setAnswerSelections] = useState<Record<string, number>>({});
   const [streak, setStreak] = useState(0);
   const [scoreCoins, setScoreCoins] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
@@ -296,6 +300,14 @@ export const KuisBerhadiah: React.FC<KuisBerhadiahProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  if (idx + 1 >= questions.length) {
+                    onFinishQuiz?.(
+                      questions.map((q) => ({
+                        questionId: q.id,
+                        selectedAnswer: q.options[answerSelections[q.id]] ?? '',
+                      }))
+                    );
+                  }
                   setIdx((i) => i + 1);
                   setSelected(null);
                 }}

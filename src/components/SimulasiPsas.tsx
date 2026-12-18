@@ -31,6 +31,7 @@ import {
   preparePsasExam,
 } from '../utils/gameLogic';
 import { Suara } from '../utils/soundEngine';
+import type { ActivityAnswer } from '../firebase/rewards';
 
 interface SimulasiPsasProps {
   completedTopics: TopicId[];
@@ -41,7 +42,8 @@ interface SimulasiPsasProps {
     subject: SubjectId,
     level: PsasDifficulty,
     score: number,
-    rewardCoins: number
+    rewardCoins: number,
+    answers: ActivityAnswer[]
   ) => void;
 }
 
@@ -186,7 +188,16 @@ export const SimulasiPsas: React.FC<SimulasiPsasProps> = ({
     setEarnedCoins(totalCoins);
     setPhase('result');
     Suara.playFeedback(evaluated.passed ? 'win' : 'correct');
-    onFinishPsas(selectedSubject, selectedLevel, evaluated.score, totalCoins);
+    onFinishPsas(
+      selectedSubject,
+      selectedLevel,
+      evaluated.score,
+      totalCoins,
+      questions.map((q) => ({
+        questionId: q.id,
+        selectedAnswer: q.options[answers[q.id]] ?? '',
+      }))
+    );
   }
 
   const formatTimer = (sec: number) => {

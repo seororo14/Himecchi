@@ -5,6 +5,8 @@ import {
   Gamepad2,
   GraduationCap,
   Lock,
+  LogIn,
+  LogOut,
   Sparkles,
   Volume2,
   VolumeX,
@@ -21,6 +23,9 @@ interface NavbarProps {
   onToggleSound: () => void;
   avatar: AvatarConfig;
   studentName: string;
+  accountUser: { displayName: string | null; photoURL: string | null } | null;
+  onSignIn: () => void;
+  onSignOut: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -32,6 +37,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleSound,
   avatar,
   studentName,
+  accountUser,
+  onSignIn,
+  onSignOut,
 }) => {
   const navItems: Array<{
     id: AppTab;
@@ -134,6 +142,25 @@ export const Navbar: React.FC<NavbarProps> = ({
             <Coins className="w-4 h-4 text-amber-600 shrink-0" />
             <span>{coins.toLocaleString('id-ID')}</span>
           </div>
+
+          {accountUser ? (
+            <div className="flex items-center gap-1.5">
+              <div className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-slate-600 max-w-[110px]">
+                {accountUser.photoURL ? (
+                  <img src={accountUser.photoURL} alt="" className="w-7 h-7 rounded-full border border-slate-200" />
+                ) : null}
+                <span className="truncate">{accountUser.displayName || 'Akun siswa'}</span>
+              </div>
+              <button type="button" onClick={onSignOut} title="Keluar dari akun" aria-label="Keluar dari akun" className="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 flex items-center justify-center text-slate-600">
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <button type="button" onClick={onSignIn} className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#152440] text-white text-xs sm:text-sm font-extrabold hover:bg-slate-700 whitespace-nowrap">
+              <LogIn className="w-4 h-4" />
+              <span>Masuk Google</span>
+            </button>
+          )}
 
           <button
             type="button"

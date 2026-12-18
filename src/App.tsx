@@ -4,6 +4,11 @@
  */
 
 import { useEffect, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { auth } from './firebase/config';
+import { signInWithGoogle, signOutStudent } from './firebase/auth';
+import { ensureStudentProfile, loadStudentProgress, saveStudentProgress } from './firebase/studentData';
+import { startTrustedActivity, submitTrustedActivity, type ActivityAnswer } from './firebase/rewards';
 import { Coins, Sparkles } from 'lucide-react';
 import { ArenaGame } from './components/ArenaGame';
 import { AvatarStudio } from './components/AvatarStudio';
@@ -177,9 +182,61 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('materi');
   const [materiTopicId, setMateriTopicId] = useState<TopicId>('pkn_bab1');
   const [psasSubject, setPsasSubject] = useState<SubjectId>('pancasila');
+  const [accountUser, setAccountUser] = useState<User | null>(null);
+  const [cloudReady, setCloudReady] = useState(false);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(() =>
     initialBoot.resetNotice ? { id: 1, text: initialBoot.resetNotice } : null
   );
+
+  useEffect(() => {
+    if (!auth) return;
+    return onAuthStateChanged(auth, setAccountUser);
+  }, []);
+
+  // Load the account's learning record once after Google sign-in. If it is a
+  // first-time account, migrate the current browser's learning state without
+  // deleting the original localStorage record.
+  useEffect(() => {
+    if (!accountUser) {
+      setCloudReady(false);
+      return;
+    }
+    let cancelled = false;
+    setCloudReady(false);
+    const localAtSignIn = progress;
+    void (async () => {
+      try {
+        await ensureStudentProfile(accountUser);
+        const remote = await loadStudentProgress(accountUser.uid);
+        if (cancelled) return;
+        if (remote) {
+          setProgress((current) => ({ ...current, ...remote }));
+        } else {
+          await saveStudentProgress(accountUser.uid, localAtSignIn);
+        }
+        if (!cancelled) setCloudReady(true);
+      } catch (error) {
+        console.error('Gagal memuat data akun Firebase:', error);
+        if (!cancelled) showToast('Data akun belum dapat disinkronkan. Coba muat ulang.');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [accountUser]);
+
+  // Only learning progress and avatar are synced from the browser. Coins,
+  // XP and purchased-item ownership remain local until trusted reward functions
+  // are deployed, so browser edits cannot write to protected economy fields.
+  useEffect(() => {
+    if (!accountUser || !cloudReady) return;
+    const timer = window.setTimeout(() => {
+      void saveStudentProgress(accountUser.uid, progress).catch((error) => {
+        console.error('Gagal menyimpan progres Firebase:', error);
+      });
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [accountUser, cloudReady, progress]);
 
   useEffect(() => {
     try {
@@ -231,7 +288,23 @@ export default function App() {
     showToast(reason);
   };
 
-  const handleCompleteTopic = (topicId: TopicId, score: number) => {
+  const handleFinishQuiz = (answers: ActivityAnswer[]) => {
+    if (!accountUser || !cloudReady) return;
+    void (async () => {
+      const session = await startTrustedActivity({
+        type: 'quiz',
+        subject: 'campur',
+        questionIds: answers.map((answer) => answer.questionId),
+      });
+      const result = await submitTrustedActivity(session.sessionId, answers);
+      if (result.xpAwarded > 0) showToast(`Kuis tervalidasi! +${result.xpAwarded} XP.`);
+    })().catch((error) => {
+      console.error('Validasi XP kuis gagal:', error);
+      showToast('Kuis selesai, tetapi XP belum tersinkron.');
+    });
+  };
+
+  const handleCompleteTopic = (topicId: TopicId, score: number, answers: ActivityAnswer[]) => {
     setProgress((prev) => {
       const result = awardTopicCompletion(prev, topicId, score);
       if (result.isFirstTime) {
@@ -241,13 +314,28 @@ export default function App() {
       }
       return result.next;
     });
+    if (accountUser && cloudReady) {
+      void (async () => {
+        const session = await startTrustedActivity({
+          type: 'chapter',
+          topicId,
+          questionIds: answers.map((answer) => answer.questionId),
+        });
+        const result = await submitTrustedActivity(session.sessionId, answers);
+        if (result.xpAwarded > 0) showToast(`Bab tervalidasi! +${result.xpAwarded} XP.`);
+      })().catch((error) => {
+        console.error('Validasi XP bab gagal:', error);
+        showToast('Bab tersimpan, tetapi XP belum tersinkron. Silakan coba lagi nanti.');
+      });
+    }
   };
 
   const handleFinishPsas = (
     subject: SubjectId,
     level: PsasDifficulty,
     score: number,
-    rewardCoins: number
+    rewardCoins: number,
+    answers: ActivityAnswer[]
   ) => {
     const key = makePsasScoreKey(subject, level);
     setProgress((prev) => {
@@ -264,6 +352,21 @@ export default function App() {
     });
     const label = subject === 'pancasila' ? 'Pancasila' : 'Fiqih';
     showToast(`PSAS ${label} selesai! Nilai ${score}, +${rewardCoins} Koin!`);
+    if (accountUser && cloudReady) {
+      void (async () => {
+        const session = await startTrustedActivity({
+          type: 'psas',
+          subject,
+          difficulty: level,
+          questionIds: answers.map((answer) => answer.questionId),
+        });
+        const result = await submitTrustedActivity(session.sessionId, answers);
+        if (result.xpAwarded > 0) showToast(`PSAS tervalidasi! +${result.xpAwarded} XP.`);
+      })().catch((error) => {
+        console.error('Validasi XP PSAS gagal:', error);
+        showToast('Hasil PSAS tersimpan, tetapi XP belum tersinkron.');
+      });
+    }
   };
 
   const handleBuyAvatarItem = (item: AvatarShopCatalogItem): boolean => {
@@ -338,7 +441,23 @@ export default function App() {
           setUiPrefs((u) => ({ ...u, soundEnabled: !u.soundEnabled }))
         }
         avatar={progress.avatar}
-        studentName={uiPrefs.studentName}
+        studentName={accountUser?.displayName || uiPrefs.studentName}
+        accountUser={accountUser ? { displayName: accountUser.displayName, photoURL: accountUser.photoURL } : null}
+        onSignIn={() => {
+          void signInWithGoogle().catch((error: unknown) => {
+            console.error('Google sign-in gagal:', error);
+            const authError = error as { code?: string; message?: string };
+            const errorCode = authError?.code || 'unknown';
+            const errorMessage = authError?.message || 'Tidak ada detail dari Firebase.';
+            showToast(`Login Google gagal [${errorCode}]. ${errorMessage}`);
+          });
+        }}
+        onSignOut={() => {
+          void signOutStudent().catch((error) => {
+            console.error('Logout gagal:', error);
+            showToast('Belum berhasil keluar dari akun.');
+          });
+        }}
       />
 
       {toast && (
@@ -373,7 +492,7 @@ export default function App() {
         )}
 
         {activeTab === 'game' && (
-          <ArenaGame avatar={progress.avatar} onEarnCoins={handleEarnCoins} />
+          <ArenaGame avatar={progress.avatar} onEarnCoins={handleEarnCoins} onFinishQuiz={handleFinishQuiz} />
         )}
 
         {activeTab === 'psas' && (

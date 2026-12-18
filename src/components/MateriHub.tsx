@@ -13,10 +13,11 @@ import { MATERI_CHAPTERS } from '../data/materiChapters';
 import type { MateriChapter, SubjectId, TopicId } from '../types/app';
 import { getSubjectProgress, TOPIC_COMPLETION_COINS } from '../utils/gameLogic';
 import { Suara } from '../utils/soundEngine';
+import type { ActivityAnswer } from '../firebase/rewards';
 
 interface MateriHubProps {
   completedTopics: TopicId[];
-  onCompleteTopic: (topicId: TopicId, score: number) => void;
+  onCompleteTopic: (topicId: TopicId, score: number, answers: ActivityAnswer[]) => void;
   onOpenPsas: (subject: SubjectId) => void;
   onOpenArena: () => void;
   initialTopicId?: TopicId;
@@ -343,7 +344,14 @@ export const MateriHub: React.FC<MateriHubProps> = ({
     setCheckedTopic((prev) => ({ ...prev, [activeTopic.id]: true }));
     if (allCorrect) {
       Suara.playFeedback('win');
-      onCompleteTopic(activeTopic.id, 100);
+      onCompleteTopic(
+        activeTopic.id,
+        100,
+        activeTopic.checkpointQuestions.map((q) => ({
+          questionId: q.id,
+          selectedAnswer: q.options[answers[q.id]],
+        }))
+      );
     } else {
       Suara.playFeedback('wrong');
     }
