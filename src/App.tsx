@@ -369,46 +369,29 @@ export default function App() {
     }
   };
 
-  const handleFinishPsas = (
+  const handleFinishPsas = async (
+    sessionId: string,
     subject: SubjectId,
     level: PsasDifficulty,
-    score: number,
-    rewardCoins: number,
     answers: ActivityAnswer[]
-  ) => {
+  ): Promise<ActivityResult> => {
+    if (!accountUser || !cloudReady) throw new Error('Masuk ke akun Google untuk memvalidasi PSAS.');
+    const result = await submitTrustedActivity(sessionId, answers);
+    const score = Math.round((result.correct / result.total) * 100);
     const key = makePsasScoreKey(subject, level);
-    setProgress((prev) => {
-      const prevBest = prev.bestPsasScores[key] ?? 0;
-      return {
-        ...prev,
-        coins: accountUser ? prev.coins : prev.coins + rewardCoins,
-        totalEarned: accountUser ? prev.totalEarned : prev.totalEarned + rewardCoins,
-        bestPsasScores: {
-          ...prev.bestPsasScores,
-          [key]: Math.max(prevBest, score),
-        },
-      };
-    });
+    setProgress((prev) => ({
+      ...prev,
+      coins: result.totalCoins,
+      totalEarned: result.totalCoinsEarned,
+      bestPsasScores: {
+        ...prev.bestPsasScores,
+        [key]: Math.max(prev.bestPsasScores[key] ?? 0, score),
+      },
+    }));
     const label: Record<SubjectId,string> = {bahasa_indonesia:'Bahasa Indonesia',ipas:'IPAS',bahasa_inggris:'Bahasa Inggris',pai:'PAI',pancasila:'Pendidikan Pancasila',fiqih:'Fiqih'};
-    showToast(accountUser ? `PSAS ${label[subject]} selesai! Nilai ${score}. Hasil sedang divalidasi.` : `PSAS ${label[subject]} selesai! Nilai ${score}, +${rewardCoins} Koin!`);
-    if (accountUser && cloudReady) {
-      void (async () => {
-        const session = await startTrustedActivity({
-          type: 'assessment',
-          subject,
-          mode: 'psas',
-          difficulty: level,
-          questionIds: answers.map((answer) => answer.questionId),
-        });
-        const result = await submitTrustedActivity(session.sessionId, answers);
-        setProgress((prev) => ({ ...prev, coins: result.totalCoins, totalEarned: result.totalCoinsEarned }));
-        if (result.xpAwarded > 0 || result.coinAwarded > 0) showToast(`PSAS tervalidasi! +${result.xpAwarded} XP, +${result.coinAwarded} koin.`);
-        announceAchievements(result.newlyUnlockedAchievements);
-      })().catch((error) => {
-        console.error('Validasi XP PSAS gagal:', error);
-        showToast('Hasil PSAS tersimpan, tetapi XP belum tersinkron.');
-      });
-    }
+    showToast(`PSAS ${label[subject]} tervalidasi! Nilai ${score}, +${result.xpAwarded} XP, +${result.coinAwarded} koin.`);
+    announceAchievements(result.newlyUnlockedAchievements);
+    return result;
   };
 
   const handleBuyAvatarItem = async (item: AvatarShopCatalogItem): Promise<boolean> => {
@@ -558,6 +541,7 @@ export default function App() {
 
         {activeTab === 'psas' && (
           <SimulasiPsas
+            accountMode={Boolean(accountUser && cloudReady)}
             completedTopics={progress.completedTopics}
             bestPsasScores={progress.bestPsasScores}
             initialSubject={psasSubject}
