@@ -33,6 +33,7 @@ jobs:
           cd functions
           npm install
           npm run build
+          npm run verify:bank
       - name: Validate Firestore Rules with emulator
         run: npx --yes firebase-tools@latest emulators:exec --only firestore --project demo-psas-rules "echo Firestore Rules compiled successfully"
       - name: Commit refreshed Bun lockfile
