@@ -63,6 +63,7 @@ type AchievementStats = {
   activeDays: string[];
   completedTopics: string[];
   chapterScores: Record<string, number>;
+  chapterAttempts: Array<{sessionId:string;topicId:string;score:number}>;
   psasAttempts: Array<{sessionId:string;score:number;subject:string;perfect:boolean}>;
   correctAnswers: number;
 };
@@ -76,6 +77,7 @@ function evaluateServerAchievements(stats: AchievementStats, xp: number): string
   const allScores = [...Object.values(stats.chapterScores),...psas.map(x=>x.score)];
   const scoreCount = (min:number) => allScores.filter(x=>x>=min).length;
   const perfectCount = allScores.filter(x=>x===100).length;
+  const comeback = stats.chapterAttempts.some((first,index)=>first.score<75 && stats.chapterAttempts.slice(index+1).some(next=>next.topicId===first.topicId && next.score>=85));
   const allChapters = chapters.size >= MATERI_CHAPTERS.length;
   const everyChapterAtLeast = (min:number) => allChapters && MATERI_CHAPTERS.every(ch=>Number(stats.chapterScores[ch.id] ?? 0)>=min);
   const daySpan = days.length >= 2
@@ -96,6 +98,7 @@ function evaluateServerAchievements(stats: AchievementStats, xp: number): string
     ten_psas_85:psasCount(85)>=10, five_psas_90:psasCount(90)>=5, twenty_psas_85:psasCount(85)>=20,
     three_subject_perfect_psas:perfectPsas>=3,
     five_scores_80:scoreCount(80)>=5, five_scores_90:scoreCount(90)>=5, ten_scores_90:scoreCount(90)>=10, twenty_scores_90:scoreCount(90)>=20,
+    comeback_85:comeback,
     first_perfect_answer:perfectCount>=1, five_perfect_evaluations:perfectCount>=5, ten_perfect_evaluations:perfectCount>=10,
     five_chapter_perfect:Object.values(stats.chapterScores).filter(x=>x===100).length>=5,
     all_chapters_fifteen_psas:allChapters && psas.length>=15,
@@ -220,14 +223,17 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     const activeDays = [...new Set([...(oldStats.activeDays ?? []),jakartaDayKey()])].sort();
     const completedTopics = new Set(oldStats.completedTopics ?? []);
     const chapterScores = {...(oldStats.chapterScores ?? {})};
+    const chapterAttempts = [...(oldStats.chapterAttempts ?? [])];
     const psasAttempts = [...(oldStats.psasAttempts ?? [])];
     if (session.type === "chapter") {
       completedTopics.add(session.metadata.topicId);
-      chapterScores[session.metadata.topicId] = Math.max(Number(chapterScores[session.metadata.topicId] ?? 0),Math.round(correct/questions.length*100));
+      const chapterScore = Math.round(correct/questions.length*100);
+      chapterScores[session.metadata.topicId] = Math.max(Number(chapterScores[session.metadata.topicId] ?? 0),chapterScore);
+      chapterAttempts.push({sessionId,topicId:session.metadata.topicId,score:chapterScore});
     }
     if (session.type === "psas") psasAttempts.push({sessionId,score:Math.round(correct/questions.length*100),subject:session.metadata.subject,perfect});
     const newStats: AchievementStats = {
-      activeDays, completedTopics:[...completedTopics], chapterScores, psasAttempts,
+      activeDays, completedTopics:[...completedTopics], chapterScores, chapterAttempts, psasAttempts,
       correctAnswers:Number(oldStats.correctAnswers ?? 0)+correctQuestions.filter((_,i)=>!questionClaimSnaps[i].exists).length,
     };
     const newlyUnlocked = evaluateServerAchievements(newStats,totalXp);
