@@ -20,12 +20,14 @@ interface ArenaGameProps {
   avatar: AvatarConfig;
   onEarnCoins: (coins: number, reason: string, isCorrect?: boolean) => void;
   onFinishQuiz?: (answers: ActivityAnswer[]) => void;
+  accountMode?: boolean;
 }
 
 export const ArenaGame: React.FC<ArenaGameProps> = ({
   avatar,
   onEarnCoins,
   onFinishQuiz,
+  accountMode = false,
 }) => {
   const [mode, setMode] = useState<ArenaMode>('kuis');
 
@@ -82,6 +84,12 @@ export const ArenaGame: React.FC<ArenaGameProps> = ({
           rambut, baju, hingga sayap legendaris di Lemari Karakter 3D!
         </p>
       </header>
+
+      {accountMode && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Saldo koin akun hanya bertambah dari aktivitas yang divalidasi server (Kuis Berhadiah, penyelesaian bab, dan simulasi PSAS). Hadiah pada Spin, Menjodohkan, Cari Kata, dan Hangaroo belum masuk ke saldo akun sampai validasi server untuk mode tersebut tersedia.
+        </div>
+      )}
 
       {/* 5 Mode Tabs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
