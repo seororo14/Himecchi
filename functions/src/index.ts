@@ -244,3 +244,31 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
   logger.info("Activity reward granted",{uid,sessionId,xpAwarded:result.xpAwarded,type:result.activityType});
   return result;
 });
+
+/** Public showcase is updated only after checking server-owned achievement ownership. */
+export const setAchievementShowcase = onCall({region:REGION, timeoutSeconds:30}, async (request) => {
+  const uid = requireUid(request);
+  const titleId = request.data?.titleId;
+  const badgeIds = request.data?.badgeIds;
+  if (!(titleId === null || typeof titleId === "string") || !Array.isArray(badgeIds) || badgeIds.length > 3 ||
+      badgeIds.some((id:unknown)=>typeof id!=="string") || new Set(badgeIds).size !== badgeIds.length) {
+    throw new HttpsError("invalid-argument","Pilihan Title atau Badge tidak valid.");
+  }
+  const userRef = db.collection("users").doc(uid);
+  const profileRef = db.collection("publicProfiles").doc(uid);
+  await db.runTransaction(async tx => {
+    const userSnap = await tx.get(userRef);
+    if (!userSnap.exists) throw new HttpsError("failed-precondition","Profil siswa belum tersedia.");
+    const unlocked = new Set(Array.isArray(userSnap.get("unlockedAchievements")) ? userSnap.get("unlockedAchievements") as string[] : []);
+    if (titleId !== null && !unlocked.has(titleId)) throw new HttpsError("permission-denied","Title tersebut belum diperoleh.");
+    if (badgeIds.some((id:string)=>!unlocked.has(id))) throw new HttpsError("permission-denied","Badge yang dipilih belum diperoleh.");
+    tx.set(profileRef,{
+      uid,
+      displayName:String(userSnap.get("displayName") ?? "Siswa"),
+      titleId,
+      badgeIds,
+      updatedAt:FieldValue.serverTimestamp(),
+    },{merge:true});
+  });
+  return {success:true};
+});
