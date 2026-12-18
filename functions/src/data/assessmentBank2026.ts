@@ -17,12 +17,14 @@ for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasi
   // 20 pilihan tunggal: checkpoint resmi dan penerapan fakta inti setiap bab.
   for (const chapter of chapters) {
     for (const q of chapter.checkpointQuestions) {
+      if (subjectQuestions.length >= 20) break;
       subjectQuestions.push({
         id:`${chapter.id}_bank_mc_${subjectQuestions.length+1}`,subject,topic:chapter.id,
         type:'single_choice',difficulty:subjectQuestions.length<10?'mudah':'sedang',
         prompt:q.prompt,options:q.options,correctOptionIndexes:[q.correctIndex],explanation:q.explanation,
       });
     }
+    if (subjectQuestions.length >= 20) break;
     for (const fact of chapter.keyFacts) {
       if (subjectQuestions.length>=20) break;
       subjectQuestions.push({
