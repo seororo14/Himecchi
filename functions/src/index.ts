@@ -88,7 +88,7 @@ function evaluateServerAchievements(stats: AchievementStats, xp: number, coins: 
     first_step: chapters.size>=1, three_chapters:chapters.size>=3,
     half_chapters:chapters.size>=Math.ceil(MATERI_CHAPTERS.length/2), all_chapters:allChapters,
     master_of_knowledge:everyChapterAtLeast(90),
-    eternal_legend:everyChapterAtLeast(95) && psasCount(95)>=20 && perfectPsas>=10 && days.length>=30 && daySpan>=44*86400000 && xp>=550,
+    eternal_legend:everyChapterAtLeast(95) && psasCount(95)>=20 && perfectPsas>=10 && days.length>=30 && daySpan>=44*86400000 && xp>=500,
     three_study_days:days.length>=3, seven_study_days:days.length>=7, fourteen_study_days:days.length>=14,
     twenty_one_study_days:days.length>=21, thirty_study_days:days.length>=30 && daySpan>=44*86400000,
     forty_five_study_days:days.length>=45 && daySpan>=89*86400000,
