@@ -30,7 +30,7 @@ for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasi
       subjectQuestions.push({
         id:`${chapter.id}_bank_mc_${subjectQuestions.length+1}`,subject,topic:chapter.id,
         type:'single_choice',difficulty:subjectQuestions.length>=16?'HOTS':'sedang',
-        prompt:`Saat mempelajari bagian “${chapter.sections[subjectQuestions.length % chapter.sections.length].heading}” pada bab “${chapter.title}”, informasi yang sesuai adalah ...`,
+        prompt:subject==='bahasa_inggris' ? `Which statement matches the lesson “${chapter.sections[subjectQuestions.length % chapter.sections.length].heading}”?` : `Saat mempelajari bagian “${chapter.sections[subjectQuestions.length % chapter.sections.length].heading}” pada bab “${chapter.title}”, informasi yang sesuai adalah ...`,
         options:[fact,'Informasi tersebut tidak berkaitan dengan topik bab.','Semua tindakan boleh dilakukan tanpa mempertimbangkan akibat.','Pendapat pribadi selalu lebih kuat daripada bukti.'],
         correctOptionIndexes:[0],
         explanation:`Pernyataan yang sesuai dengan materi adalah: ${fact}`,
@@ -44,7 +44,7 @@ for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasi
     subjectQuestions.push({
       id:`${chapter.id}_bank_mc_${subjectQuestions.length+1}`,subject,topic:chapter.id,
       type:'single_choice',difficulty:'HOTS',
-      prompt:`Kamu menemukan masalah yang berkaitan dengan bab “${chapter.title}”. Tindakan yang paling sesuai dengan materi adalah ...`,
+      prompt:subject==='bahasa_inggris' ? `In a situation related to “${chapter.title}”, which response is the most appropriate?` : `Kamu menemukan masalah yang berkaitan dengan bab “${chapter.title}”. Tindakan yang paling sesuai dengan materi adalah ...`,
       options:[fact,distractors[0],distractors[1],distractors[2]],
       correctOptionIndexes:[0],explanation:`Prinsip tersebut sejalan dengan materi: ${fact}`,
     });
@@ -57,7 +57,13 @@ for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasi
     const a=points[i%points.length];
     const b=points[(i+1)%points.length];
     const section=chapter.sections[i%chapter.sections.length];
-    const multiPrompts=[
+    const multiPrompts=subject==='bahasa_inggris' ? [
+      `Choose TWO expressions or facts that match “${chapter.title}”.`,
+      `Choose TWO correct statements about “${section.heading}”.`,
+      `Choose TWO useful actions for the situation in “${chapter.title}”.`,
+      `Choose TWO details that help you understand “${section.heading}”.`,
+      `Choose TWO examples of using the language from “${chapter.title}”.`,
+    ] : [
       `Pilih DUA tindakan yang tepat saat menerapkan materi “${chapter.title}”.`,
       `Pilih DUA pernyataan yang benar tentang bagian “${section.heading}”.`,
       `Pilih DUA langkah yang membantu mencapai tujuan pembelajaran bab “${chapter.title}”.`,
@@ -83,13 +89,13 @@ for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasi
     subjectQuestions.push({
       id:`${chapter.id}_bank_tf_${i+1}`,subject,topic:chapter.id,type:'true_false',
       difficulty:i>=6?'HOTS':'mudah',
-      prompt:isTrue
-        ? `Benar atau salah: Bab “${chapter.title}” membahas hal berikut: ${fact}`
-        : `Benar atau salah: Bab “${chapter.title}” tidak membahas hal berikut: ${fact}` ,
+      prompt:subject==='bahasa_inggris'
+        ? (isTrue ? `True or false: “${chapter.title}” includes this learning point: ${fact}` : `True or false: “${chapter.title}” does not include this learning point: ${fact}`)
+        : (isTrue ? `Benar atau salah: Bab “${chapter.title}” membahas hal berikut: ${fact}` : `Benar atau salah: Bab “${chapter.title}” tidak membahas hal berikut: ${fact}`),
       options:['Benar','Salah'],correctBoolean:isTrue,
-      explanation:isTrue
-        ? `Benar. ${fact}`
-        : `Salah. Materi bab justru mencakup hal tersebut: ${fact}`,
+      explanation:subject==='bahasa_inggris'
+        ? (isTrue ? `True. ${fact}` : `False. This chapter does include the learning point: ${fact}`)
+        : (isTrue ? `Benar. ${fact}` : `Salah. Materi bab justru mencakup hal tersebut: ${fact}`),
     });
   }
   if(subjectQuestions.length!==40) throw new Error(`Bank ${subject} harus tepat 40 soal, ditemukan ${subjectQuestions.length}`);
