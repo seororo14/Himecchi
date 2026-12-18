@@ -41,7 +41,7 @@ The catalogue is intentionally reward-neutral: achievements grant recognition (b
 ### Legendary
 - Veteran Simulasi — 20 distinct PSAS attempts scoring at least 85.
 - Bulan Pembelajar — study on 30 distinct days across at least 45 days.
-- Arsitek Pengetahuan — earn 2,500 trusted XP.
+- Arsitek Pengetahuan — earn 450 trusted XP.
 - Presisi Ujian — score 100 on 3 distinct PSAS attempts.
 - Penguasa Arena — finish every Arena mode at least 10 times.
 - Penjaga Kesempurnaan — score 100 on chapter evaluations for 5 distinct chapters.
@@ -57,7 +57,7 @@ All requirements must be met:
 3. Complete 20 distinct PSAS simulations with a score of at least 95 each.
 4. Score 100 on at least 10 distinct PSAS simulations.
 5. Be active on 30 distinct calendar days spanning at least 45 days.
-6. Earn at least 2,500 XP through trusted server-validated learning activities.
+6. Earn at least 550 XP through trusted server-validated learning activities.
 
 A simulation attempt must have a unique server-created session ID. Duplicate submissions must not count.
 
@@ -88,3 +88,7 @@ This branch remains a draft; do not merge to production until backend validation
 The following 10 achievement types remain catalogued but are not yet awardable: Arena/matching/word-search/Hangaroo completion milestones and all-game-mode mastery. Coin-earned and coin-balance milestones are now server-validated. Chapter score improvement is also server-validated. They must remain unavailable until coin transactions and those mini-games have server-verifiable result submissions. Do not infer them from localStorage or client-supplied counters.
 
 Cloud Functions have not yet been deployed, Firestore rules have not yet been published for this revision, and end-to-end Preview acceptance testing is still required. Do not merge or publish this branch until those steps are complete.
+
+## XP threshold calibration
+
+XP is awarded once per unique question ID, plus the one-time chapter and PSAS bonuses. The current banks contain 192 unique questions, so the theoretical upper bound is approximately 634 XP (192 × 2 XP, plus up to 100 chapter-completion XP and 150 PSAS completion/perfect bonuses). XP achievement thresholds are therefore calibrated to 100 / 200 / 350 / 450 / 550 XP. The Mythical 550 XP target requires earning most of the available XP and is intentionally near the upper bound, but remains mathematically attainable.
