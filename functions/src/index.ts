@@ -199,13 +199,19 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
       if (perfect) bonusClaims.push({key:`psas_perfect_${session.metadata.subject}_${session.metadata.difficulty}`,amount:15});
     }
     const bonusRefs = bonusClaims.map(claim=>db.collection("xpClaims").doc(`${uid}_bonus_${claim.key}`));
+    const coinQuestionRefs = correctQuestions.map(q=>db.collection("coinClaims").doc(`${uid}_question_${q.id}`));
+    const chapterCoinRef = session.type === "chapter"
+      ? db.collection("coinClaims").doc(`${uid}_chapter_${session.metadata.topicId}`)
+      : null;
+    const coinClaimRefs = [...coinQuestionRefs,...(chapterCoinRef?[chapterCoinRef]:[])];
     const userRef = db.collection("users").doc(uid);
     const boardRef = db.collection("leaderboard").doc(uid);
     const statsRef = db.collection("achievementStats").doc(uid);
-    // Read every claim and stats document before writing: transaction retries cannot duplicate rewards.
-    const [userSnap,boardSnap,statsSnap,...claimSnaps] = await tx.getAll(userRef,boardRef,statsRef,...claimRefs,...bonusRefs);
+    // Read every XP/coin claim and stats document before writing: transaction retries cannot duplicate rewards.
+    const [userSnap,boardSnap,statsSnap,...claimSnaps] = await tx.getAll(userRef,boardRef,statsRef,...claimRefs,...bonusRefs,...coinClaimRefs);
     const questionClaimSnaps = claimSnaps.slice(0,claimRefs.length);
-    const bonusClaimSnaps = claimSnaps.slice(claimRefs.length);
+    const bonusClaimSnaps = claimSnaps.slice(claimRefs.length,claimRefs.length+bonusRefs.length);
+    const coinClaimSnaps = claimSnaps.slice(claimRefs.length+bonusRefs.length);
     let xp = 0;
     correctQuestions.forEach((question,index)=>{
       if (!questionClaimSnaps[index].exists) {
@@ -236,12 +242,32 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     if (session.type === "psas") psasAttempts.push({sessionId,score:Math.round(correct/questions.length*100),subject:session.metadata.subject,perfect});
     const newlyCorrectCount = correctQuestions.filter((_,i)=>!questionClaimSnaps[i].exists).length;
     const scorePercent = Math.round(correct/questions.length*100);
-    let requestedCoins = newlyCorrectCount;
-    if (session.type === "chapter" && bonusClaimSnaps.some((claim)=>!claim.exists)) requestedCoins += 10;
-    if (session.type === "psas" && scorePercent >= 75) requestedCoins += perfect ? 8 : 5;
     const coinDate = jakartaDayKey();
     const previousDailyCoins = userSnap.get("dailyCoinDate") === coinDate ? Number(userSnap.get("dailyCoinEarned") ?? 0) : 0;
-    const coinAwarded = Math.min(requestedCoins,Math.max(0,30-previousDailyCoins));
+    let coinCapacity = Math.max(0,30-previousDailyCoins);
+    let coinAwarded = 0;
+    const coinQuestionClaimSnaps = coinClaimSnaps.slice(0,coinQuestionRefs.length);
+    const chapterCoinClaimSnap = chapterCoinRef ? coinClaimSnaps[coinQuestionRefs.length] : undefined;
+    // First-time chapter completion is a larger milestone; question rewards then use any remaining daily allowance.
+    if (chapterCoinRef && chapterCoinClaimSnap && !chapterCoinClaimSnap.exists && coinCapacity >= 10) {
+      tx.create(chapterCoinRef,{uid,kind:"chapter_completion",topicId:session.metadata.topicId,createdAt:FieldValue.serverTimestamp()});
+      coinCapacity -= 10;
+      coinAwarded += 10;
+    }
+    coinQuestionRefs.forEach((ref,index)=>{
+      if (!coinQuestionClaimSnaps[index].exists && coinCapacity > 0) {
+        tx.create(ref,{uid,kind:"correct_question",questionId:correctQuestions[index].id,createdAt:FieldValue.serverTimestamp()});
+        coinCapacity -= 1;
+        coinAwarded += 1;
+      }
+    });
+    if (session.type === "psas" && scorePercent >= 75) {
+      const psasCoinBonus = perfect ? 8 : 5;
+      if (coinCapacity >= psasCoinBonus) {
+        coinCapacity -= psasCoinBonus;
+        coinAwarded += psasCoinBonus;
+      }
+    }
     const totalCoins = Number(userSnap.get("coins") ?? 0)+coinAwarded;
     const totalCoinsEarned = Number(userSnap.get("totalCoinsEarned") ?? 0)+coinAwarded;
     const newStats: AchievementStats = {
