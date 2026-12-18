@@ -1,4 +1,4 @@
-export type AppTab = 'materi' | 'game' | 'psas' | 'avatar';
+export type AppTab = 'materi' | 'game' | 'psas' | 'avatar' | 'profile';
 
 export type SubjectId = 'pancasila' | 'fiqih';
 
