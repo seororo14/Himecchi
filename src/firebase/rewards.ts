@@ -24,6 +24,7 @@ export interface ActivityResult {
   perfect: boolean;
   xpAwarded: number;
   totalXp: number;
+  newlyUnlockedAchievements?: string[];
   activityType: 'quiz' | 'psas' | 'chapter';
   metadata: Record<string, string>;
 }
