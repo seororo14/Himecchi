@@ -48,9 +48,20 @@ service cloud.firestore {
     match /progress/{userId} {
       allow read: if signedIn() && request.auth.uid == userId;
       // Client writes are limited to learning progress and avatar fields. Economy fields remain server-only.
-      allow create, update: if signedIn()
+      allow create: if signedIn()
         && request.auth.uid == userId
         && request.resource.data.keys().hasOnly([
+          'completedTopics', 'topicScores', 'bestPsasScores',
+          'gamesPlayed', 'avatar', 'updatedAt'
+        ])
+        && validAvatarForUser(userId);
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly([
+          'completedTopics', 'topicScores', 'bestPsasScores',
+          'gamesPlayed', 'avatar', 'updatedAt', 'unlockedAchievements'
+        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'completedTopics', 'topicScores', 'bestPsasScores',
           'gamesPlayed', 'avatar', 'updatedAt'
         ])
