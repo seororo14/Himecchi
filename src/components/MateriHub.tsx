@@ -594,7 +594,6 @@ export const MateriHub: React.FC<MateriHubProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {activeTopic.checkpointQuestions.map((q, qIdx) => {
               const selectedOpt = answers[q.id];
-              const isChecked = checkedTopic[activeTopic.id];
               return (
                 <div
                   key={q.id}
