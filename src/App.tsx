@@ -34,7 +34,6 @@ import {
   ALL_TOPICS,
   SUBJECT_TOPICS,
   applyCoinResetForDate,
-  awardTopicCompletion,
   createDefaultProgress,
   DEFAULT_AVATAR_COLORS,
   DEFAULT_AVATAR_OUTFIT,
@@ -341,32 +340,33 @@ export default function App() {
     });
   };
 
-  const handleCompleteTopic = (topicId: TopicId, score: number, answers: ActivityAnswer[]) => {
-    setProgress((prev) => {
-      const result = awardTopicCompletion(prev, topicId, score);
-      if (result.isFirstTime) {
-        showToast(accountUser ? 'Bab selesai! Hasil sedang divalidasi oleh server.' : `Bab selesai! +${result.coinsAwarded} Koin Avatar 3D!`);
-      } else {
-        showToast('Jawaban benar! Kamu sudah menguasai bab ini.');
-      }
-      return accountUser ? { ...result.next, coins: prev.coins, totalEarned: prev.totalEarned } : result.next;
+  const handleCompleteTopic = async (
+    topicId: TopicId,
+    _score: number,
+    answers: ActivityAnswer[]
+  ): Promise<ActivityResult> => {
+    if (!accountUser || !cloudReady) throw new Error('Masuk ke akun Google untuk memvalidasi dan menyimpan penyelesaian bab.');
+    const session = await startTrustedActivity({
+      type: 'chapter',
+      topicId,
+      questionIds: answers.map((answer) => answer.questionId),
     });
-    if (accountUser && cloudReady) {
-      void (async () => {
-        const session = await startTrustedActivity({
-          type: 'chapter',
-          topicId,
-          questionIds: answers.map((answer) => answer.questionId),
-        });
-        const result = await submitTrustedActivity(session.sessionId, answers);
-        setProgress((prev) => ({ ...prev, coins: result.totalCoins, totalEarned: result.totalCoinsEarned }));
-        if (result.xpAwarded > 0 || result.coinAwarded > 0) showToast(`Bab tervalidasi! +${result.xpAwarded} XP, +${result.coinAwarded} koin.`);
-        announceAchievements(result.newlyUnlockedAchievements);
-      })().catch((error) => {
-        console.error('Validasi XP bab gagal:', error);
-        showToast('Bab tersimpan, tetapi XP belum tersinkron. Silakan coba lagi nanti.');
-      });
+    const result = await submitTrustedActivity(session.sessionId, answers);
+    if (result.correct === result.total) {
+      setProgress((prev) => ({
+        ...prev,
+        completedTopics: prev.completedTopics.includes(topicId) ? prev.completedTopics : [...prev.completedTopics, topicId],
+        topicScores: {...prev.topicScores,[topicId]:Math.max(prev.topicScores[topicId] ?? 0,100)},
+        coins: result.totalCoins,
+        totalEarned: result.totalCoinsEarned,
+      }));
+      showToast(`Bab tervalidasi! +${result.xpAwarded} XP, +${result.coinAwarded} koin.`);
+    } else {
+      setProgress((prev) => ({...prev,coins:result.totalCoins,totalEarned:result.totalCoinsEarned}));
+      showToast(`Jawaban diperiksa server: ${result.correct}/${result.total} benar. Coba perbaiki lagi.`);
     }
+    announceAchievements(result.newlyUnlockedAchievements);
+    return result;
   };
 
   const handleFinishPsas = async (
