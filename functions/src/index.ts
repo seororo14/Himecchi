@@ -143,6 +143,7 @@ export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, a
   } else if (type === "assessment") {
     const subject = validateSubject(request.data?.subject);
     const mode = request.data?.mode === "psas" ? "psas" : "practice";
+    const difficulty = mode === "psas" ? validateDifficulty(request.data?.difficulty ?? "sedang") : undefined;
     if (mode === "psas") {
       const subjectChapters = MATERI_CHAPTERS.filter(chapter=>chapter.subject===subject);
       const chapterClaims = await db.getAll(...subjectChapters.map(chapter=>db.collection("xpClaims").doc(`${uid}_bonus_chapter_${chapter.id}`)));
@@ -159,7 +160,7 @@ export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, a
       correctIndexes:question.type==="multiple_select" ? question.correctOptionIndexes : undefined,
       correctBoolean:question.type==="true_false" ? question.correctBoolean : undefined,
     }));
-    metadata = {subject,mode};
+    metadata = {subject,mode,...(difficulty ? {difficulty} : {})};
   } else if (type === "chapter") {
     const topicId = request.data?.topicId as TopicId;
     const chapter = MATERI_CHAPTERS.find(c=>c.id===topicId);
