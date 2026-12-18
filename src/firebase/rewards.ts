@@ -29,6 +29,7 @@ export interface ActivityResult {
   totalCoins: number;
   totalCoinsEarned: number;
   newlyUnlockedAchievements?: string[];
+  feedback?: Array<{questionId:string;correct:boolean;correctAnswer:string|string[];explanation:string}>;
   activityType: 'quiz' | 'psas' | 'chapter' | 'assessment';
   metadata: Record<string, string>;
 }
