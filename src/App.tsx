@@ -522,7 +522,7 @@ export default function App() {
         )}
 
         {activeTab === 'game' && (
-          <ArenaGame avatar={progress.avatar} onEarnCoins={handleEarnCoins} onFinishQuiz={handleFinishQuiz} />
+          <ArenaGame avatar={progress.avatar} onEarnCoins={handleEarnCoins} onFinishQuiz={handleFinishQuiz} accountMode={Boolean(accountUser)} />
         )}
 
         {activeTab === 'psas' && (
