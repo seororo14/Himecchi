@@ -1,4 +1,5 @@
 import { MateriChapter } from '../types/app';
+import { CURRICULUM_2026_MATERI } from './materiChapters2026';
 
 export const MATERI_CHAPTERS: MateriChapter[] = [
   // =========================================================================
@@ -889,4 +890,5 @@ export const MATERI_CHAPTERS: MateriChapter[] = [
       },
     ],
   },
+  ...CURRICULUM_2026_MATERI,
 ];
