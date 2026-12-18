@@ -42,7 +42,7 @@ interface AvatarStudioProps {
   coins: number;
   ownedItems: string[];
   avatar: AvatarConfig;
-  onBuyItem: (item: AvatarShopCatalogItem) => boolean;
+  onBuyItem: (item: AvatarShopCatalogItem) => boolean | Promise<boolean>;
   onEquipItem: (slot: AvatarSlot, itemId: string, isExclusive?: boolean) => void;
   onSetColor: (target: keyof AvatarColors, hex: string | null) => void;
   onRandomizeAvatar: (nextAvatar: AvatarConfig) => void;
@@ -78,6 +78,7 @@ export const AvatarStudio: React.FC<AvatarStudioProps> = ({
     item: AvatarShopCatalogItem;
   } | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [buying, setBuying] = useState(false);
 
   const activeSlot: AvatarSlot = mainTab === 'aksesoris' ? subTab : mainTab;
   const exclusiveList = useMemo(() => getExclusiveItems(), []);
@@ -130,18 +131,23 @@ export const AvatarStudio: React.FC<AvatarStudioProps> = ({
     setConfirmItem(preview);
   };
 
-  const handleConfirmBuy = () => {
-    if (!confirmItem) return;
-    const ok = onBuyItem(confirmItem.item);
-    if (ok) {
-      Suara.playFeedback('coin');
-      setPreview(null);
-      showToast(`Hore! ${confirmItem.item.name} sekarang resmi menjadi milikmu!`);
-    } else {
-      Suara.playFeedback('wrong');
-      showToast('Pembelian dibatalkan karena koin tidak mencukupi.');
+  const handleConfirmBuy = async () => {
+    if (!confirmItem || buying) return;
+    setBuying(true);
+    try {
+      const ok = await onBuyItem(confirmItem.item);
+      if (ok) {
+        Suara.playFeedback('coin');
+        setPreview(null);
+        showToast(`Hore! ${confirmItem.item.name} sekarang resmi menjadi milikmu!`);
+      } else {
+        Suara.playFeedback('wrong');
+        showToast('Pembelian dibatalkan. Periksa saldo koin dan koneksi akun.');
+      }
+    } finally {
+      setConfirmItem(null);
+      setBuying(false);
     }
-    setConfirmItem(null);
   };
 
   const handleRandomize = () => {
@@ -728,7 +734,7 @@ export const AvatarStudio: React.FC<AvatarStudioProps> = ({
                 className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-gradient-to-b from-amber-300 to-amber-500 px-5 py-2.5 text-sm font-extrabold text-amber-950 shadow-sm hover:brightness-105"
               >
                 <Check className="h-4 w-4" />
-                Beli Sekarang
+                {buying ? 'Memproses...' : 'Beli Sekarang'}
               </button>
             </div>
           </div>

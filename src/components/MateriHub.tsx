@@ -6,6 +6,10 @@ import {
   CheckCircle2,
   Lock,
   Scale,
+  BookOpen,
+  Globe2,
+  Languages,
+  HeartHandshake,
   Sparkles,
   Unlock,
 } from 'lucide-react';
@@ -13,14 +17,17 @@ import { MATERI_CHAPTERS } from '../data/materiChapters';
 import type { MateriChapter, SubjectId, TopicId } from '../types/app';
 import { getSubjectProgress, TOPIC_COMPLETION_COINS } from '../utils/gameLogic';
 import { Suara } from '../utils/soundEngine';
-import type { ActivityAnswer } from '../firebase/rewards';
+import type { ActivityAnswer, ActivityResult } from '../firebase/rewards';
+import { LatihanMateri } from './LatihanMateri';
 
 interface MateriHubProps {
   completedTopics: TopicId[];
-  onCompleteTopic: (topicId: TopicId, score: number, answers: ActivityAnswer[]) => void;
+  onCompleteTopic: (topicId: TopicId, score: number, answers: ActivityAnswer[]) => Promise<ActivityResult>;
   onOpenPsas: (subject: SubjectId) => void;
   onOpenArena: () => void;
   initialTopicId?: TopicId;
+  accountMode: boolean;
+  onAssessmentValidated: (result: ActivityResult) => void;
 }
 
 const TopicDiagram: React.FC<{ type: MateriChapter['diagramType'] }> = ({
@@ -277,27 +284,18 @@ const TopicDiagram: React.FC<{ type: MateriChapter['diagramType'] }> = ({
   }
 
   return (
-    <svg
-      viewBox="0 0 420 155"
-      className="w-full h-auto rounded-xl bg-[#0F172A] border border-slate-700"
-      role="img"
-      aria-label="Larangan tasyabbuh, bertato, mencabut alis, dan potongan rambut qaza"
-    >
-      <rect width="420" height="155" fill="#3B0764" />
-      <text x="210" y="28" textAnchor="middle" fill="#FDE047" fontSize="12" fontWeight="800">
-        Menjaga Identitas Muslim &amp; Menjauhi Tasyabbuh
-      </text>
-      <rect x="18" y="46" width="186" height="88" rx="10" fill="#581C87" stroke="#D8B4FE" />
-      <text x="111" y="68" textAnchor="middle" fill="#F3E8FF" fontSize="11" fontWeight="800">Larangan Tasyabbuh</text>
-      <text x="30" y="88" fill="#E9D5FF" fontSize="9.5">• Meniru gaya khas kaum lain</text>
-      <text x="30" y="104" fill="#E9D5FF" fontSize="9.5">• Menyerupai lawan jenis (Haram)</text>
-      <text x="30" y="120" fill="#E9D5FF" fontSize="9.5">• Bertato &amp; An-Namshu (alis)</text>
-
-      <rect x="216" y="46" width="186" height="88" rx="10" fill="#701A75" stroke="#F0ABFC" />
-      <text x="309" y="68" textAnchor="middle" fill="#FAE8FF" fontSize="11" fontWeight="800">Potongan Qaza&apos;</text>
-      <text x="228" y="88" fill="#F5D0FE" fontSize="9.5">• Gundul sebagian kepala,</text>
-      <text x="228" y="104" fill="#F5D0FE" fontSize="9.5">  sisa lainnya panjang (Makruh)</text>
-      <text x="228" y="120" fill="#FDE047" fontSize="9.5">• Haram jika niat tasyabbuh</text>
+    <svg viewBox="0 0 420 155" className="w-full h-auto rounded-xl bg-[#0F172A] border border-slate-700" role="img" aria-label="Peta konsep umum materi bab">
+      <rect width="420" height="155" fill="#0F172A" />
+      <text x="210" y="28" textAnchor="middle" fill="#FDE68A" fontSize="12" fontWeight="800">Peta Konsep Materi</text>
+      <rect x="18" y="48" width="116" height="82" rx="10" fill="#1E3A8A" stroke="#93C5FD" />
+      <rect x="152" y="48" width="116" height="82" rx="10" fill="#065F46" stroke="#6EE7B7" />
+      <rect x="286" y="48" width="116" height="82" rx="10" fill="#78350F" stroke="#FCD34D" />
+      <text x="76" y="80" textAnchor="middle" fill="#DBEAFE" fontSize="11" fontWeight="800">Konsep</text>
+      <text x="76" y="99" textAnchor="middle" fill="#DBEAFE" fontSize="9">Apa yang dipelajari</text>
+      <text x="210" y="80" textAnchor="middle" fill="#D1FAE5" fontSize="11" fontWeight="800">Contoh</text>
+      <text x="210" y="99" textAnchor="middle" fill="#D1FAE5" fontSize="9">Dalam kehidupan</text>
+      <text x="344" y="80" textAnchor="middle" fill="#FEF3C7" fontSize="11" fontWeight="800">Penerapan</text>
+      <text x="344" y="99" textAnchor="middle" fill="#FEF3C7" fontSize="9">Tindakan nyata</text>
     </svg>
   );
 };
@@ -308,20 +306,30 @@ export const MateriHub: React.FC<MateriHubProps> = ({
   onOpenPsas,
   onOpenArena,
   initialTopicId,
+  accountMode,
+  onAssessmentValidated,
 }) => {
+  const initialChapter = MATERI_CHAPTERS.find((chapter) => chapter.id === initialTopicId);
   const [selectedSubject, setSelectedSubject] = useState<SubjectId>(
-    initialTopicId?.startsWith('fq_') ? 'fiqih' : 'pancasila'
+    initialChapter?.subject ?? 'bahasa_indonesia'
   );
   const [selectedTopicId, setSelectedTopicId] = useState<TopicId>(
-    initialTopicId ?? 'pkn_bab1'
+    initialTopicId ?? 'bi_bab4'
   );
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [checkedTopic, setCheckedTopic] = useState<Record<string, boolean>>({});
+  const [checkpointResults, setCheckpointResults] = useState<Record<string,{correct:number;total:number;feedback?:ActivityResult['feedback']}>>({});
+  const [checkpointBusy, setCheckpointBusy] = useState(false);
+  const [checkpointError, setCheckpointError] = useState('');
 
-  const pknProgress = getSubjectProgress(completedTopics, 'pancasila');
-  const fqProgress = getSubjectProgress(completedTopics, 'fiqih');
-  const activeSubjectProgress =
-    selectedSubject === 'pancasila' ? pknProgress : fqProgress;
+  const activeSubjectProgress = getSubjectProgress(completedTopics, selectedSubject);
+  const subjectCards: Array<{id:SubjectId;title:string;subtitle:string;icon:React.ReactNode;color:string}> = [
+    {id:'bahasa_indonesia',title:'Bahasa Indonesia',subtitle:'Belajar Berwirausaha • Cinta Indonesia • Sayangi Bumi',icon:<BookOpen className="w-5 h-5" />,color:'sky'},
+    {id:'ipas',title:'IPAS',subtitle:'IPA Bab 3 & 6 • IPS Bab 4 & 5',icon:<Globe2 className="w-5 h-5" />,color:'emerald'},
+    {id:'bahasa_inggris',title:'Bahasa Inggris',subtitle:'A Market Day • At the Library • Reading Stories',icon:<Languages className="w-5 h-5" />,color:'violet'},
+    {id:'pai',title:'Pendidikan Agama Islam',subtitle:'Kebersamaan • Hari Akhir • Pertemanan • Haji • Khulafaurasyidin',icon:<HeartHandshake className="w-5 h-5" />,color:'teal'},
+    {id:'pancasila',title:'Pendidikan Pancasila',subtitle:'Keragaman Budaya • Lingkungan Sekitarku',icon:<Scale className="w-5 h-5" />,color:'rose'},
+  ];
 
   const topicsInSubject = MATERI_CHAPTERS.filter(
     (c) => c.subject === selectedSubject
@@ -336,33 +344,35 @@ export const MateriHub: React.FC<MateriHubProps> = ({
     if (first) setSelectedTopicId(first.id);
   };
 
-  const handleCheckCheckpoint = () => {
-    const correctCount = activeTopic.checkpointQuestions.filter(
-      (q) => answers[q.id] === q.correctIndex
-    ).length;
-    const allCorrect = correctCount === activeTopic.checkpointQuestions.length;
-    setCheckedTopic((prev) => ({ ...prev, [activeTopic.id]: true }));
-    if (allCorrect) {
-      Suara.playFeedback('win');
-      onCompleteTopic(
+  const handleCheckCheckpoint = async () => {
+    setCheckpointBusy(true);
+    setCheckpointError('');
+    try {
+      const result = await onCompleteTopic(
         activeTopic.id,
         100,
-        activeTopic.checkpointQuestions.map((q) => ({
-          questionId: q.id,
-          selectedAnswer: q.options[answers[q.id]],
+        activeTopic.checkpointQuestions.map((question) => ({
+          questionId: question.id,
+          selectedAnswer: question.options[answers[question.id]],
         }))
       );
-    } else {
-      Suara.playFeedback('wrong');
+      setCheckpointResults((prev) => ({
+        ...prev,
+        [activeTopic.id]: { correct: result.correct, total: result.total, feedback: result.feedback },
+      }));
+      setCheckedTopic((prev) => ({ ...prev, [activeTopic.id]: true }));
+      Suara.playFeedback(result.correct === result.total ? 'win' : 'wrong');
+    } catch (error) {
+      setCheckpointError(error instanceof Error ? error.message : 'Jawaban belum dapat diperiksa. Silakan coba lagi.');
+    } finally {
+      setCheckpointBusy(false);
     }
   };
 
   const allSelectedInTopic = activeTopic.checkpointQuestions.every(
-    (q) => answers[q.id] !== undefined
+    (question) => answers[question.id] !== undefined
   );
-  const allCorrectInTopic = activeTopic.checkpointQuestions.every(
-    (q) => answers[q.id] === q.correctIndex
-  );
+  const allCorrectInTopic = checkpointResults[activeTopic.id]?.correct === activeTopic.checkpointQuestions.length;
 
   return (
     <div className="space-y-6">
@@ -370,146 +380,62 @@ export const MateriHub: React.FC<MateriHubProps> = ({
       <section className="rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         <div className="lg:col-span-7 space-y-3">
           <div className="text-xs font-extrabold uppercase tracking-wider text-sky-700">
-            Kurikulum Kelas V SD • Pendidikan Pancasila (Bab 1–4) &amp; Fiqih (Bab 1–6)
+            Kurikulum Kelas V SD • 5 Mata Pelajaran • 17 Bab • 200 Soal Latihan
           </div>
           <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#152440] leading-tight">
-            Kuasai Pancasila &amp; Fiqih, Raih Koin untuk Karakter 3D!
+            Petualangan Belajar Kelas 5
           </h1>
           <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-            Pelajari setiap bab sesuai kompetensi dasar, selesaikan Pos Pemahaman untuk
-            membuka kunci Simulasi Ujian PSAS tiap pelajaran, lalu kumpulkan koin tambahan
-            di Arena Game!
+            Pelajari materi dari lima mata pelajaran, selesaikan Pos Pemahaman setiap bab,
+            lalu buka simulasi PSAS setelah seluruh bab pada mata pelajaran tersebut tuntas.
           </p>
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={onOpenArena}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-sm font-extrabold transition cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" />
-              Main Arena Berhadiah
+            <button type="button" onClick={onOpenArena} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-sm font-extrabold transition cursor-pointer">
+              <Sparkles className="w-4 h-4" /> Main Arena Berhadiah
             </button>
             {activeSubjectProgress.unlocked && (
-              <button
-                type="button"
-                onClick={() => onOpenPsas(selectedSubject)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold transition cursor-pointer"
-              >
-                Buka Ujian PSAS {selectedSubject === 'pancasila' ? 'Pancasila' : 'Fiqih'}
+              <button type="button" onClick={() => onOpenPsas(selectedSubject)} className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-extrabold transition cursor-pointer">
+                Buka Ujian PSAS {subjectCards.find((item)=>item.id===selectedSubject)?.title}
                 <ArrowRight className="w-4 h-4" />
               </button>
             )}
           </div>
         </div>
-
-        {/* Dual-Subject PSAS Unlock Meters */}
-        <div className="lg:col-span-5 rounded-2xl bg-[#FAF8F2] border border-slate-200 p-4 sm:p-5 space-y-4">
-          <div className="font-display text-base font-extrabold text-[#152440]">
-            Syarat Buka Simulasi Ujian PSAS (Terpisah)
+        <div className="lg:col-span-5 rounded-2xl bg-[#FAF8F2] border border-slate-200 p-4 sm:p-5 space-y-3">
+          <div className="font-display text-base font-extrabold text-[#152440]">Progres Mata Pelajaran Terpilih</div>
+          <div className="flex items-center justify-between text-sm font-bold">
+            <span>{subjectCards.find((item)=>item.id===selectedSubject)?.title}</span>
+            <span className="font-mono tabular-nums">{activeSubjectProgress.done}/{activeSubjectProgress.total} Bab</span>
           </div>
-
-          {/* Pancasila Progress */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-extrabold">
-              <span className="inline-flex items-center gap-1.5 text-rose-800">
-                {pknProgress.unlocked ? (
-                  <Unlock className="w-3.5 h-3.5 text-emerald-600" />
-                ) : (
-                  <Lock className="w-3.5 h-3.5 text-amber-600" />
-                )}
-                Pendidikan Pancasila
-              </span>
-              <span className="font-mono tabular-nums text-slate-700">
-                {pknProgress.done}/{pknProgress.total} Bab
-              </span>
-            </div>
-            <div className="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
-              <div
-                className="h-full bg-rose-500 transition-all duration-500"
-                style={{ width: `${pknProgress.pct}%` }}
-              />
-            </div>
+          <div className="w-full h-3 rounded-full bg-slate-200 overflow-hidden">
+            <div className="h-full bg-emerald-500 transition-all duration-500" style={{width:`${activeSubjectProgress.pct}%`}} />
           </div>
-
-          {/* Fiqih Progress */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-extrabold">
-              <span className="inline-flex items-center gap-1.5 text-emerald-800">
-                {fqProgress.unlocked ? (
-                  <Unlock className="w-3.5 h-3.5 text-emerald-600" />
-                ) : (
-                  <Lock className="w-3.5 h-3.5 text-amber-600" />
-                )}
-                Fiqih Islam
-              </span>
-              <span className="font-mono tabular-nums text-slate-700">
-                {fqProgress.done}/{fqProgress.total} Bab
-              </span>
-            </div>
-            <div className="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
-              <div
-                className="h-full bg-emerald-600 transition-all duration-500"
-                style={{ width: `${fqProgress.pct}%` }}
-              />
-            </div>
-          </div>
+          <p className="text-xs text-slate-600">{activeSubjectProgress.unlocked ? 'Semua bab selesai. Simulasi PSAS terbuka.' : `Selesaikan ${activeSubjectProgress.total-activeSubjectProgress.done} bab lagi untuk membuka PSAS.`}</p>
         </div>
       </section>
 
       {/* Subject Switcher */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={() => handleSelectSubject('pancasila')}
-          className={`p-4 rounded-2xl border-2 text-left transition cursor-pointer flex items-center justify-between gap-3 ${
-            selectedSubject === 'pancasila'
-              ? 'border-rose-500 bg-rose-50 text-rose-950 shadow-sm'
-              : 'border-slate-200 bg-white hover:bg-rose-50/40 text-[#152440]'
-          }`}
-        >
-          <div>
-            <div className="font-display text-xl font-extrabold flex items-center gap-2">
-              <Scale className="w-5 h-5 text-rose-600 shrink-0" />
-              Pendidikan Pancasila (Bab 1–4)
-            </div>
-            <div className="text-sm font-semibold text-slate-600 mt-0.5">
-              Sejarah Pancasila, Norma &amp; Musyawarah, Budaya, Wilayah NKRI
-            </div>
-          </div>
-          <div className="font-mono text-sm font-extrabold px-2.5 py-1 rounded-lg bg-white border border-rose-200 tabular-nums shrink-0">
-            {pknProgress.done}/{pknProgress.total}
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleSelectSubject('fiqih')}
-          className={`p-4 rounded-2xl border-2 text-left transition cursor-pointer flex items-center justify-between gap-3 ${
-            selectedSubject === 'fiqih'
-              ? 'border-emerald-600 bg-emerald-50 text-emerald-950 shadow-sm'
-              : 'border-slate-200 bg-white hover:bg-emerald-50/40 text-[#152440]'
-          }`}
-        >
-          <div>
-            <div className="font-display text-xl font-extrabold flex items-center gap-2">
-              <BookOpenCheck className="w-5 h-5 text-emerald-700 shrink-0" />
-              Fiqih Islam (Bab 1–6)
-            </div>
-            <div className="text-sm font-semibold text-slate-600 mt-0.5">
-              Halal-Thoyyib, Khamr, Haram, Sembelihan, Aurat, Tasyabbuh
-            </div>
-          </div>
-          <div className="font-mono text-sm font-extrabold px-2.5 py-1 rounded-lg bg-white border border-emerald-200 tabular-nums shrink-0">
-            {fqProgress.done}/{fqProgress.total}
-          </div>
-        </button>
+      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+        {subjectCards.map((subject) => {
+          const stats = getSubjectProgress(completedTopics, subject.id);
+          const active = selectedSubject === subject.id;
+          return (
+            <button key={subject.id} type="button" onClick={() => handleSelectSubject(subject.id)}
+              className={`p-4 rounded-2xl border-2 text-left transition cursor-pointer flex items-center justify-between gap-3 ${active ? 'border-[#152440] bg-sky-50 shadow-sm' : 'border-slate-200 bg-white hover:bg-slate-50'}`}>
+              <div className="min-w-0">
+                <div className="font-display text-lg font-extrabold flex items-center gap-2 text-[#152440]">{subject.icon}{subject.title}</div>
+                <div className="text-xs font-semibold text-slate-600 mt-1">{subject.subtitle}</div>
+                <div className="mt-2 h-1.5 rounded-full bg-slate-200 overflow-hidden"><div className="h-full bg-emerald-500" style={{width:`${stats.pct}%`}} /></div>
+              </div>
+              <div className="font-mono text-sm font-extrabold px-2.5 py-1 rounded-lg bg-white border border-slate-200 tabular-nums shrink-0">{stats.done}/{stats.total}</div>
+            </button>
+          );
+        })}
       </section>
 
       {/* Chapter Cards */}
       <div
-        className={`grid grid-cols-1 sm:grid-cols-2 ${
-          selectedSubject === 'pancasila' ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
-        } gap-3`}
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
       >
         {topicsInSubject.map((topic) => {
           const done = completedTopics.includes(topic.id);
@@ -668,8 +594,6 @@ export const MateriHub: React.FC<MateriHubProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {activeTopic.checkpointQuestions.map((q, qIdx) => {
               const selectedOpt = answers[q.id];
-              const isChecked = checkedTopic[activeTopic.id];
-              const isQCorrect = selectedOpt === q.correctIndex;
               return (
                 <div
                   key={q.id}
@@ -682,18 +606,9 @@ export const MateriHub: React.FC<MateriHubProps> = ({
                     <div className="space-y-2">
                       {q.options.map((opt, optIdx) => {
                         const picked = selectedOpt === optIdx;
-                        let optStyle =
-                          'border-slate-200 bg-white hover:bg-slate-50 text-slate-700';
-                        if (picked && !isChecked) {
-                          optStyle =
-                            'border-[#152440] bg-slate-100 text-[#152440] font-bold';
-                        } else if (isChecked && optIdx === q.correctIndex) {
-                          optStyle =
-                            'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold';
-                        } else if (isChecked && picked && !isQCorrect) {
-                          optStyle =
-                            'border-rose-400 bg-rose-50 text-rose-900 font-bold';
-                        }
+                        const optStyle = picked
+                          ? 'border-[#152440] bg-slate-100 text-[#152440] font-bold'
+                          : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700';
                         return (
                           <button
                             key={optIdx}
@@ -701,10 +616,10 @@ export const MateriHub: React.FC<MateriHubProps> = ({
                             onClick={() => {
                               setAnswers((prev) => ({ ...prev, [q.id]: optIdx }));
                               if (checkedTopic[activeTopic.id]) {
-                                setCheckedTopic((prev) => ({
-                                  ...prev,
-                                  [activeTopic.id]: false,
-                                }));
+                                setCheckedTopic((prev) => ({...prev,[activeTopic.id]:false}));
+                                setCheckpointResults((prev) => {
+                                  const next={...prev}; delete next[activeTopic.id]; return next;
+                                });
                               }
                             }}
                             className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-sm transition cursor-pointer ${optStyle}`}
@@ -715,17 +630,7 @@ export const MateriHub: React.FC<MateriHubProps> = ({
                       })}
                     </div>
                   </div>
-                  {isChecked && (
-                    <div
-                      className={`text-xs rounded-lg p-2.5 font-semibold ${
-                        isQCorrect
-                          ? 'bg-emerald-100 text-emerald-900'
-                          : 'bg-amber-100 text-amber-950'
-                      }`}
-                    >
-                      {q.explanation}
-                    </div>
-                  )}
+
                 </div>
               );
             })}
@@ -734,29 +639,45 @@ export const MateriHub: React.FC<MateriHubProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <button
               type="button"
-              disabled={!allSelectedInTopic}
-              onClick={handleCheckCheckpoint}
+              disabled={!allSelectedInTopic || checkpointBusy || !accountMode}
+              onClick={() => void handleCheckCheckpoint()}
               className="px-5 py-2.5 rounded-xl bg-[#152440] hover:bg-slate-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-sm transition cursor-pointer"
             >
-              {isTopicCompleted
-                ? 'Periksa Ulang Jawaban'
-                : `Selesaikan Bab & Klaim +${TOPIC_COMPLETION_COINS} Koin`}
+              {checkpointBusy ? 'Memeriksa di server...' : isTopicCompleted ? 'Periksa Ulang Jawaban' : `Kirim Jawaban & Klaim +${TOPIC_COMPLETION_COINS} Koin`}
             </button>
 
+            {checkpointError && <span role="alert" className="text-sm font-semibold text-rose-700">{checkpointError}</span>}
+            {!accountMode && <span className="text-xs text-amber-800">Masuk Google untuk memvalidasi jawaban dan menyimpan progres.</span>}
             {checkedTopic[activeTopic.id] && (
+              <>
               <span
                 className={`text-sm font-extrabold ${
                   allCorrectInTopic ? 'text-emerald-700' : 'text-rose-700'
                 }`}
               >
                 {allCorrectInTopic
-                  ? 'Mantap! Semua jawaban benar — bab selesai!'
-                  : 'Masih ada jawaban yang kurang tepat. Perbaiki lalu periksa lagi ya!'}
+                  ? `Mantap! Semua ${checkpointResults[activeTopic.id]?.total} jawaban benar — bab selesai!`
+                  : `Server memeriksa: ${checkpointResults[activeTopic.id]?.correct ?? 0}/${checkpointResults[activeTopic.id]?.total ?? activeTopic.checkpointQuestions.length} benar. Perbaiki jawaban lalu periksa lagi.`}
               </span>
+              {checkpointResults[activeTopic.id]?.feedback?.map((item,index)=>(
+                <div key={item.questionId} className={`mt-2 rounded-lg border p-2.5 text-xs ${item.correct?'border-emerald-200 bg-emerald-50 text-emerald-900':'border-amber-200 bg-amber-50 text-amber-950'}`}>
+                  <strong>Soal {index+1} • {item.correct?'Benar':'Perlu diperbaiki'}</strong>
+                  <div>Kunci: {Array.isArray(item.correctAnswer)?item.correctAnswer.join(', '):item.correctAnswer}</div>
+                  <div>{item.explanation}</div>
+                </div>
+              ))}
+              </>
             )}
           </div>
         </div>
       </article>
+
+      <LatihanMateri
+        key={selectedSubject}
+        subject={selectedSubject}
+        accountMode={accountMode}
+        onValidated={onAssessmentValidated}
+      />
     </div>
   );
 };

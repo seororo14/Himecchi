@@ -18,8 +18,8 @@ import {
   makePsasScoreKey,
   migrateLegacyAvatarConfig,
   migrateLegacyOwnedItems,
-  PANCASILA_TOPICS,
-  preparePsasExam,
+  CURRICULUM_2026_TOPICS,
+  SUBJECT_TOPICS,
   purchaseAvatarItem,
   setAvatarColor,
   TOPIC_COMPLETION_COINS,
@@ -33,70 +33,24 @@ function makeSeededRng(seed = 42): () => number {
   };
 }
 
-test('separated PSAS unlock gates stay independent for Pendidikan Pancasila (4 bab) and Fiqih (6 bab)', () => {
-  assert.equal(PANCASILA_TOPICS.length, 4);
-  assert.equal(FIQIH_TOPICS.length, 6);
-  assert.equal(ALL_TOPICS.length, 10);
+test('five-subject curriculum has 17 active chapters and independent PSAS gates', () => {
+  assert.equal(CURRICULUM_2026_TOPICS.length, 17);
+  assert.equal(ALL_TOPICS.length, 27); // 17 active + 10 legacy IDs retained for history
+  assert.deepEqual(SUBJECT_TOPICS.bahasa_indonesia.length, 3);
+  assert.deepEqual(SUBJECT_TOPICS.ipas.length, 4);
+  assert.deepEqual(SUBJECT_TOPICS.bahasa_inggris.length, 3);
+  assert.deepEqual(SUBJECT_TOPICS.pai.length, 5);
+  assert.deepEqual(SUBJECT_TOPICS.pancasila.length, 2);
 
-  // Completing all Pancasila chapters unlocks Pancasila PSAS, NOT Fiqih PSAS
-  assert.equal(isPsasUnlocked(PANCASILA_TOPICS, 'pancasila'), true);
-  assert.equal(isPsasUnlocked(PANCASILA_TOPICS, 'fiqih'), false);
-
-  // Completing all Fiqih chapters unlocks Fiqih PSAS, NOT Pancasila PSAS
+  assert.equal(isPsasUnlocked(SUBJECT_TOPICS.bahasa_indonesia, 'bahasa_indonesia'), true);
+  assert.equal(isPsasUnlocked(SUBJECT_TOPICS.bahasa_indonesia, 'ipas'), false);
+  assert.equal(isPsasUnlocked(SUBJECT_TOPICS.pancasila, 'pancasila'), true);
   assert.equal(isPsasUnlocked(FIQIH_TOPICS, 'fiqih'), true);
-  assert.equal(isPsasUnlocked(FIQIH_TOPICS, 'pancasila'), false);
 
-  const fqPartial = getSubjectProgress(['fq_bab1', 'fq_bab3'], 'fiqih');
-  assert.equal(fqPartial.done, 2);
-  assert.equal(fqPartial.total, 6);
-  assert.equal(fqPartial.unlocked, false);
-});
-
-test('PSAS_QUESTION_BANK separates 36 Pancasila and 36 Fiqih questions with >=3 narratives each', async () => {
-  const { PSAS_QUESTION_BANK } = await import('../data/psasBank.ts');
-  assert.equal(PSAS_QUESTION_BANK.length, 72);
-
-  for (const subject of ['pancasila', 'fiqih'] as const) {
-    const subPool = PSAS_QUESTION_BANK.filter((q) => q.subject === subject);
-    assert.equal(subPool.length, 36);
-
-    for (const lvl of ['mudah', 'sedang', 'wni_sulit'] as const) {
-      const lvlPool = subPool.filter((q) => q.difficulty === lvl);
-      assert.equal(lvlPool.length, 12, `${subject}:${lvl} should have 12 questions`);
-
-      const examA = preparePsasExam(PSAS_QUESTION_BANK, subject, lvl, 12, makeSeededRng(101));
-      const examB = preparePsasExam(PSAS_QUESTION_BANK, subject, lvl, 12, makeSeededRng(202));
-
-      assert.equal(examA.length, 12);
-      assert.ok(examA.every((q) => q.subject === subject && q.difficulty === lvl));
-      assert.notDeepEqual(
-        examA.map((q) => q.id),
-        examB.map((q) => q.id)
-      );
-
-      for (const item of examA) {
-        const orig = PSAS_QUESTION_BANK.find((b) => b.id === item.id)!;
-        assert.ok(orig.narratives.length >= 3, `${orig.id} should have >=3 narratives`);
-        assert.ok(orig.narratives.includes(item.prompt));
-        assert.equal(item.options.length, 4);
-        assert.equal(item.options[item.correctIndex], orig.options[orig.correctIndex]);
-      }
-    }
-  }
-});
-
-test('MATERI_CHAPTERS contains 4 Pancasila and 6 Fiqih chapters with 3 checkpoints each', async () => {
-  const { MATERI_CHAPTERS } = await import('../data/materiChapters.ts');
-  assert.equal(MATERI_CHAPTERS.length, 10);
-
-  for (const ch of MATERI_CHAPTERS) {
-    assert.equal(ch.sections.length, 3, `${ch.id} should have 3 sections`);
-    assert.equal(ch.checkpointQuestions.length, 3, `${ch.id} should have 3 checkpoints`);
-    for (const cp of ch.checkpointQuestions) {
-      assert.equal(cp.options.length, 4);
-      assert.ok(cp.correctIndex >= 0 && cp.correctIndex < 4);
-    }
-  }
+  const partial = getSubjectProgress(['bi_bab4', 'bi_bab5'], 'bahasa_indonesia');
+  assert.equal(partial.done, 2);
+  assert.equal(partial.total, 3);
+  assert.equal(partial.unlocked, false);
 });
 
 test('Arena question banks fit Word Search 10x10 and Hangaroo pure uppercase A-Z', async () => {

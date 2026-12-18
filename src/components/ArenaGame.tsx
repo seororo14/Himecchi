@@ -20,12 +20,14 @@ interface ArenaGameProps {
   avatar: AvatarConfig;
   onEarnCoins: (coins: number, reason: string, isCorrect?: boolean) => void;
   onFinishQuiz?: (answers: ActivityAnswer[]) => void;
+  accountMode?: boolean;
 }
 
 export const ArenaGame: React.FC<ArenaGameProps> = ({
   avatar,
   onEarnCoins,
   onFinishQuiz,
+  accountMode = false,
 }) => {
   const [mode, setMode] = useState<ArenaMode>('kuis');
 
@@ -71,17 +73,21 @@ export const ArenaGame: React.FC<ArenaGameProps> = ({
     <div className="space-y-6">
       <header className="space-y-1">
         <div className="text-xs font-extrabold uppercase tracking-wider text-amber-700">
-          Arena Gamifikasi Pendidikan Pancasila &amp; Fiqih Kelas 5
+          Arena Mini-Game Kelas 5
         </div>
         <h1 className="font-display text-3xl font-extrabold text-[#152440]">
           Mainkan Mini-Game &amp; Kumpulkan Koin Avatar 3D!
         </h1>
         <p className="text-slate-600 text-sm sm:text-base max-w-3xl">
-          Asah ketangkasanmu lewat 5 mini-game seru dari materi Pendidikan Pancasila
-          (Bab 1–4) dan Fiqih (Bab 1–6). Kumpulkan koin hasil berlatih untuk membeli
-          rambut, baju, hingga sayap legendaris di Lemari Karakter 3D!
+          Asah ketangkasanmu lewat lima mini-game tambahan. Untuk mempelajari kurikulum baru, buka menu Materi dan pilih salah satu dari lima mata pelajaran. Kumpulkan hadiah dari aktivitas yang divalidasi untuk mengembangkan avatar di Lemari Karakter 3D.
         </p>
       </header>
+
+      {accountMode && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Saldo koin akun hanya bertambah dari aktivitas yang divalidasi server (Kuis Berhadiah, penyelesaian bab, dan simulasi PSAS). Hadiah pada Spin, Menjodohkan, Cari Kata, dan Hangaroo belum masuk ke saldo akun sampai validasi server untuk mode tersebut tersedia.
+        </div>
+      )}
 
       {/* 5 Mode Tabs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">

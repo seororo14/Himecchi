@@ -7,15 +7,18 @@ import { useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from './firebase/config';
 import { signInWithGoogle, signOutStudent } from './firebase/auth';
-import { ensureStudentProfile, loadStudentProgress, saveStudentProgress } from './firebase/studentData';
-import { startTrustedActivity, submitTrustedActivity, type ActivityAnswer } from './firebase/rewards';
+import { ensureStudentProfile, loadStudentProgress, loadStudentEconomy, saveStudentProgress } from './firebase/studentData';
+import { startTrustedActivity, submitTrustedActivity, purchaseTrustedAvatarItem, type ActivityAnswer, type ActivityResult } from './firebase/rewards';
 import { Coins, Sparkles } from 'lucide-react';
 import { ArenaGame } from './components/ArenaGame';
 import { AvatarStudio } from './components/AvatarStudio';
 import { MateriHub } from './components/MateriHub';
 import { Navbar } from './components/Navbar';
+import { AchievementProfile } from './components/AchievementProfile';
+import { LeaderboardPage } from './components/LeaderboardPage';
 import { SimulasiPsas } from './components/SimulasiPsas';
 import { findAvatarItem } from './data/avatar3dCatalog';
+import { ACHIEVEMENTS } from './data/achievements';
 import type {
   AppTab,
   AvatarColors,
@@ -29,8 +32,8 @@ import type {
 } from './types/app';
 import {
   ALL_TOPICS,
+  SUBJECT_TOPICS,
   applyCoinResetForDate,
-  awardTopicCompletion,
   createDefaultProgress,
   DEFAULT_AVATAR_COLORS,
   DEFAULT_AVATAR_OUTFIT,
@@ -53,6 +56,19 @@ const UI_PREF_KEY = 'petualangan_ui_v1';
 interface UiPrefs {
   studentName: string;
   soundEnabled: boolean;
+}
+
+function sanitizeCloudAvatar(avatar: AvatarConfig, ownedItems: string[]): AvatarConfig {
+  const outfit = { ...avatar.outfit };
+  (Object.keys(DEFAULT_AVATAR_OUTFIT) as AvatarSlot[]).forEach((slot) => {
+    const itemId = outfit[slot];
+    if (itemId === 'none') return;
+    const item = findAvatarItem(slot, itemId);
+    if (!item || (item.exclusive && !ownedItems.includes(itemId))) {
+      outfit[slot] = DEFAULT_AVATAR_OUTFIT[slot];
+    }
+  });
+  return { ...avatar, outfit };
 }
 
 function loadUiPrefs(): UiPrefs {
@@ -180,8 +196,8 @@ export default function App() {
   const [progress, setProgress] = useState<StudentProgress>(initialBoot.progress);
   const [uiPrefs, setUiPrefs] = useState<UiPrefs>(loadUiPrefs);
   const [activeTab, setActiveTab] = useState<AppTab>('materi');
-  const [materiTopicId, setMateriTopicId] = useState<TopicId>('pkn_bab1');
-  const [psasSubject, setPsasSubject] = useState<SubjectId>('pancasila');
+  const [materiTopicId, setMateriTopicId] = useState<TopicId>('bi_bab4');
+  const [psasSubject, setPsasSubject] = useState<SubjectId>('bahasa_indonesia');
   const [accountUser, setAccountUser] = useState<User | null>(null);
   const [cloudReady, setCloudReady] = useState(false);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(() =>
@@ -210,9 +226,20 @@ export default function App() {
         const remote = await loadStudentProgress(accountUser.uid);
         if (cancelled) return;
         if (remote) {
-          setProgress((current) => ({ ...current, ...remote }));
+          setProgress((current) => ({
+            ...current,
+            ...remote,
+            avatar: sanitizeCloudAvatar(remote.avatar, remote.ownedItems),
+          }));
         } else {
-          await saveStudentProgress(accountUser.uid, localAtSignIn);
+          const economy = await loadStudentEconomy(accountUser.uid);
+          const safeInitial = {
+            ...localAtSignIn,
+            ...economy,
+            avatar: sanitizeCloudAvatar(localAtSignIn.avatar, economy.ownedItems),
+          };
+          await saveStudentProgress(accountUser.uid, safeInitial);
+          if (!cancelled) setProgress((current) => ({ ...current, ...safeInitial }));
         }
         if (!cancelled) setCloudReady(true);
       } catch (error) {
@@ -274,11 +301,18 @@ export default function App() {
     }, 3200);
   };
 
-  const psasUnlocked =
-    isPsasUnlocked(progress.completedTopics, 'pancasila') ||
-    isPsasUnlocked(progress.completedTopics, 'fiqih');
+  const announceAchievements = (ids: string[] = []) => {
+    if (!ids.length) return;
+    const names = ids.map((id) => ACHIEVEMENTS.find((item) => item.id === id)?.name).filter(Boolean);
+    if (names.length) showToast(`Achievement baru diperoleh: ${names.join(', ')}!`);
+  };
+
+  const psasUnlocked = (Object.keys(SUBJECT_TOPICS) as SubjectId[])
+    .filter((subject) => subject !== 'fiqih')
+    .some((subject) => isPsasUnlocked(progress.completedTopics, subject));
 
   const handleEarnCoins = (coins: number, reason: string) => {
+    if (accountUser) return; // Browser-only mini-game rewards are not trusted for account balances.
     setProgress((prev) => ({
       ...prev,
       coins: prev.coins + coins,
@@ -297,84 +331,88 @@ export default function App() {
         questionIds: answers.map((answer) => answer.questionId),
       });
       const result = await submitTrustedActivity(session.sessionId, answers);
-      if (result.xpAwarded > 0) showToast(`Kuis tervalidasi! +${result.xpAwarded} XP.`);
+      setProgress((prev) => ({ ...prev, coins: result.totalCoins, totalEarned: result.totalCoinsEarned }));
+      if (result.xpAwarded > 0) showToast(`Kuis tervalidasi! +${result.xpAwarded} XP, +${result.coinAwarded} koin.`);
+      announceAchievements(result.newlyUnlockedAchievements);
     })().catch((error) => {
       console.error('Validasi XP kuis gagal:', error);
       showToast('Kuis selesai, tetapi XP belum tersinkron.');
     });
   };
 
-  const handleCompleteTopic = (topicId: TopicId, score: number, answers: ActivityAnswer[]) => {
-    setProgress((prev) => {
-      const result = awardTopicCompletion(prev, topicId, score);
-      if (result.isFirstTime) {
-        showToast(`Bab selesai! +${result.coinsAwarded} Koin Avatar 3D!`);
-      } else {
-        showToast('Jawaban benar! Kamu sudah menguasai bab ini.');
-      }
-      return result.next;
+  const handleCompleteTopic = async (
+    topicId: TopicId,
+    _score: number,
+    answers: ActivityAnswer[]
+  ): Promise<ActivityResult> => {
+    if (!accountUser || !cloudReady) throw new Error('Masuk ke akun Google untuk memvalidasi dan menyimpan penyelesaian bab.');
+    const session = await startTrustedActivity({
+      type: 'chapter',
+      topicId,
+      questionIds: answers.map((answer) => answer.questionId),
     });
-    if (accountUser && cloudReady) {
-      void (async () => {
-        const session = await startTrustedActivity({
-          type: 'chapter',
-          topicId,
-          questionIds: answers.map((answer) => answer.questionId),
-        });
-        const result = await submitTrustedActivity(session.sessionId, answers);
-        if (result.xpAwarded > 0) showToast(`Bab tervalidasi! +${result.xpAwarded} XP.`);
-      })().catch((error) => {
-        console.error('Validasi XP bab gagal:', error);
-        showToast('Bab tersimpan, tetapi XP belum tersinkron. Silakan coba lagi nanti.');
-      });
+    const result = await submitTrustedActivity(session.sessionId, answers);
+    if (result.correct === result.total) {
+      setProgress((prev) => ({
+        ...prev,
+        completedTopics: prev.completedTopics.includes(topicId) ? prev.completedTopics : [...prev.completedTopics, topicId],
+        topicScores: {...prev.topicScores,[topicId]:Math.max(prev.topicScores[topicId] ?? 0,100)},
+        coins: result.totalCoins,
+        totalEarned: result.totalCoinsEarned,
+      }));
+      showToast(`Bab tervalidasi! +${result.xpAwarded} XP, +${result.coinAwarded} koin.`);
+    } else {
+      setProgress((prev) => ({...prev,coins:result.totalCoins,totalEarned:result.totalCoinsEarned}));
+      showToast(`Jawaban diperiksa server: ${result.correct}/${result.total} benar. Coba perbaiki lagi.`);
     }
+    announceAchievements(result.newlyUnlockedAchievements);
+    return result;
   };
 
-  const handleFinishPsas = (
+  const handleFinishPsas = async (
+    sessionId: string,
     subject: SubjectId,
     level: PsasDifficulty,
-    score: number,
-    rewardCoins: number,
     answers: ActivityAnswer[]
-  ) => {
+  ): Promise<ActivityResult> => {
+    if (!accountUser || !cloudReady) throw new Error('Masuk ke akun Google untuk memvalidasi PSAS.');
+    const result = await submitTrustedActivity(sessionId, answers);
+    const score = Math.round((result.correct / result.total) * 100);
     const key = makePsasScoreKey(subject, level);
-    setProgress((prev) => {
-      const prevBest = prev.bestPsasScores[key] ?? 0;
-      return {
-        ...prev,
-        coins: prev.coins + rewardCoins,
-        totalEarned: prev.totalEarned + rewardCoins,
-        bestPsasScores: {
-          ...prev.bestPsasScores,
-          [key]: Math.max(prevBest, score),
-        },
-      };
-    });
-    const label = subject === 'pancasila' ? 'Pancasila' : 'Fiqih';
-    showToast(`PSAS ${label} selesai! Nilai ${score}, +${rewardCoins} Koin!`);
-    if (accountUser && cloudReady) {
-      void (async () => {
-        const session = await startTrustedActivity({
-          type: 'psas',
-          subject,
-          difficulty: level,
-          questionIds: answers.map((answer) => answer.questionId),
-        });
-        const result = await submitTrustedActivity(session.sessionId, answers);
-        if (result.xpAwarded > 0) showToast(`PSAS tervalidasi! +${result.xpAwarded} XP.`);
-      })().catch((error) => {
-        console.error('Validasi XP PSAS gagal:', error);
-        showToast('Hasil PSAS tersimpan, tetapi XP belum tersinkron.');
-      });
-    }
+    setProgress((prev) => ({
+      ...prev,
+      coins: result.totalCoins,
+      totalEarned: result.totalCoinsEarned,
+      bestPsasScores: {
+        ...prev.bestPsasScores,
+        [key]: Math.max(prev.bestPsasScores[key] ?? 0, score),
+      },
+    }));
+    const label: Record<SubjectId,string> = {bahasa_indonesia:'Bahasa Indonesia',ipas:'IPAS',bahasa_inggris:'Bahasa Inggris',pai:'PAI',pancasila:'Pendidikan Pancasila',fiqih:'Fiqih'};
+    showToast(`PSAS ${label[subject]} tervalidasi! Nilai ${score}, +${result.xpAwarded} XP, +${result.coinAwarded} koin.`);
+    announceAchievements(result.newlyUnlockedAchievements);
+    return result;
   };
 
-  const handleBuyAvatarItem = (item: AvatarShopCatalogItem): boolean => {
-    const res = purchaseAvatarItem(progress, {
-      id: item.id,
-      price: item.price,
-      slot: item.slot,
-    });
+  const handleBuyAvatarItem = async (item: AvatarShopCatalogItem): Promise<boolean> => {
+    if (accountUser) {
+      try {
+        const result = await purchaseTrustedAvatarItem(item.id);
+        setProgress((prev) => ({
+          ...prev,
+          coins: result.coins,
+          ownedItems: result.ownedItems,
+          avatar: { ...prev.avatar, outfit: { ...prev.avatar.outfit, [item.slot]: item.id } },
+        }));
+        showToast(`Berhasil membeli & memakai ${item.name}!`);
+        return true;
+      } catch (error) {
+        console.error('Pembelian item Firebase gagal:', error);
+        showToast(error instanceof Error ? error.message : 'Pembelian belum berhasil.');
+        return false;
+      }
+    }
+    const res = purchaseAvatarItem(progress, { id: item.id, price: item.price, slot: item.slot });
     if (!res.ok) {
       if (res.reason) showToast(res.reason);
       return false;
@@ -477,6 +515,12 @@ export default function App() {
           <MateriHub
             key={materiTopicId}
             initialTopicId={materiTopicId}
+            accountMode={Boolean(accountUser && cloudReady)}
+            onAssessmentValidated={(result: ActivityResult) => {
+              setProgress((prev) => ({...prev, coins:result.totalCoins, totalEarned:result.totalCoinsEarned}));
+              showToast(`Latihan tervalidasi! +${result.xpAwarded} XP, +${result.coinAwarded} koin.`);
+              announceAchievements(result.newlyUnlockedAchievements);
+            }}
             completedTopics={progress.completedTopics}
             onCompleteTopic={handleCompleteTopic}
             onOpenPsas={(subject) => {
@@ -492,11 +536,12 @@ export default function App() {
         )}
 
         {activeTab === 'game' && (
-          <ArenaGame avatar={progress.avatar} onEarnCoins={handleEarnCoins} onFinishQuiz={handleFinishQuiz} />
+          <ArenaGame avatar={progress.avatar} onEarnCoins={handleEarnCoins} onFinishQuiz={handleFinishQuiz} accountMode={Boolean(accountUser)} />
         )}
 
         {activeTab === 'psas' && (
           <SimulasiPsas
+            accountMode={Boolean(accountUser && cloudReady)}
             completedTopics={progress.completedTopics}
             bestPsasScores={progress.bestPsasScores}
             initialSubject={psasSubject}
@@ -507,6 +552,26 @@ export default function App() {
             }}
             onFinishPsas={handleFinishPsas}
           />
+        )}
+
+        {activeTab === 'leaderboard' && (
+          accountUser ? <LeaderboardPage /> : (
+            <section className="rounded-2xl bg-white border border-slate-200 p-8 text-center space-y-3">
+              <h1 className="text-2xl font-extrabold">Masuk untuk melihat leaderboard</h1>
+              <p className="text-slate-600">Peringkat XP dan koin tersedia untuk siswa yang masuk ke akun.</p>
+            </section>
+          )
+        )}
+
+        {activeTab === 'profile' && (
+          accountUser ? (
+            <AchievementProfile uid={accountUser.uid} displayName={accountUser.displayName || 'Siswa Kelas 5'} />
+          ) : (
+            <section className="rounded-2xl bg-white border border-slate-200 p-8 text-center space-y-3">
+              <h1 className="text-2xl font-extrabold">Masuk untuk melihat Achievement</h1>
+              <p className="text-slate-600">Koleksi Badge dan Title tersimpan di akun Google siswa.</p>
+            </section>
+          )
         )}
 
         {activeTab === 'avatar' && (
@@ -524,7 +589,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-slate-200 bg-white py-5 px-4 text-center text-xs font-semibold text-slate-500">
-        Petualangan Belajar Kelas 5 • Pendidikan Pancasila (Bab 1–4) &amp; Fiqih Islam (Bab 1–6) • Lemari Karakter 3D
+        Petualangan Belajar Kelas 5 • 5 Mata Pelajaran • Lemari Karakter 3D
       </footer>
     </div>
   );

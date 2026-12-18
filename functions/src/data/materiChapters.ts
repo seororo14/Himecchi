@@ -1,6 +1,7 @@
 import { MateriChapter } from '../types/app';
+import { CURRICULUM_2026_MATERI } from './materiChapters2026';
 
-export const MATERI_CHAPTERS: MateriChapter[] = [
+export const LEGACY_MATERI_CHAPTERS: MateriChapter[] = [
   // =========================================================================
   // PENDIDIKAN PANCASILA (BAB 1 - BAB 4)
   // =========================================================================
@@ -889,4 +890,7 @@ export const MATERI_CHAPTERS: MateriChapter[] = [
       },
     ],
   },
-];
+ ];
+
+// Hanya 17 bab pilihan yang aktif pada kurikulum baru; data lama tetap tersedia sebagai arsip.
+export const MATERI_CHAPTERS: MateriChapter[] = [...CURRICULUM_2026_MATERI];

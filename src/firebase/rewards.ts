@@ -6,10 +6,11 @@ export interface ActivityQuestion {
   id: string;
   prompt: string;
   options: string[];
+  type?: 'single_choice' | 'multiple_select' | 'true_false';
 }
 export interface ActivitySession {
   sessionId: string;
-  type: 'quiz' | 'psas' | 'chapter';
+  type: 'quiz' | 'psas' | 'chapter' | 'assessment';
   metadata: Record<string, string>;
   questions: ActivityQuestion[];
   expiresAt: number;
@@ -24,7 +25,12 @@ export interface ActivityResult {
   perfect: boolean;
   xpAwarded: number;
   totalXp: number;
-  activityType: 'quiz' | 'psas' | 'chapter';
+  coinAwarded: number;
+  totalCoins: number;
+  totalCoinsEarned: number;
+  newlyUnlockedAchievements?: string[];
+  feedback?: Array<{questionId:string;correct:boolean;correctAnswer:string|string[];explanation:string}>;
+  activityType: 'quiz' | 'psas' | 'chapter' | 'assessment';
   metadata: Record<string, string>;
 }
 
@@ -38,6 +44,7 @@ export async function startTrustedActivity(input:
   | { type: 'quiz'; subject: SubjectId | 'campur'; questionIds?: string[] }
   | { type: 'psas'; subject: SubjectId; difficulty: PsasDifficulty; questionIds?: string[] }
   | { type: 'chapter'; topicId: TopicId; questionIds?: string[] }
+  | { type: 'assessment'; subject: SubjectId; questionIds?: string[]; mode?: 'practice' | 'psas'; difficulty?: PsasDifficulty }
 ): Promise<ActivitySession> {
   const call = httpsCallable<typeof input, ActivitySession>(functionsClient(), 'startActivitySession');
   const response = await call(input);
@@ -55,4 +62,16 @@ export async function submitTrustedActivity(
   );
   const response = await call({ sessionId, answers });
   return response.data;
+}
+
+export async function saveAchievementShowcase(input: {titleId: string | null; badgeIds: string[]}): Promise<void> {
+  const call = httpsCallable<typeof input, {success:boolean}>(functionsClient(), 'setAchievementShowcase');
+  await call(input);
+}
+
+export async function purchaseTrustedAvatarItem(itemId: string): Promise<{coins:number;ownedItems:string[]}> {
+  const input = {itemId};
+  const call = httpsCallable<typeof input, {success:boolean;coins:number;ownedItems:string[];itemId:string}>(functionsClient(), 'purchaseAvatarItem');
+  const response = await call(input);
+  return {coins:response.data.coins,ownedItems:response.data.ownedItems};
 }

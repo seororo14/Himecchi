@@ -30,7 +30,24 @@ export const FIQIH_TOPICS: TopicId[] = [
   'fq_bab6',
 ];
 
-export const ALL_TOPICS: TopicId[] = [...PANCASILA_TOPICS, ...FIQIH_TOPICS];
+export const CURRICULUM_2026_TOPICS: TopicId[] = [
+  'bi_bab4','bi_bab5','bi_bab6',
+  'ipas_ipa_bab3','ipas_ipa_bab6','ipas_ips_bab4','ipas_ips_bab5',
+  'en_bab4','en_bab5','en_bab6',
+  'pai_bab6','pai_bab7','pai_bab8','pai_bab9','pai_bab10',
+  'pp_bab3','pp_bab4',
+];
+
+export const ALL_TOPICS: TopicId[] = [...CURRICULUM_2026_TOPICS, ...PANCASILA_TOPICS, ...FIQIH_TOPICS];
+
+export const SUBJECT_TOPICS: Record<SubjectId, TopicId[]> = {
+  bahasa_indonesia: ['bi_bab4','bi_bab5','bi_bab6'],
+  ipas: ['ipas_ipa_bab3','ipas_ipa_bab6','ipas_ips_bab4','ipas_ips_bab5'],
+  bahasa_inggris: ['en_bab4','en_bab5','en_bab6'],
+  pai: ['pai_bab6','pai_bab7','pai_bab8','pai_bab9','pai_bab10'],
+  pancasila: ['pp_bab3','pp_bab4'],
+  fiqih: FIQIH_TOPICS,
+};
 
 export const DEFAULT_AVATAR_OUTFIT: AvatarOutfit = {
   rambut: 'r1',
@@ -258,12 +275,12 @@ export function shuffleArray<T>(items: T[], rng: () => number = Math.random): T[
 }
 
 export function isPsasUnlocked(completedTopics: TopicId[], subject: SubjectId): boolean {
-  const required = subject === 'pancasila' ? PANCASILA_TOPICS : FIQIH_TOPICS;
+  const required = SUBJECT_TOPICS[subject];
   return required.every((t) => completedTopics.includes(t));
 }
 
 export function getSubjectProgress(completedTopics: TopicId[], subject: SubjectId) {
-  const required = subject === 'pancasila' ? PANCASILA_TOPICS : FIQIH_TOPICS;
+  const required = SUBJECT_TOPICS[subject];
   const done = required.filter((t) => completedTopics.includes(t)).length;
   return {
     done,
@@ -278,8 +295,8 @@ export function makePsasScoreKey(subject: SubjectId, level: PsasDifficulty): Psa
 }
 
 export function getStudyProgressPercent(completedTopics: TopicId[]): number {
-  const valid = completedTopics.filter((id) => ALL_TOPICS.includes(id));
-  return Math.round((valid.length / ALL_TOPICS.length) * 100);
+  const valid = completedTopics.filter((id) => CURRICULUM_2026_TOPICS.includes(id));
+  return Math.round((valid.length / CURRICULUM_2026_TOPICS.length) * 100);
 }
 
 export function awardTopicCompletion(

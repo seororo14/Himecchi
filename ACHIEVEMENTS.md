@@ -41,7 +41,7 @@ The catalogue is intentionally reward-neutral: achievements grant recognition (b
 ### Legendary
 - Veteran Simulasi — 20 distinct PSAS attempts scoring at least 85.
 - Bulan Pembelajar — study on 30 distinct days across at least 45 days.
-- Arsitek Pengetahuan — earn 2,500 trusted XP.
+- Arsitek Pengetahuan — earn 450 trusted XP.
 - Presisi Ujian — score 100 on 3 distinct PSAS attempts.
 - Penguasa Arena — finish every Arena mode at least 10 times.
 - Penjaga Kesempurnaan — score 100 on chapter evaluations for 5 distinct chapters.
@@ -54,10 +54,10 @@ The catalogue also contains the previously proposed milestones, including the si
 All requirements must be met:
 1. Complete 100% of available chapters.
 2. Score at least 95 on every chapter final evaluation.
-3. Complete 20 distinct PSAS simulations with a score of at least 95 each.
+3. Complete 20 distinct PSAS simulations with a score of at least 90 each.
 4. Score 100 on at least 10 distinct PSAS simulations.
 5. Be active on 30 distinct calendar days spanning at least 45 days.
-6. Earn at least 2,500 XP through trusted server-validated learning activities.
+6. Earn at least 500 XP through trusted server-validated learning activities.
 
 A simulation attempt must have a unique server-created session ID. Duplicate submissions must not count.
 
@@ -72,6 +72,23 @@ A simulation attempt must have a unique server-created session ID. Duplicate sub
 
 ## Implementation notes
 
-The catalogue is data-only. It does not itself award achievements. Before enabling it in the UI, wire each `rule` to trusted Cloud Functions and persist awards server-side. Game-mode and daily-activity achievements require server-verifiable telemetry; do not award them from localStorage or client-reported counters. The profile UI must read public equipped fields separately from private collection data.
+The catalogue defines the canonical labels and requirements. Trusted Cloud Functions evaluate supported learning, XP, coin, and study-day rules and persist awards server-side. The ten game-mode achievements remain disabled until matching, word-search, Hangaroo, and game-mode results have server-verifiable telemetry. Never award them from localStorage or client-reported counters. The profile UI reads public equipped fields separately from private collection data.
 
 This branch remains a draft; do not merge to production until backend validation, Firestore rules, profile visibility, and Preview testing are complete.
+
+## Current implementation status
+
+- The catalogue contains all 50 definitions.
+- Trusted Cloud Functions now award achievements from verified chapter, quiz, and PSAS submissions, including XP milestones, chapter completion/mastery, evaluation scores, distinct PSAS attempts, active study dates, and chapter-score improvement.
+- The profile page lets a student select one owned Title and up to three owned Badges.
+- The callable validates ownership before writing `publicProfiles/{uid}`.
+- Other signed-in students can read only the public showcase document; private achievement history and account details remain in the owner's `users/{uid}` document.
+- Client Firestore writes to `unlockedAchievements` have been removed. Achievement ownership and progress statistics are server-owned.
+
+The following 10 achievement types remain catalogued but are not yet awardable: Arena/matching/word-search/Hangaroo completion milestones and all-game-mode mastery. Coin-earned and coin-balance milestones are now server-validated. Chapter score improvement is also server-validated. They must remain unavailable until those mini-games have server-verifiable result submissions. Do not infer them from localStorage or client-supplied counters.
+
+Cloud Functions have not yet been deployed, Firestore rules have not yet been published for this revision, and end-to-end Preview acceptance testing is still required. Do not merge or publish this branch until those steps are complete.
+
+## XP threshold calibration
+
+XP is awarded once per unique question ID, plus the one-time chapter and PSAS bonuses. The trusted reward banks contain 136 unique questions (24 Arena quiz, 72 PSAS, and 40 chapter checkpoint questions), so the theoretical upper bound is approximately 522 XP (136 × 2 XP, plus up to 100 chapter-completion XP and 150 PSAS completion/perfect bonuses). XP achievement thresholds are therefore calibrated to 100 / 200 / 350 / 450 / 500 XP. The Mythical 500 XP target requires earning nearly all available XP and is intentionally near the upper bound, but remains mathematically attainable.
