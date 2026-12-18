@@ -9,7 +9,8 @@
     "build": "tsc",
     "lint": "eslint --ext .js,.ts .",
     "serve": "npm run build && firebase emulators:start --only functions",
-    "deploy": "firebase deploy --only functions"
+    "deploy": "firebase deploy --only functions",
+    "verify:bank": "node scripts/verify-assessment-bank.cjs"
   },
   "dependencies": {
     "firebase-admin": "^13.0.2",
