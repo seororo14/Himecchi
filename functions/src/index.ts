@@ -17,7 +17,7 @@ const REGION = "asia-southeast1";
 const SESSION_TTL_MS = 20 * 60 * 1000;
 const MAX_OPEN_SESSIONS = 3;
 
-type ActivityType = "quiz" | "psas" | "chapter";
+type ActivityType = "quiz" | "psas" | "chapter" | "assessment";
 type QuestionKind = "single_choice" | "multiple_select" | "true_false";
 type PublicQuestion = { id: string; prompt: string; options: string[]; type?: QuestionKind };
 type StoredQuestion = PublicQuestion & { correctIndex?: number; correctIndexes?: number[]; correctBoolean?: boolean };
