@@ -37,6 +37,7 @@ export const SimulasiPsas:React.FC<SimulasiPsasProps>=({completedTopics,bestPsas
   const [answers,setAnswers]=useState<Record<string,string>>({});
   const [score,setScore]=useState(0);
   const [earnedCoins,setEarnedCoins]=useState(0);
+  const [feedback,setFeedback]=useState<ActivityResult['feedback']>([]);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
 
@@ -75,7 +76,7 @@ export const SimulasiPsas:React.FC<SimulasiPsasProps>=({completedTopics,bestPsas
     try{
       const result=await onFinishPsas(sessionId,subject,level,questions.map(question=>({questionId:question.id,selectedAnswer:answers[question.id]})));
       const finalScore=Math.round(result.correct/result.total*100);
-      setScore(finalScore);setEarnedCoins(result.coinAwarded);setPhase('result');
+      setScore(finalScore);setEarnedCoins(result.coinAwarded);setFeedback(result.feedback ?? []);setPhase('result');
       Suara.playFeedback(finalScore>=75?'win':'correct');
     }catch(e){setError(e instanceof Error?e.message:'Jawaban PSAS belum dapat divalidasi.');}
     finally{setBusy(false);}
@@ -129,6 +130,7 @@ export const SimulasiPsas:React.FC<SimulasiPsasProps>=({completedTopics,bestPsas
       <section className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 space-y-5">
         <div className="text-center space-y-2"><Award className="w-12 h-12 text-amber-500 mx-auto"/><h1 className="text-3xl font-extrabold text-[#152440]">Nilai Kamu: {score}/100</h1><p className="text-sm font-bold text-emerald-700">Jawaban diperiksa server • Hadiah: +{earnedCoins} koin</p><button type="button" onClick={()=>void startExam(level)} className="px-5 py-2.5 rounded-xl bg-[#152440] text-white font-bold"><RotateCcw className="inline w-4 h-4 mr-1"/>Ulangi Simulasi</button><button type="button" onClick={()=>setPhase('lobby')} className="ml-2 px-5 py-2.5 rounded-xl border border-slate-300 font-bold">Pilih Level</button></div>
         <p className="text-center text-sm text-slate-600">Hasil dan pembagian hadiah sudah dihitung berdasarkan kunci jawaban yang tersimpan di server.</p>
+        <div className="space-y-3">{feedback.map((item,index)=><div key={item.questionId} className={`rounded-xl border p-3 text-sm ${item.correct?'border-emerald-200 bg-emerald-50':'border-amber-200 bg-amber-50'}`}><div className="font-extrabold text-[#152440]">Soal {index+1} • {item.correct?'Benar':'Perlu diperbaiki'}</div><div className="text-xs text-slate-700 mt-1">Kunci: {Array.isArray(item.correctAnswer)?item.correctAnswer.join(', '):item.correctAnswer}</div><p className="text-xs text-slate-700 mt-1">{item.explanation}</p></div>)}</div>
       </section>
     )}
   </div>;
