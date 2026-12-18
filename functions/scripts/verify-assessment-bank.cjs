@@ -3,6 +3,25 @@ const { ASSESSMENT_BANK_2026 } = require('../lib/data/assessmentBank2026.js');
 const subjects = ['bahasa_indonesia', 'ipas', 'bahasa_inggris', 'pai', 'pancasila'];
 const expectedTypes = { single_choice: 20, multiple_select: 10, true_false: 10 };
 
+const ids = new Set(ASSESSMENT_BANK_2026.map((question) => question.id));
+if (ids.size !== 200) {
+  throw new Error(`Expected 200 unique question IDs, found ${ids.size}`);
+}
+for (const question of ASSESSMENT_BANK_2026) {
+  if (!question.prompt || !question.explanation) {
+    throw new Error(`Question ${question.id} is missing its prompt or explanation`);
+  }
+  if (question.type === 'single_choice' && (question.correctOptionIndexes?.length !== 1 || question.correctOptionIndexes[0] >= (question.options?.length ?? 0))) {
+    throw new Error(`Single-choice answer key is invalid: ${question.id}`);
+  }
+  if (question.type === 'multiple_select' && (question.correctOptionIndexes?.length !== 2 || question.correctOptionIndexes.some((index) => index >= (question.options?.length ?? 0)))) {
+    throw new Error(`Multiple-select answer key is invalid: ${question.id}`);
+  }
+  if (question.type === 'true_false' && typeof question.correctBoolean !== 'boolean') {
+    throw new Error(`True/false answer key is invalid: ${question.id}`);
+  }
+}
+
 if (ASSESSMENT_BANK_2026.length !== 200) {
   throw new Error(`Expected 200 assessment questions, found ${ASSESSMENT_BANK_2026.length}`);
 }
