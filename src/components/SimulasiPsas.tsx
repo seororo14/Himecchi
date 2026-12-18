@@ -87,7 +87,7 @@ export const SimulasiPsas:React.FC<SimulasiPsasProps>=({completedTopics,bestPsas
       {SUBJECTS.map(item=>{
         const stats=getSubjectProgress(completedTopics,item.id);
         const active=subject===item.id;
-        return <button key={item.id} type="button" onClick={()=>{setSubject(item.id);setPhase('lobby');setQuestions([]);setAnswers({});setError('');}}
+        return <button key={item.id} type="button" disabled={phase==='exam'||busy} onClick={()=>{setSubject(item.id);setPhase('lobby');setQuestions([]);setAnswers({});setError('');}}
           className={`p-4 rounded-2xl border-2 text-left transition flex items-center justify-between gap-3 ${active?'border-[#152440] bg-sky-50 shadow-sm':'border-slate-200 bg-white hover:bg-slate-50'}`}>
           <div><div className="font-extrabold text-[#152440]">{item.title}</div><div className="text-xs text-slate-600 mt-1">{item.detail}</div></div>
           <span className="text-xs font-mono font-extrabold">{stats.done}/{stats.total}</span>
