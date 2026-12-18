@@ -150,17 +150,34 @@ export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, a
       const chapterClaims = await db.getAll(...subjectChapters.map(chapter=>db.collection("xpClaims").doc(`${uid}_bonus_chapter_${chapter.id}`)));
       if (chapterClaims.some(claim=>!claim.exists)) throw new HttpsError("failed-precondition","Selesaikan semua bab mata pelajaran ini sebelum membuka PSAS.");
     }
-    const pool = ASSESSMENT_BANK_2026.filter(question=>question.subject===subject);
-    if (pool.length !== 40) throw new HttpsError("failed-precondition","Bank latihan mata pelajaran belum lengkap.");
-    const chosen = selectRequested(pool,request.data?.questionIds,8);
-    selected = chosen.map(question=>({
-      id:question.id,prompt:question.prompt,
-      options:question.options ?? ["Benar","Salah"],
-      type:question.type,
-      correctIndex:question.type==="single_choice" ? question.correctOptionIndexes?.[0] : undefined,
-      correctIndexes:question.type==="multiple_select" ? question.correctOptionIndexes : undefined,
-      correctBoolean:question.type==="true_false" ? question.correctBoolean : undefined,
-    }));
+    const allSubjectQuestions = ASSESSMENT_BANK_2026.filter(question=>question.subject===subject);
+    if (allSubjectQuestions.length !== 40) throw new HttpsError("failed-precondition","Bank latihan mata pelajaran belum lengkap.");
+    const pool = mode === "psas" ? allSubjectQuestions.filter(question=>question.difficulty===difficulty) : allSubjectQuestions;
+    let chosen: typeof allSubjectQuestions;
+    if (Array.isArray(request.data?.questionIds)) {
+      chosen = selectRequested(pool,request.data.questionIds,8);
+    } else if (mode === "psas" && difficulty === "mudah") {
+      chosen = [...shuffle(pool.filter(q=>q.type==="single_choice")).slice(0,3),...shuffle(pool.filter(q=>q.type==="true_false")).slice(0,5)];
+    } else if (mode === "psas" && difficulty === "sedang") {
+      chosen = [...shuffle(pool.filter(q=>q.type==="single_choice")).slice(0,5),...shuffle(pool.filter(q=>q.type==="multiple_select")).slice(0,3)];
+    } else if (mode === "psas") {
+      chosen = [...shuffle(pool.filter(q=>q.type==="single_choice")).slice(0,2),...shuffle(pool.filter(q=>q.type==="multiple_select")).slice(0,4),...shuffle(pool.filter(q=>q.type==="true_false")).slice(0,2)];
+    } else {
+      chosen = shuffle(pool).slice(0,8);
+    }
+    if (chosen.length !== 8) throw new HttpsError("failed-precondition","Komposisi soal untuk sesi ini belum lengkap.");
+    selected = shuffle(chosen).map(question=>{
+      const options = [...(question.options ?? ["Benar","Salah"])];
+      if (question.type === "single_choice") {
+        const order = shuffle(options.map((_,index)=>index));
+        return {id:question.id,prompt:question.prompt,options:order.map(index=>options[index]),type:question.type,correctIndex:order.indexOf(question.correctOptionIndexes?.[0] ?? -1)};
+      }
+      if (question.type === "multiple_select") {
+        const order = shuffle(options.map((_,index)=>index));
+        return {id:question.id,prompt:question.prompt,options:order.map(index=>options[index]),type:question.type,correctIndexes:(question.correctOptionIndexes ?? []).map(index=>order.indexOf(index)).sort((a,b)=>a-b)};
+      }
+      return {id:question.id,prompt:question.prompt,options,type:question.type,correctBoolean:question.correctBoolean};
+    });
     metadata = {subject,mode,...(difficulty ? {difficulty} : {})};
   } else if (type === "chapter") {
     const topicId = request.data?.topicId as TopicId;
