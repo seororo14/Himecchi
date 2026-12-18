@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from './firebase/config';
 import { signInWithGoogle, signOutStudent } from './firebase/auth';
-import { ensureStudentProfile, loadStudentProgress, saveStudentProgress } from './firebase/studentData';
+import { ensureStudentProfile, loadStudentProgress, loadStudentEconomy, saveStudentProgress } from './firebase/studentData';
 import { startTrustedActivity, submitTrustedActivity, purchaseTrustedAvatarItem, type ActivityAnswer } from './firebase/rewards';
 import { Coins, Sparkles } from 'lucide-react';
 import { ArenaGame } from './components/ArenaGame';
@@ -215,6 +215,8 @@ export default function App() {
           setProgress((current) => ({ ...current, ...remote }));
         } else {
           await saveStudentProgress(accountUser.uid, localAtSignIn);
+          const economy = await loadStudentEconomy(accountUser.uid);
+          if (!cancelled) setProgress((current) => ({ ...current, ...economy }));
         }
         if (!cancelled) setCloudReady(true);
       } catch (error) {
