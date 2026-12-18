@@ -277,11 +277,14 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     const newlyUnlocked = evaluateServerAchievements(newStats,totalXp,totalCoins,totalCoinsEarned);
     const previousUnlocked = Array.isArray(userSnap.get("unlockedAchievements")) ? userSnap.get("unlockedAchievements") as string[] : [];
     const unlockedAchievements = [...new Set([...previousUnlocked,...newlyUnlocked])];
+    const previousAwardTimes = (userSnap.get("achievementAwards") ?? {}) as Record<string,unknown>;
+    const newAwardTimes = Object.fromEntries(newlyUnlocked.filter(id=>!previousUnlocked.includes(id)).map(id=>[id,FieldValue.serverTimestamp()]));
+    const achievementAwards = {...previousAwardTimes,...newAwardTimes};
     const displayName = String(userSnap.get("displayName") ?? userSnap.get("name") ?? "Siswa");
     const totalScore = Number(userSnap.get("totalScore") ?? boardSnap.get("totalScore") ?? 0);
     tx.update(sessionRef,{status:"submitted",submittedAt:FieldValue.serverTimestamp(),correct,total:questions.length,xpAwarded:xp,coinAwarded});
     tx.set(statsRef,{...newStats,updatedAt:FieldValue.serverTimestamp()},{merge:true});
-    tx.set(userRef,{xp:totalXp,coins:totalCoins,totalCoinsEarned,dailyCoinDate:coinDate,dailyCoinEarned:previousDailyCoins+coinAwarded,unlockedAchievements,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    tx.set(userRef,{xp:totalXp,coins:totalCoins,totalCoinsEarned,dailyCoinDate:coinDate,dailyCoinEarned:previousDailyCoins+coinAwarded,unlockedAchievements,achievementAwards,updatedAt:FieldValue.serverTimestamp()},{merge:true});
     tx.set(boardRef,{uid,displayName,xp:totalXp,coins:totalCoins,totalScore,updatedAt:FieldValue.serverTimestamp()},{merge:true});
     return {correct,total:questions.length,perfect,xpAwarded:xp,totalXp,coinAwarded,totalCoins,totalCoinsEarned,newlyUnlockedAchievements:newlyUnlocked.filter(id=>!previousUnlocked.includes(id)),activityType:session.type,metadata:session.metadata};
   });
