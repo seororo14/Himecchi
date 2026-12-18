@@ -125,3 +125,13 @@ export function watchLeaderboard(
     (error) => onError?.(error)
   );
 }
+
+export async function loadStudentEconomy(uid: string): Promise<{coins:number;totalEarned:number;ownedItems:string[]}> {
+  const snapshot = await getDoc(doc(requireDb(), 'users', uid));
+  const data = snapshot.data();
+  return {
+    coins:Number(data?.coins ?? 0),
+    totalEarned:Number(data?.totalCoinsEarned ?? 0),
+    ownedItems:Array.isArray(data?.ownedItems) ? data.ownedItems as string[] : [],
+  };
+}
