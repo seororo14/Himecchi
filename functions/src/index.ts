@@ -137,7 +137,8 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     const correctQuestions = questions.filter(q=>answerMap.get(q.id)===q.options[q.correctIndex]);
     const claimRefs = correctQuestions.map(q=>db.collection("xpClaims").doc(`${uid}_question_${q.id}`));
     const bonusClaims: Array<{key:string;amount:number}> = [];
-    if (session.type === "chapter" && perfect) bonusClaims.push({key:`chapter_${session.metadata.topicId}`,amount:10});
+    // The agreed chapter reward is for completing the checkpoint, not only for a perfect score.
+    if (session.type === "chapter") bonusClaims.push({key:`chapter_${session.metadata.topicId}`,amount:10});
     if (session.type === "psas") {
       bonusClaims.push({key:`psas_complete_${session.metadata.subject}_${session.metadata.difficulty}`,amount:10});
       if (perfect) bonusClaims.push({key:`psas_perfect_${session.metadata.subject}_${session.metadata.difficulty}`,amount:15});
