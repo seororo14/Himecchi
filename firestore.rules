@@ -12,7 +12,8 @@ service cloud.firestore {
         && request.resource.data.uid == userId
         && request.resource.data.coins == 0
         && request.resource.data.xp == 0
-        && request.resource.data.totalScore == 0;
+        && request.resource.data.totalScore == 0
+        && request.resource.data.keys().hasOnly(['uid','displayName','email','photoURL','avatar','coins','xp','totalScore','createdAt','updatedAt']);
       allow update: if signedIn()
         && request.auth.uid == userId
         && request.resource.data.diff(resource.data).affectedKeys()
@@ -42,7 +43,7 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    match /leaderboard/{userId} {
+    match /achievementStats/{userId} {\n      allow read, write: if false;\n    }\n\n    match /publicProfiles/{userId} {\n      allow read: if signedIn();\n      allow write: if false;\n    }\n\n    match /leaderboard/{userId} {
       allow read: if signedIn();
       allow write: if false;
     }
