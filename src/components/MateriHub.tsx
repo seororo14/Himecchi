@@ -380,7 +380,7 @@ export const MateriHub: React.FC<MateriHubProps> = ({
       <section className="rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         <div className="lg:col-span-7 space-y-3">
           <div className="text-xs font-extrabold uppercase tracking-wider text-sky-700">
-            Kurikulum Kelas V SD • 5 Mata Pelajaran • 17 Bab Pilihan
+            Kurikulum Kelas V SD • 5 Mata Pelajaran • 17 Bab • 200 Soal Latihan
           </div>
           <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-[#152440] leading-tight">
             Petualangan Belajar Kelas 5
