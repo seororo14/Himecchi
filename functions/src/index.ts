@@ -253,12 +253,12 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
       correctAnswer:question.type==="multiple_select"
         ? (question.correctIndexes ?? []).map(index=>question.options[index])
         : question.type==="true_false" ? (question.correctBoolean ? "Benar" : "Salah")
-        : question.options[question.correctIndex ?? -1],
+        : (question.options[question.correctIndex ?? -1] ?? ""),
       explanation:question.explanation ?? "",
     }));
     const claimRefs = correctQuestions.map(q=>db.collection("xpClaims").doc(`${uid}_question_${q.id}`));
     const bonusClaims: Array<{key:string;amount:number}> = [];
-    // The agreed chapter reward is for completing the checkpoint, not only for a perfect score.
+    // Chapter completion rewards are granted only when every checkpoint answer is correct.
     if (session.type === "chapter" && perfect) bonusClaims.push({key:`chapter_${session.metadata.topicId}`,amount:10});
     const isPsasSession = session.type === "psas" || (session.type === "assessment" && session.metadata.mode === "psas");
     if (isPsasSession) {
