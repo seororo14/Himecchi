@@ -54,6 +54,51 @@ function validateDifficulty(value: unknown): PsasDifficulty {
   return value;
 }
 
+
+function jakartaDayKey(date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
+}
+
+type AchievementStats = {
+  activeDays: string[];
+  completedTopics: string[];
+  chapterScores: Record<string, number>;
+  psasAttempts: Array<{sessionId:string;score:number;subject:string;perfect:boolean}>;
+  correctAnswers: number;
+};
+
+function evaluateServerAchievements(stats: AchievementStats, xp: number): string[] {
+  const days = [...new Set(stats.activeDays)].sort();
+  const chapters = new Set(stats.completedTopics);
+  const psas = stats.psasAttempts;
+  const scoreCount = (min:number) => psas.filter(x=>x.score>=min).length;
+  const perfectPsas = psas.filter(x=>x.perfect).length;
+  const chapterScores = Object.values(stats.chapterScores);
+  const perfectChapters = chapterScores.filter(x=>x===100).length;
+  const allChapters = chapters.size >= MATERI_CHAPTERS.length;
+  const everyChapterAtLeast = (min:number) => allChapters && MATERI_CHAPTERS.every(ch=>Number(stats.chapterScores[ch.id] ?? 0)>=min);
+  const rules: Record<string,boolean> = {
+    first_step: chapters.size>=1, three_chapters:chapters.size>=3,
+    half_chapters:chapters.size>=Math.ceil(MATERI_CHAPTERS.length/2), all_chapters:allChapters,
+    master_of_knowledge:everyChapterAtLeast(90),
+    eternal_legend:everyChapterAtLeast(95) && psas.length>=20 && scoreCount(95)>=20 && perfectPsas>=10 && days.length>=30 && days.length>=30 && xp>=2500 && (days.length>=30 && (new Date(days[days.length-1]+"T00:00:00Z").getTime()-new Date(days[0]+"T00:00:00Z").getTime())>=44*86400000),
+    three_study_days:days.length>=3, seven_study_days:days.length>=7, fourteen_study_days:days.length>=14,
+    twenty_one_study_days:days.length>=21, thirty_study_days:days.length>=30, forty_five_study_days:days.length>=45,
+    first_25_correct:stats.correctAnswers>=25, fifty_correct_answers:stats.correctAnswers>=50,
+    hundred_correct_answers:stats.correctAnswers>=100,
+    first_250_xp:xp>=250, five_hundred_xp:xp>=500, fifteen_hundred_xp:xp>=1500, twenty_five_hundred_xp:xp>=2500,
+    first_psas:psas.length>=1, five_psas:psas.length>=5,
+    ten_psas_85:scoreCount(85)>=10, five_psas_90:scoreCount(90)>=5, twenty_psas_85:scoreCount(85)>=20,
+    perfect_psas_three:perfectPsas>=3,
+    five_scores_80:scoreCount(80)>=5, five_scores_90:scoreCount(90)>=5, ten_scores_90:scoreCount(90)>=10, twenty_scores_90:scoreCount(90)>=20,
+    first_perfect_answer:perfectChapters>=1, five_perfect_evaluations:perfectChapters>=5, ten_perfect_evaluations:perfectChapters>=10,
+    five_chapter_perfect:perfectChapters>=5,
+    all_chapters_fifteen_psas:allChapters && psas.length>=15,
+    five_subject_psas:psas.filter(x=>x.subject==="pancasila"&&x.score>=85).length>=3 && psas.filter(x=>x.subject==="fiqih"&&x.score>=85).length>=3,
+  };
+  return Object.entries(rules).filter(([,earned])=>earned).map(([id])=>id);
+}
+
 export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, async (request) => {
   const uid = requireUid(request);
   const type = request.data?.type as ActivityType;
@@ -146,8 +191,9 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     const bonusRefs = bonusClaims.map(claim=>db.collection("xpClaims").doc(`${uid}_bonus_${claim.key}`));
     const userRef = db.collection("users").doc(uid);
     const boardRef = db.collection("leaderboard").doc(uid);
-    // Read every claim before writing anything: transaction retries cannot award a claim twice.
-    const [userSnap,boardSnap,...claimSnaps] = await tx.getAll(userRef,boardRef,...claimRefs,...bonusRefs);
+    const statsRef = db.collection("achievementStats").doc(uid);
+    // Read every claim and stats document before writing: transaction retries cannot duplicate rewards.
+    const [userSnap,boardSnap,statsSnap,...claimSnaps] = await tx.getAll(userRef,boardRef,statsRef,...claimRefs,...bonusRefs);
     const questionClaimSnaps = claimSnaps.slice(0,claimRefs.length);
     const bonusClaimSnaps = claimSnaps.slice(claimRefs.length);
     let xp = 0;
@@ -165,12 +211,30 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     });
     const previousXp = Number(userSnap.get("xp") ?? boardSnap.get("xp") ?? 0);
     const totalXp = previousXp + xp;
+    const oldStats = (statsSnap.exists ? statsSnap.data() : {}) as Partial<AchievementStats>;
+    const activeDays = [...new Set([...(oldStats.activeDays ?? []),jakartaDayKey()])].sort();
+    const completedTopics = new Set(oldStats.completedTopics ?? []);
+    const chapterScores = {...(oldStats.chapterScores ?? {})};
+    const psasAttempts = [...(oldStats.psasAttempts ?? [])];
+    if (session.type === "chapter") {
+      completedTopics.add(session.metadata.topicId);
+      chapterScores[session.metadata.topicId] = Math.max(Number(chapterScores[session.metadata.topicId] ?? 0),Math.round(correct/questions.length*100));
+    }
+    if (session.type === "psas") psasAttempts.push({sessionId,score:Math.round(correct/questions.length*100),subject:session.metadata.subject,perfect});
+    const newStats: AchievementStats = {
+      activeDays, completedTopics:[...completedTopics], chapterScores, psasAttempts,
+      correctAnswers:Number(oldStats.correctAnswers ?? 0)+correctQuestions.filter((_,i)=>!questionClaimSnaps[i].exists).length,
+    };
+    const newlyUnlocked = evaluateServerAchievements(newStats,totalXp);
+    const previousUnlocked = Array.isArray(userSnap.get("unlockedAchievements")) ? userSnap.get("unlockedAchievements") as string[] : [];
+    const unlockedAchievements = [...new Set([...previousUnlocked,...newlyUnlocked])];
     const displayName = String(userSnap.get("displayName") ?? userSnap.get("name") ?? "Siswa");
     const totalScore = Number(userSnap.get("totalScore") ?? boardSnap.get("totalScore") ?? 0);
     tx.update(sessionRef,{status:"submitted",submittedAt:FieldValue.serverTimestamp(),correct,total:questions.length,xpAwarded:xp});
-    tx.set(userRef,{xp:totalXp,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    tx.set(statsRef,{...newStats,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    tx.set(userRef,{xp:totalXp,unlockedAchievements,updatedAt:FieldValue.serverTimestamp()},{merge:true});
     tx.set(boardRef,{uid,displayName,xp:totalXp,totalScore,updatedAt:FieldValue.serverTimestamp()},{merge:true});
-    return {correct,total:questions.length,perfect,xpAwarded:xp,totalXp,activityType:session.type,metadata:session.metadata};
+    return {correct,total:questions.length,perfect,xpAwarded:xp,totalXp,newlyUnlockedAchievements:newlyUnlocked.filter(id=>!previousUnlocked.includes(id)),activityType:session.type,metadata:session.metadata};
   });
   logger.info("Activity reward granted",{uid,sessionId,xpAwarded:result.xpAwarded,type:result.activityType});
   return result;
