@@ -6,10 +6,11 @@ export interface ActivityQuestion {
   id: string;
   prompt: string;
   options: string[];
+  type?: 'single_choice' | 'multiple_select' | 'true_false';
 }
 export interface ActivitySession {
   sessionId: string;
-  type: 'quiz' | 'psas' | 'chapter';
+  type: 'quiz' | 'psas' | 'chapter' | 'assessment';
   metadata: Record<string, string>;
   questions: ActivityQuestion[];
   expiresAt: number;
@@ -28,7 +29,7 @@ export interface ActivityResult {
   totalCoins: number;
   totalCoinsEarned: number;
   newlyUnlockedAchievements?: string[];
-  activityType: 'quiz' | 'psas' | 'chapter';
+  activityType: 'quiz' | 'psas' | 'chapter' | 'assessment';
   metadata: Record<string, string>;
 }
 
@@ -42,6 +43,7 @@ export async function startTrustedActivity(input:
   | { type: 'quiz'; subject: SubjectId | 'campur'; questionIds?: string[] }
   | { type: 'psas'; subject: SubjectId; difficulty: PsasDifficulty; questionIds?: string[] }
   | { type: 'chapter'; topicId: TopicId; questionIds?: string[] }
+  | { type: 'assessment'; subject: SubjectId; questionIds: string[] }
 ): Promise<ActivitySession> {
   const call = httpsCallable<typeof input, ActivitySession>(functionsClient(), 'startActivitySession');
   const response = await call(input);
