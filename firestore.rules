@@ -79,6 +79,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /coinClaims/{claimId} {
+      // Coin idempotency claims are server-owned.
+      allow read, write: if false;
+    }
+
     match /achievementStats/{userId} {
       allow read, write: if false;
     }
