@@ -20,7 +20,7 @@ const MAX_OPEN_SESSIONS = 3;
 type ActivityType = "quiz" | "psas" | "chapter" | "assessment";
 type QuestionKind = "single_choice" | "multiple_select" | "true_false";
 type PublicQuestion = { id: string; prompt: string; options: string[]; type?: QuestionKind };
-type StoredQuestion = PublicQuestion & { correctIndex?: number; correctIndexes?: number[]; correctBoolean?: boolean };
+type StoredQuestion = PublicQuestion & { correctIndex?: number; correctIndexes?: number[]; correctBoolean?: boolean; explanation?: string };
 
 function requireUid(request: CallableRequest<unknown>): string {
   const uid = request.auth?.uid;
@@ -35,11 +35,11 @@ function shuffle<T>(items: T[]): T[] {
   }
   return result;
 }
-function publicQuestions(rows: Array<{id:string; prompt?:string; narratives?:string[]; options:string[]; correctIndex?:number; correctIndexes?:number[]; correctBoolean?:boolean; type?:QuestionKind}>): {stored:StoredQuestion[]; visible:PublicQuestion[]} {
+function publicQuestions(rows: Array<{id:string; prompt?:string; narratives?:string[]; options:string[]; correctIndex?:number; correctIndexes?:number[]; correctBoolean?:boolean; explanation?:string; type?:QuestionKind}>): {stored:StoredQuestion[]; visible:PublicQuestion[]} {
   const stored: StoredQuestion[] = rows.map((q) => ({
     id:q.id,prompt:q.prompt ?? q.narratives?.[0] ?? "Pilih jawaban yang benar.",
     options:q.options,correctIndex:q.correctIndex,correctIndexes:q.correctIndexes,
-    correctBoolean:q.correctBoolean,type:q.type,
+    correctBoolean:q.correctBoolean,explanation:q.explanation,type:q.type,
   }));
   return {stored,visible:stored.map(({id,prompt,options,type})=>({id,prompt,options,type}))};
 }
@@ -119,7 +119,7 @@ function evaluateServerAchievements(stats: AchievementStats, xp: number, coins: 
 export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, async (request) => {
   const uid = requireUid(request);
   const type = request.data?.type as ActivityType;
-  let selected: Array<{id:string;prompt?:string;narratives?:string[];options:string[];correctIndex?:number;correctIndexes?:number[];correctBoolean?:boolean;type?:QuestionKind}> = [];
+  let selected: Array<{id:string;prompt?:string;narratives?:string[];options:string[];correctIndex?:number;correctIndexes?:number[];correctBoolean?:boolean;explanation?:string;type?:QuestionKind}> = [];
   let metadata: Record<string,string> = {};
 
   if (type === "quiz") {
@@ -170,13 +170,13 @@ export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, a
       const options = [...(question.options ?? ["Benar","Salah"])];
       if (question.type === "single_choice") {
         const order = shuffle(options.map((_,index)=>index));
-        return {id:question.id,prompt:question.prompt,options:order.map(index=>options[index]),type:question.type,correctIndex:order.indexOf(question.correctOptionIndexes?.[0] ?? -1)};
+        return {id:question.id,prompt:question.prompt,options:order.map(index=>options[index]),type:question.type,correctIndex:order.indexOf(question.correctOptionIndexes?.[0] ?? -1),explanation:question.explanation};
       }
       if (question.type === "multiple_select") {
         const order = shuffle(options.map((_,index)=>index));
-        return {id:question.id,prompt:question.prompt,options:order.map(index=>options[index]),type:question.type,correctIndexes:(question.correctOptionIndexes ?? []).map(index=>order.indexOf(index)).sort((a,b)=>a-b)};
+        return {id:question.id,prompt:question.prompt,options:order.map(index=>options[index]),type:question.type,correctIndexes:(question.correctOptionIndexes ?? []).map(index=>order.indexOf(index)).sort((a,b)=>a-b),explanation:question.explanation};
       }
-      return {id:question.id,prompt:question.prompt,options,type:question.type,correctBoolean:question.correctBoolean};
+      return {id:question.id,prompt:question.prompt,options,type:question.type,correctBoolean:question.correctBoolean,explanation:question.explanation};
     });
     metadata = {subject,mode,...(difficulty ? {difficulty} : {})};
   } else if (type === "chapter") {
@@ -186,7 +186,7 @@ export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, a
       throw new HttpsError("invalid-argument","Bab atau soal evaluasi bab tidak valid.");
     }
     const chapterQuestions = request.data?.questionIds ? selectRequested(chapter.checkpointQuestions,request.data.questionIds,chapter.checkpointQuestions.length) : shuffle(chapter.checkpointQuestions);
-    selected = chapterQuestions.map(q=>({id:q.id,prompt:q.prompt,options:q.options,correctIndex:q.correctIndex}));
+    selected = chapterQuestions.map(q=>({id:q.id,prompt:q.prompt,options:q.options,correctIndex:q.correctIndex,explanation:q.explanation}));
     metadata = {topicId};
   } else {
     throw new HttpsError("invalid-argument","Jenis aktivitas tidak dikenal.");
@@ -247,6 +247,15 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     const correct = questions.reduce((sum,q)=>sum+(isCorrect(q)?1:0),0);
     const perfect = correct === questions.length;
     const correctQuestions = questions.filter(isCorrect);
+    const feedback = questions.map(question=>({
+      questionId:question.id,
+      correct:isCorrect(question),
+      correctAnswer:question.type==="multiple_select"
+        ? (question.correctIndexes ?? []).map(index=>question.options[index])
+        : question.type==="true_false" ? (question.correctBoolean ? "Benar" : "Salah")
+        : question.options[question.correctIndex ?? -1],
+      explanation:question.explanation ?? "",
+    }));
     const claimRefs = correctQuestions.map(q=>db.collection("xpClaims").doc(`${uid}_question_${q.id}`));
     const bonusClaims: Array<{key:string;amount:number}> = [];
     // The agreed chapter reward is for completing the checkpoint, not only for a perfect score.
@@ -344,7 +353,7 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     tx.set(statsRef,{...newStats,updatedAt:FieldValue.serverTimestamp()},{merge:true});
     tx.set(userRef,{xp:totalXp,coins:totalCoins,totalCoinsEarned,dailyCoinDate:coinDate,dailyCoinEarned:previousDailyCoins+coinAwarded,unlockedAchievements,achievementAwards,updatedAt:FieldValue.serverTimestamp()},{merge:true});
     tx.set(boardRef,{uid,displayName,xp:totalXp,coins:totalCoins,totalScore,updatedAt:FieldValue.serverTimestamp()},{merge:true});
-    return {correct,total:questions.length,perfect,xpAwarded:xp,totalXp,coinAwarded,totalCoins,totalCoinsEarned,newlyUnlockedAchievements:newlyUnlocked.filter(id=>!previousUnlocked.includes(id)),activityType:session.type,metadata:session.metadata};
+    return {correct,total:questions.length,perfect,feedback,xpAwarded:xp,totalXp,coinAwarded,totalCoins,totalCoinsEarned,newlyUnlockedAchievements:newlyUnlocked.filter(id=>!previousUnlocked.includes(id)),activityType:session.type,metadata:session.metadata};
   });
   logger.info("Activity reward granted",{uid,sessionId,xpAwarded:result.xpAwarded,type:result.activityType});
   return result;
