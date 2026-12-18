@@ -85,6 +85,6 @@ This branch remains a draft; do not merge to production until backend validation
 - Other signed-in students can read only the public showcase document; private achievement history and account details remain in the owner's `users/{uid}` document.
 - Client Firestore writes to `unlockedAchievements` have been removed. Achievement ownership and progress statistics are server-owned.
 
-The following 14 achievement types remain catalogued but are not yet awardable: Arena/matching/word-search/Hangaroo completion milestones and all-game-mode mastery. Coin-earned and coin-balance milestones are now server-validated. Chapter score improvement is also server-validated. They must remain unavailable until coin transactions and those mini-games have server-verifiable result submissions. Do not infer them from localStorage or client-supplied counters.
+The following 10 achievement types remain catalogued but are not yet awardable: Arena/matching/word-search/Hangaroo completion milestones and all-game-mode mastery. Coin-earned and coin-balance milestones are now server-validated. Chapter score improvement is also server-validated. They must remain unavailable until coin transactions and those mini-games have server-verifiable result submissions. Do not infer them from localStorage or client-supplied counters.
 
 Cloud Functions have not yet been deployed, Firestore rules have not yet been published for this revision, and end-to-end Preview acceptance testing is still required. Do not merge or publish this branch until those steps are complete.
