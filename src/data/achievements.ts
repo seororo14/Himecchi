@@ -71,7 +71,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { id: 'forty_five_study_days', name: 'Pilar Akademik', title: 'Pilar Akademik', tier: 'legendary', description: 'Menjaga kebiasaan belajar secara konsisten dalam jangka panjang.', requirement: 'Belajar pada 45 hari kalender berbeda dalam rentang minimal 90 hari.', rule: 'active_days:45_in_90_days' },
 
   // MYTHICAL — one secret, server-verified achievement.
-  { id: 'eternal_legend', name: 'Sang Legenda Abadi', title: 'Sang Legenda Abadi', tier: 'mythical', description: 'Pencapaian rahasia tertinggi bagi siswa yang menguasai materi dan konsisten belajar.', requirement: 'Selesaikan 100% bab; nilai minimal 95 pada setiap evaluasi akhir bab; selesaikan 20 simulasi PSAS berbeda dengan nilai minimal 95; raih nilai 100 pada minimal 10 simulasi PSAS berbeda; aktif pada 30 hari kalender berbeda dalam rentang minimal 45 hari; dan kumpulkan 500 XP tervalidasi.', rule: 'mythical_eternal_legend' },
+  { id: 'eternal_legend', name: 'Sang Legenda Abadi', title: 'Sang Legenda Abadi', tier: 'mythical', description: 'Pencapaian rahasia tertinggi bagi siswa yang menguasai materi dan konsisten belajar.', requirement: 'Selesaikan 100% bab; nilai minimal 95 pada setiap evaluasi akhir bab; selesaikan 20 simulasi PSAS berbeda dengan nilai minimal 90; raih nilai 100 pada minimal 10 simulasi PSAS berbeda; aktif pada 30 hari kalender berbeda dalam rentang minimal 45 hari; dan kumpulkan 500 XP tervalidasi.', rule: 'mythical_eternal_legend' },
 ];
 
 export const ACHIEVEMENT_BY_ID = Object.fromEntries(
