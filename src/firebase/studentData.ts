@@ -34,7 +34,7 @@ export interface StudentProfile {
 export type CloudLearningProgress = Pick<
   StudentProgress,
   'completedTopics' | 'topicScores' | 'bestPsasScores' | 'gamesPlayed' | 'avatar'
-> & { ownedItems: string[] };
+> & { ownedItems: string[]; coins: number; totalEarned: number };
 
 function requireDb() {
   if (!db) throw new Error('Firebase belum dikonfigurasi.');
@@ -78,11 +78,13 @@ export async function loadStudentProgress(uid: string): Promise<CloudLearningPro
     gamesPlayed: Number.isFinite(data.gamesPlayed) ? data.gamesPlayed : 0,
     avatar: (data.avatar ?? createDefaultProgress().avatar) as AvatarConfig,
     ownedItems: Array.isArray(userData?.ownedItems) ? userData.ownedItems as string[] : [],
+    coins: Number(userData?.coins ?? 0),
+    totalEarned: Number(userData?.totalCoinsEarned ?? 0),
   };
 }
 
 export async function saveStudentProgress(uid: string, progress: StudentProgress): Promise<void> {
-  const cloudProgress: Omit<CloudLearningProgress, 'ownedItems'> = {
+  const cloudProgress: Omit<CloudLearningProgress, 'ownedItems' | 'coins' | 'totalEarned'> = {
     completedTopics: progress.completedTopics,
     topicScores: progress.topicScores,
     bestPsasScores: progress.bestPsasScores,
