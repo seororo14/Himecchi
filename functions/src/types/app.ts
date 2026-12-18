@@ -89,6 +89,21 @@ export interface MateriChapter {
   checkpointQuestions: CheckpointQuestion[];
 }
 
+export type AssessmentQuestionType = 'single_choice' | 'multiple_select' | 'true_false';
+
+export interface AssessmentQuestion {
+  id: string;
+  subject: SubjectId;
+  topic: TopicId;
+  type: AssessmentQuestionType;
+  difficulty: 'mudah' | 'sedang' | 'HOTS';
+  prompt: string;
+  options?: string[];
+  correctOptionIndexes?: number[];
+  correctBoolean?: boolean;
+  explanation: string;
+}
+
 export interface QuizQuestion {
   id: string;
   subject: SubjectId;
