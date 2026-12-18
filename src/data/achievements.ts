@@ -68,6 +68,8 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   { id: 'all_modes_ten_times', name: 'Penguasa Arena', title: 'Penguasa Arena', tier: 'legendary', description: 'Menguasai seluruh tantangan permainan.', requirement: 'Selesaikan setiap mode Arena minimal 10 kali.', rule: 'all_game_modes:10' },
   { id: 'five_chapter_perfect', name: 'Penjaga Kesempurnaan', title: 'Penjaga Nilai', tier: 'legendary', description: 'Menuntaskan evaluasi bab dengan hasil sempurna.', requirement: 'Nilai 100 pada evaluasi akhir minimal 5 bab yang berbeda.', rule: 'perfect_chapter_evaluations:5' },
 
+  { id: 'forty_five_study_days', name: 'Pilar Akademik', title: 'Pilar Akademik', tier: 'legendary', description: 'Menjaga kebiasaan belajar secara konsisten dalam jangka panjang.', requirement: 'Belajar pada 45 hari kalender berbeda dalam rentang minimal 90 hari.', rule: 'active_days:45_in_90_days' },
+
   // MYTHICAL — one secret, server-verified achievement.
   { id: 'eternal_legend', name: 'Sang Legenda Abadi', title: 'Sang Legenda Abadi', tier: 'mythical', description: 'Pencapaian rahasia tertinggi bagi siswa yang menguasai materi dan konsisten belajar.', requirement: 'Selesaikan 100% bab; nilai minimal 95 pada setiap evaluasi akhir bab; selesaikan 20 simulasi PSAS berbeda dengan nilai minimal 95; raih nilai 100 pada minimal 10 simulasi PSAS berbeda; aktif pada 30 hari kalender berbeda dalam rentang minimal 45 hari; dan kumpulkan 2.500 XP tervalidasi.', rule: 'mythical_eternal_legend' },
 ];
