@@ -2,6 +2,7 @@ import React from 'react';
 import {
   BookOpen,
   Award,
+  Trophy,
   Coins,
   Gamepad2,
   GraduationCap,
@@ -62,6 +63,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     },
     { id: 'avatar', label: 'Avatar 3D', icon: <Sparkles className="w-4 h-4 shrink-0" /> },
     { id: 'profile', label: 'Profil', icon: <Award className="w-4 h-4 shrink-0" /> },
+    { id: 'leaderboard', label: 'Leaderboard', icon: <Trophy className="w-4 h-4 shrink-0" /> },
   ];
 
   const mobileLabels: Record<AppTab, string> = {
@@ -70,6 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     psas: 'PSAS',
     avatar: 'Avatar',
     profile: 'Profil',
+    leaderboard: 'Rank',
   };
 
   return (
