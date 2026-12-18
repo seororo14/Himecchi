@@ -318,7 +318,7 @@ export const MateriHub: React.FC<MateriHubProps> = ({
   );
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [checkedTopic, setCheckedTopic] = useState<Record<string, boolean>>({});
-  const [checkpointResults, setCheckpointResults] = useState<Record<string,{correct:number;total:number}>>({});
+  const [checkpointResults, setCheckpointResults] = useState<Record<string,{correct:number;total:number;feedback?:ActivityResult['feedback']}>>({});
   const [checkpointBusy, setCheckpointBusy] = useState(false);
   const [checkpointError, setCheckpointError] = useState('');
 
@@ -358,7 +358,7 @@ export const MateriHub: React.FC<MateriHubProps> = ({
       );
       setCheckpointResults((prev) => ({
         ...prev,
-        [activeTopic.id]: { correct: result.correct, total: result.total },
+        [activeTopic.id]: { correct: result.correct, total: result.total, feedback: result.feedback },
       }));
       setCheckedTopic((prev) => ({ ...prev, [activeTopic.id]: true }));
       Suara.playFeedback(result.correct === result.total ? 'win' : 'wrong');
@@ -658,6 +658,13 @@ export const MateriHub: React.FC<MateriHubProps> = ({
                   ? `Mantap! Semua ${checkpointResults[activeTopic.id]?.total} jawaban benar — bab selesai!`
                   : `Server memeriksa: ${checkpointResults[activeTopic.id]?.correct ?? 0}/${checkpointResults[activeTopic.id]?.total ?? activeTopic.checkpointQuestions.length} benar. Perbaiki jawaban lalu periksa lagi.`}
               </span>
+              {checkpointResults[activeTopic.id]?.feedback?.map((item,index)=>(
+                <div key={item.questionId} className={`mt-2 rounded-lg border p-2.5 text-xs ${item.correct?'border-emerald-200 bg-emerald-50 text-emerald-900':'border-amber-200 bg-amber-50 text-amber-950'}`}>
+                  <strong>Soal {index+1} • {item.correct?'Benar':'Perlu diperbaiki'}</strong>
+                  <div>Kunci: {Array.isArray(item.correctAnswer)?item.correctAnswer.join(', '):item.correctAnswer}</div>
+                  <div>{item.explanation}</div>
+                </div>
+              ))}
             )}
           </div>
         </div>
