@@ -111,14 +111,12 @@ export function watchStudentProfile(
 
 export function watchLeaderboard(
   callback: (rows: StudentProfile[]) => void,
-  onError?: (error: Error) => void
+  onError?: (error: Error) => void,
+  metric: 'xp' | 'coins' = 'xp'
 ): Unsubscribe {
-  const rankingQuery = query(
-    collection(requireDb(), 'leaderboard'),
-    orderBy('xp', 'desc'),
-    orderBy('totalScore', 'desc'),
-    limit(100)
-  );
+  const rankingQuery = metric === 'xp'
+    ? query(collection(requireDb(), 'leaderboard'), orderBy('xp', 'desc'), orderBy('totalScore', 'desc'), limit(100))
+    : query(collection(requireDb(), 'leaderboard'), orderBy('coins', 'desc'), limit(100));
   return onSnapshot(
     rankingQuery,
     (snapshot) => callback(snapshot.docs.map((item) => item.data() as StudentProfile)),
