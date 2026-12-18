@@ -22,7 +22,7 @@ import { LatihanMateri } from './LatihanMateri';
 
 interface MateriHubProps {
   completedTopics: TopicId[];
-  onCompleteTopic: (topicId: TopicId, score: number, answers: ActivityAnswer[]) => void;
+  onCompleteTopic: (topicId: TopicId, score: number, answers: ActivityAnswer[]) => Promise<ActivityResult>;
   onOpenPsas: (subject: SubjectId) => void;
   onOpenArena: () => void;
   initialTopicId?: TopicId;
@@ -318,6 +318,9 @@ export const MateriHub: React.FC<MateriHubProps> = ({
   );
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [checkedTopic, setCheckedTopic] = useState<Record<string, boolean>>({});
+  const [checkpointResults, setCheckpointResults] = useState<Record<string,{correct:number;total:number}>>({});
+  const [checkpointBusy, setCheckpointBusy] = useState(false);
+  const [checkpointError, setCheckpointError] = useState('');
 
   const activeSubjectProgress = getSubjectProgress(completedTopics, selectedSubject);
   const subjectCards: Array<{id:SubjectId;title:string;subtitle:string;icon:React.ReactNode;color:string}> = [
@@ -341,33 +344,35 @@ export const MateriHub: React.FC<MateriHubProps> = ({
     if (first) setSelectedTopicId(first.id);
   };
 
-  const handleCheckCheckpoint = () => {
-    const correctCount = activeTopic.checkpointQuestions.filter(
-      (q) => answers[q.id] === q.correctIndex
-    ).length;
-    const allCorrect = correctCount === activeTopic.checkpointQuestions.length;
-    setCheckedTopic((prev) => ({ ...prev, [activeTopic.id]: true }));
-    if (allCorrect) {
-      Suara.playFeedback('win');
-      onCompleteTopic(
+  const handleCheckCheckpoint = async () => {
+    setCheckpointBusy(true);
+    setCheckpointError('');
+    try {
+      const result = await onCompleteTopic(
         activeTopic.id,
         100,
-        activeTopic.checkpointQuestions.map((q) => ({
-          questionId: q.id,
-          selectedAnswer: q.options[answers[q.id]],
+        activeTopic.checkpointQuestions.map((question) => ({
+          questionId: question.id,
+          selectedAnswer: question.options[answers[question.id]],
         }))
       );
-    } else {
-      Suara.playFeedback('wrong');
+      setCheckpointResults((prev) => ({
+        ...prev,
+        [activeTopic.id]: { correct: result.correct, total: result.total },
+      }));
+      setCheckedTopic((prev) => ({ ...prev, [activeTopic.id]: true }));
+      Suara.playFeedback(result.correct === result.total ? 'win' : 'wrong');
+    } catch (error) {
+      setCheckpointError(error instanceof Error ? error.message : 'Jawaban belum dapat diperiksa. Silakan coba lagi.');
+    } finally {
+      setCheckpointBusy(false);
     }
   };
 
   const allSelectedInTopic = activeTopic.checkpointQuestions.every(
-    (q) => answers[q.id] !== undefined
+    (question) => answers[question.id] !== undefined
   );
-  const allCorrectInTopic = activeTopic.checkpointQuestions.every(
-    (q) => answers[q.id] === q.correctIndex
-  );
+  const allCorrectInTopic = checkpointResults[activeTopic.id]?.correct === activeTopic.checkpointQuestions.length;
 
   return (
     <div className="space-y-6">
@@ -622,10 +627,10 @@ export const MateriHub: React.FC<MateriHubProps> = ({
                             onClick={() => {
                               setAnswers((prev) => ({ ...prev, [q.id]: optIdx }));
                               if (checkedTopic[activeTopic.id]) {
-                                setCheckedTopic((prev) => ({
-                                  ...prev,
-                                  [activeTopic.id]: false,
-                                }));
+                                setCheckedTopic((prev) => ({...prev,[activeTopic.id]:false}));
+                                setCheckpointResults((prev) => {
+                                  const next={...prev}; delete next[activeTopic.id]; return next;
+                                });
                               }
                             }}
                             className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-sm transition cursor-pointer ${optStyle}`}
@@ -655,15 +660,15 @@ export const MateriHub: React.FC<MateriHubProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <button
               type="button"
-              disabled={!allSelectedInTopic}
-              onClick={handleCheckCheckpoint}
+              disabled={!allSelectedInTopic || checkpointBusy || !accountMode}
+              onClick={() => void handleCheckCheckpoint()}
               className="px-5 py-2.5 rounded-xl bg-[#152440] hover:bg-slate-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-sm transition cursor-pointer"
             >
-              {isTopicCompleted
-                ? 'Periksa Ulang Jawaban'
-                : `Selesaikan Bab & Klaim +${TOPIC_COMPLETION_COINS} Koin`}
+              {checkpointBusy ? 'Memeriksa di server...' : isTopicCompleted ? 'Periksa Ulang Jawaban' : `Kirim Jawaban & Klaim +${TOPIC_COMPLETION_COINS} Koin`}
             </button>
 
+            {checkpointError && <span role="alert" className="text-sm font-semibold text-rose-700">{checkpointError}</span>}
+            {!accountMode && <span className="text-xs text-amber-800">Masuk Google untuk memvalidasi jawaban dan menyimpan progres.</span>}
             {checkedTopic[activeTopic.id] && (
               <span
                 className={`text-sm font-extrabold ${
@@ -671,8 +676,8 @@ export const MateriHub: React.FC<MateriHubProps> = ({
                 }`}
               >
                 {allCorrectInTopic
-                  ? 'Mantap! Semua jawaban benar — bab selesai!'
-                  : 'Masih ada jawaban yang kurang tepat. Perbaiki lalu periksa lagi ya!'}
+                  ? `Mantap! Semua ${checkpointResults[activeTopic.id]?.total} jawaban benar — bab selesai!`
+                  : `Server memeriksa: ${checkpointResults[activeTopic.id]?.correct ?? 0}/${checkpointResults[activeTopic.id]?.total ?? activeTopic.checkpointQuestions.length} benar. Perbaiki jawaban lalu periksa lagi.`}
               </span>
             )}
           </div>
