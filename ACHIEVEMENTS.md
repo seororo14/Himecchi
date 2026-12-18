@@ -75,3 +75,16 @@ A simulation attempt must have a unique server-created session ID. Duplicate sub
 The catalogue is data-only. It does not itself award achievements. Before enabling it in the UI, wire each `rule` to trusted Cloud Functions and persist awards server-side. Game-mode and daily-activity achievements require server-verifiable telemetry; do not award them from localStorage or client-reported counters. The profile UI must read public equipped fields separately from private collection data.
 
 This branch remains a draft; do not merge to production until backend validation, Firestore rules, profile visibility, and Preview testing are complete.
+
+## Current implementation status
+
+- The catalogue contains all 50 definitions.
+- Trusted Cloud Functions now award achievements from verified chapter, quiz, and PSAS submissions, including XP milestones, chapter completion/mastery, evaluation scores, distinct PSAS attempts, active study dates, and chapter-score improvement.
+- The profile page lets a student select one owned Title and up to three owned Badges.
+- The callable validates ownership before writing `publicProfiles/{uid}`.
+- Other signed-in students can read only the public showcase document; private achievement history and account details remain in the owner's `users/{uid}` document.
+- Client Firestore writes to `unlockedAchievements` have been removed. Achievement ownership and progress statistics are server-owned.
+
+The following 14 achievement types remain catalogued but are not yet awardable: coin-earned/coin-balance milestones, Arena/matching/word-search/Hangaroo completion milestones, and all-game-mode mastery. They must remain unavailable until coin transactions and those mini-games have server-verifiable result submissions. Do not infer them from localStorage or client-supplied counters.
+
+Cloud Functions have not yet been deployed, Firestore rules have not yet been published for this revision, and end-to-end Preview acceptance testing is still required. Do not merge or publish this branch until those steps are complete.
