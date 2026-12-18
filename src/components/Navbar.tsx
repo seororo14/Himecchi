@@ -92,7 +92,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               Petualangan Belajar
             </div>
             <div className="hidden sm:block text-xs font-bold text-slate-500 leading-none">
-              Kelas 5 • Pancasila &amp; Fiqih
+              Kelas 5 • 5 Mata Pelajaran
             </div>
           </div>
         </button>
