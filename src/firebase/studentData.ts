@@ -30,7 +30,7 @@ export interface StudentProfile {
 /** Deliberately excludes client-controlled coins, XP and purchased-item ownership. */
 export type CloudLearningProgress = Pick<
   StudentProgress,
-  'completedTopics' | 'topicScores' | 'bestPsasScores' | 'gamesPlayed' | 'unlockedAchievements' | 'avatar'
+  'completedTopics' | 'topicScores' | 'bestPsasScores' | 'gamesPlayed' | 'avatar'
 >;
 
 function requireDb() {
@@ -67,7 +67,6 @@ export async function loadStudentProgress(uid: string): Promise<CloudLearningPro
     topicScores: (data.topicScores ?? {}) as Partial<Record<TopicId, number>>,
     bestPsasScores: (data.bestPsasScores ?? {}) as Partial<Record<PsasScoreKey, number>>,
     gamesPlayed: Number.isFinite(data.gamesPlayed) ? data.gamesPlayed : 0,
-    unlockedAchievements: Array.isArray(data.unlockedAchievements) ? data.unlockedAchievements as string[] : [],
     avatar: (data.avatar ?? createDefaultProgress().avatar) as AvatarConfig,
   };
 }
@@ -78,7 +77,6 @@ export async function saveStudentProgress(uid: string, progress: StudentProgress
     topicScores: progress.topicScores,
     bestPsasScores: progress.bestPsasScores,
     gamesPlayed: progress.gamesPlayed,
-    unlockedAchievements: progress.unlockedAchievements,
     avatar: progress.avatar,
   };
   await setDoc(doc(requireDb(), 'progress', uid), {
