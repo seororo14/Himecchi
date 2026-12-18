@@ -17,7 +17,7 @@ interface SimulasiPsasProps {
 
 const SUBJECTS:Array<{id:SubjectId;title:string;detail:string}>=[
   {id:'bahasa_indonesia',title:'Bahasa Indonesia',detail:'Bab 4–6'},
-  {id:'ipas',title:'IPAS',detail:'4 bab pilihan IPA dan IPS'},
+  {id:'ipas',title:'IPAS',detail:'IPA Bab 3 & 6 • IPS Bab 4 & 5'},
   {id:'bahasa_inggris',title:'Bahasa Inggris',detail:'Chapters 4–6'},
   {id:'pai',title:'Pendidikan Agama Islam',detail:'Bab 6–10'},
   {id:'pancasila',title:'Pendidikan Pancasila',detail:'Bab 3–4'},
