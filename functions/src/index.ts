@@ -6,6 +6,7 @@ import { logger } from "firebase-functions";
 import { ARENA_QUIZ_BANK } from "./data/arenaQuestions";
 import { PSAS_QUESTION_BANK } from "./data/psasBank";
 import { MATERI_CHAPTERS } from "./data/materiChapters";
+import { AVATAR_SHOP_ITEMS } from "./data/avatarShop";
 import type { SubjectId, PsasDifficulty, TopicId } from "./types/app";
 
 const app = getApps()[0] ?? initializeApp();
@@ -68,7 +69,7 @@ type AchievementStats = {
   correctAnswers: number;
 };
 
-function evaluateServerAchievements(stats: AchievementStats, xp: number): string[] {
+function evaluateServerAchievements(stats: AchievementStats, xp: number, coins: number, lifetimeCoins: number): string[] {
   const days = [...new Set(stats.activeDays)].sort();
   const chapters = new Set(stats.completedTopics);
   const psas = stats.psasAttempts;
@@ -91,6 +92,7 @@ function evaluateServerAchievements(stats: AchievementStats, xp: number): string
     three_study_days:days.length>=3, seven_study_days:days.length>=7, fourteen_study_days:days.length>=14,
     twenty_one_study_days:days.length>=21, thirty_study_days:days.length>=30 && daySpan>=44*86400000,
     forty_five_study_days:days.length>=45 && daySpan>=89*86400000,
+    first_100_coins:lifetimeCoins>=100, '500_coin_savings':coins>=500, '1000_lifetime_coins':lifetimeCoins>=1000, '3000_lifetime_coins':lifetimeCoins>=3000,
     first_25_correct:stats.correctAnswers>=25, '50_correct_answers':stats.correctAnswers>=50,
     '100_correct_answers':stats.correctAnswers>=100,
     first_250_xp:xp>=250, '500_xp':xp>=500, '1500_xp':xp>=1500, '2500_xp':xp>=2500,
@@ -232,20 +234,30 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
       chapterAttempts.push({sessionId,topicId:session.metadata.topicId,score:chapterScore});
     }
     if (session.type === "psas") psasAttempts.push({sessionId,score:Math.round(correct/questions.length*100),subject:session.metadata.subject,perfect});
+    const newlyCorrectCount = correctQuestions.filter((_,i)=>!questionClaimSnaps[i].exists).length;
+    const scorePercent = Math.round(correct/questions.length*100);
+    let requestedCoins = newlyCorrectCount;
+    if (session.type === "chapter" && bonusClaimSnaps.some((claim)=>!claim.exists)) requestedCoins += 10;
+    if (session.type === "psas" && scorePercent >= 75) requestedCoins += perfect ? 8 : 5;
+    const coinDate = jakartaDayKey();
+    const previousDailyCoins = userSnap.get("dailyCoinDate") === coinDate ? Number(userSnap.get("dailyCoinEarned") ?? 0) : 0;
+    const coinAwarded = Math.min(requestedCoins,Math.max(0,30-previousDailyCoins));
+    const totalCoins = Number(userSnap.get("coins") ?? 0)+coinAwarded;
+    const totalCoinsEarned = Number(userSnap.get("totalCoinsEarned") ?? 0)+coinAwarded;
     const newStats: AchievementStats = {
       activeDays, completedTopics:[...completedTopics], chapterScores, chapterAttempts, psasAttempts,
-      correctAnswers:Number(oldStats.correctAnswers ?? 0)+correctQuestions.filter((_,i)=>!questionClaimSnaps[i].exists).length,
+      correctAnswers:Number(oldStats.correctAnswers ?? 0)+newlyCorrectCount,
     };
-    const newlyUnlocked = evaluateServerAchievements(newStats,totalXp);
+    const newlyUnlocked = evaluateServerAchievements(newStats,totalXp,totalCoins,totalCoinsEarned);
     const previousUnlocked = Array.isArray(userSnap.get("unlockedAchievements")) ? userSnap.get("unlockedAchievements") as string[] : [];
     const unlockedAchievements = [...new Set([...previousUnlocked,...newlyUnlocked])];
     const displayName = String(userSnap.get("displayName") ?? userSnap.get("name") ?? "Siswa");
     const totalScore = Number(userSnap.get("totalScore") ?? boardSnap.get("totalScore") ?? 0);
-    tx.update(sessionRef,{status:"submitted",submittedAt:FieldValue.serverTimestamp(),correct,total:questions.length,xpAwarded:xp});
+    tx.update(sessionRef,{status:"submitted",submittedAt:FieldValue.serverTimestamp(),correct,total:questions.length,xpAwarded:xp,coinAwarded});
     tx.set(statsRef,{...newStats,updatedAt:FieldValue.serverTimestamp()},{merge:true});
-    tx.set(userRef,{xp:totalXp,unlockedAchievements,updatedAt:FieldValue.serverTimestamp()},{merge:true});
-    tx.set(boardRef,{uid,displayName,xp:totalXp,totalScore,updatedAt:FieldValue.serverTimestamp()},{merge:true});
-    return {correct,total:questions.length,perfect,xpAwarded:xp,totalXp,newlyUnlockedAchievements:newlyUnlocked.filter(id=>!previousUnlocked.includes(id)),activityType:session.type,metadata:session.metadata};
+    tx.set(userRef,{xp:totalXp,coins:totalCoins,totalCoinsEarned,dailyCoinDate:coinDate,dailyCoinEarned:previousDailyCoins+coinAwarded,unlockedAchievements,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    tx.set(boardRef,{uid,displayName,xp:totalXp,coins:totalCoins,totalScore,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    return {correct,total:questions.length,perfect,xpAwarded:xp,totalXp,coinAwarded,totalCoins,totalCoinsEarned,newlyUnlockedAchievements:newlyUnlocked.filter(id=>!previousUnlocked.includes(id)),activityType:session.type,metadata:session.metadata};
   });
   logger.info("Activity reward granted",{uid,sessionId,xpAwarded:result.xpAwarded,type:result.activityType});
   return result;
