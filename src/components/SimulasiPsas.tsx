@@ -119,6 +119,14 @@ export const SimulasiPsas: React.FC<SimulasiPsasProps> = ({
     setPhase('lobby');
   }, [initialSubject]);
 
+  const psasSubjects: Array<{id:SubjectId;title:string;detail:string}> = [
+    {id:'bahasa_indonesia',title:'Bahasa Indonesia',detail:'Bab 4–6 • Belajar Berwirausaha, Cinta Indonesia, Sayangi Bumi'},
+    {id:'ipas',title:'IPAS',detail:'Bab pilihan IPA dan IPS • 4 bab'},
+    {id:'bahasa_inggris',title:'Bahasa Inggris',detail:'Chapters 4–6 • Market, Library, Stories'},
+    {id:'pai',title:'Pendidikan Agama Islam',detail:'Bab 6–10 • Kebersamaan hingga Khulafaurasyidin'},
+    {id:'pancasila',title:'Pendidikan Pancasila',detail:'Bab 3–4 • Keragaman dan Lingkungan'},
+  ];
+
   const subjectProgress = getSubjectProgress(completedTopics, selectedSubject);
   const subjectChapters = MATERI_CHAPTERS.filter(
     (c) => c.subject === selectedSubject
@@ -204,14 +212,6 @@ export const SimulasiPsas: React.FC<SimulasiPsasProps> = ({
     const s = sec % 60;
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
-
-  const psasSubjects: Array<{id:SubjectId;title:string;detail:string}> = [
-    {id:'bahasa_indonesia',title:'Bahasa Indonesia',detail:'Bab 4–6 • Belajar Berwirausaha, Cinta Indonesia, Sayangi Bumi'},
-    {id:'ipas',title:'IPAS',detail:'Bab pilihan IPA dan IPS • 4 bab'},
-    {id:'bahasa_inggris',title:'Bahasa Inggris',detail:'Chapters 4–6 • Market, Library, Stories'},
-    {id:'pai',title:'Pendidikan Agama Islam',detail:'Bab 6–10 • Kebersamaan hingga Khulafaurasyidin'},
-    {id:'pancasila',title:'Pendidikan Pancasila',detail:'Bab 3–4 • Keragaman dan Lingkungan'},
-  ];
 
   return (
     <div className="space-y-6">
