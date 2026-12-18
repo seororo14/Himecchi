@@ -15,10 +15,10 @@ interface PublicProfile {
 }
 
 const PENDING_ACHIEVEMENT_IDS = new Set([
-  'first_100_coins','first_arena_game','first_matching','first_word_search','first_hangaroo',
-  '500_coin_savings','ten_arena_games','five_matching_games','five_word_search_games',
-  '1000_lifetime_coins','all_game_modes','ten_hangaroo_games',
-  '3000_lifetime_coins','all_modes_ten_times',
+  'first_arena_game','first_matching','first_word_search','first_hangaroo',
+  'ten_arena_games','five_matching_games','five_word_search_games',
+  'all_game_modes','ten_hangaroo_games',
+  'all_modes_ten_times',
 ]);
 const tierLabels: Record<AchievementTier,string> = {
   common:'Common', rare:'Rare', epic:'Epic', legendary:'Legendary', mythical:'Mythical',
