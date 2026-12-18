@@ -53,7 +53,7 @@ The named Firestore database ID `leaderboard` must exist before deployment. The 
 
 ## 6. Verification and remaining work
 
-The GitHub Actions workflow runs the web TypeScript check, production build, and Cloud Functions TypeScript build. Verify the latest run on the Actions tab before merging. After deployment, test a chapter checkpoint, a full Arena quiz, and a PSAS attempt while signed in; confirm XP changes in `users/{uid}` and `leaderboard/{uid}`, and confirm the same question/bonus cannot award XP twice.
+The GitHub Actions workflow runs the web TypeScript check, production build, and Cloud Functions TypeScript build. Verify the latest run on the Actions tab before merging. After deployment, test a chapter checkpoint, a mixed-format practice session, and PSAS at all three difficulty levels while signed in. Confirm single-choice, exact-set multiple-select, and true/false answers are checked by Cloud Functions; confirm XP/coins update in `users/{uid}` and `leaderboard/{uid}`, and confirm a repeated question/bonus cannot award XP twice.
 
 The achievement catalogue contains 50 Badge/Title definitions. Forty are currently awarded by trusted backend checks for learning milestones, XP thresholds, chapter completion/scores, PSAS attempts/scores, study days, coin milestones, and chapter-score improvement. Ten Arena mini-game achievements are marked Segera aktif until those game modes have server-verifiable sessions. The profile page allows one Title and up to three Badges to be displayed publicly; the public profile document contains only those selected fields and the student's display name. The leaderboard UI shows both XP and coins.
 
