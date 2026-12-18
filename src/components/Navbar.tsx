@@ -187,7 +187,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Mobile Nav Strip (4 tabs cleanly sized) */}
       <nav
         aria-label="Navigasi Mobile"
-        className="md:hidden grid grid-cols-4 gap-1 px-2 py-1.5 border-t border-slate-100 bg-white"
+        className="md:hidden grid grid-cols-3 sm:grid-cols-6 gap-1 px-2 py-1.5 border-t border-slate-100 bg-white"
       >
         {navItems.map((item) => {
           const isActive = activeTab === item.id;
