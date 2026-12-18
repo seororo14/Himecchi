@@ -13,7 +13,7 @@ import { Coins, Sparkles } from 'lucide-react';
 import { ArenaGame } from './components/ArenaGame';
 import { AvatarStudio } from './components/AvatarStudio';
 import { MateriHub } from './components/MateriHub';
-import { Navbar } from './components/Navbar';
+import { Navbar } from './components/Navbar';\nimport { AchievementProfile } from './components/AchievementProfile';
 import { SimulasiPsas } from './components/SimulasiPsas';
 import { findAvatarItem } from './data/avatar3dCatalog';
 import type {
@@ -509,7 +509,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'avatar' && (
+        {activeTab === 'profile' && (\n          accountUser ? (\n            <AchievementProfile uid={accountUser.uid} displayName={accountUser.displayName || 'Siswa Kelas 5'} />\n          ) : (\n            <section className="rounded-2xl bg-white border border-slate-200 p-8 text-center space-y-3">\n              <h1 className="text-2xl font-extrabold">Masuk untuk melihat Achievement</h1>\n              <p className="text-slate-600">Koleksi Badge dan Title tersimpan di akun Google siswa.</p>\n            </section>\n          )\n        )}\n\n        {activeTab === 'avatar' && (
           <AvatarStudio
             coins={progress.coins}
             ownedItems={progress.ownedItems}
