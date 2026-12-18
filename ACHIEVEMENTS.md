@@ -57,7 +57,7 @@ All requirements must be met:
 3. Complete 20 distinct PSAS simulations with a score of at least 95 each.
 4. Score 100 on at least 10 distinct PSAS simulations.
 5. Be active on 30 distinct calendar days spanning at least 45 days.
-6. Earn at least 550 XP through trusted server-validated learning activities.
+6. Earn at least 500 XP through trusted server-validated learning activities.
 
 A simulation attempt must have a unique server-created session ID. Duplicate submissions must not count.
 
@@ -91,4 +91,4 @@ Cloud Functions have not yet been deployed, Firestore rules have not yet been pu
 
 ## XP threshold calibration
 
-XP is awarded once per unique question ID, plus the one-time chapter and PSAS bonuses. The current banks contain 192 unique questions, so the theoretical upper bound is approximately 634 XP (192 × 2 XP, plus up to 100 chapter-completion XP and 150 PSAS completion/perfect bonuses). XP achievement thresholds are therefore calibrated to 100 / 200 / 350 / 450 / 550 XP. The Mythical 550 XP target requires earning most of the available XP and is intentionally near the upper bound, but remains mathematically attainable.
+XP is awarded once per unique question ID, plus the one-time chapter and PSAS bonuses. The trusted reward banks contain 136 unique questions (24 Arena quiz, 72 PSAS, and 40 chapter checkpoint questions), so the theoretical upper bound is approximately 522 XP (136 × 2 XP, plus up to 100 chapter-completion XP and 150 PSAS completion/perfect bonuses). XP achievement thresholds are therefore calibrated to 100 / 200 / 350 / 450 / 500 XP. The Mythical 500 XP target requires earning nearly all available XP and is intentionally near the upper bound, but remains mathematically attainable.
