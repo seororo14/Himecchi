@@ -123,8 +123,7 @@ export const SimulasiPsas: React.FC<SimulasiPsasProps> = ({
   const subjectChapters = MATERI_CHAPTERS.filter(
     (c) => c.subject === selectedSubject
   );
-  const subjectLabel =
-    selectedSubject === 'pancasila' ? 'Pendidikan Pancasila' : 'Fiqih Islam';
+  const subjectLabel = psasSubjects.find((item)=>item.id===selectedSubject)?.title ?? 'Mata Pelajaran';
 
   useEffect(() => {
     if (phase !== 'exam') return;
@@ -206,75 +205,35 @@ export const SimulasiPsas: React.FC<SimulasiPsasProps> = ({
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  const pknProgress = getSubjectProgress(completedTopics, 'pancasila');
-  const fqProgress = getSubjectProgress(completedTopics, 'fiqih');
+  const psasSubjects: Array<{id:SubjectId;title:string;detail:string}> = [
+    {id:'bahasa_indonesia',title:'Bahasa Indonesia',detail:'Bab 4–6 • Belajar Berwirausaha, Cinta Indonesia, Sayangi Bumi'},
+    {id:'ipas',title:'IPAS',detail:'Bab pilihan IPA dan IPS • 4 bab'},
+    {id:'bahasa_inggris',title:'Bahasa Inggris',detail:'Chapters 4–6 • Market, Library, Stories'},
+    {id:'pai',title:'Pendidikan Agama Islam',detail:'Bab 6–10 • Kebersamaan hingga Khulafaurasyidin'},
+    {id:'pancasila',title:'Pendidikan Pancasila',detail:'Bab 3–4 • Keragaman dan Lingkungan'},
+  ];
 
   return (
     <div className="space-y-6">
-      {/* Separated Subject Tabs (always visible when in lobby or locked) */}
+      {/* Five Subject PSAS Tabs */}
       {phase !== 'exam' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => handleSwitchSubject('pancasila')}
-            className={`p-4 rounded-2xl border-2 text-left transition cursor-pointer flex items-center justify-between gap-3 ${
-              selectedSubject === 'pancasila'
-                ? 'border-rose-500 bg-rose-50 text-rose-950 shadow-sm'
-                : 'border-slate-200 bg-white hover:bg-rose-50/40 text-[#152440]'
-            }`}
-          >
-            <div>
-              <div className="font-display text-lg sm:text-xl font-extrabold flex items-center gap-2">
-                <Scale className="w-5 h-5 text-rose-600 shrink-0" />
-                Ujian PSAS Pendidikan Pancasila
-              </div>
-              <div className="text-xs sm:text-sm font-semibold text-slate-600">
-                36 Soal Khusus Pendidikan Pancasila (Bab 1–4)
-              </div>
-            </div>
-            <span
-              className={`font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg border shrink-0 ${
-                pknProgress.unlocked
-                  ? 'bg-emerald-100 border-emerald-300 text-emerald-800'
-                  : 'bg-amber-50 border-amber-300 text-amber-800'
-              }`}
-            >
-              {pknProgress.unlocked
-                ? 'Terbuka'
-                : `${pknProgress.done}/${pknProgress.total} Bab`}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSwitchSubject('fiqih')}
-            className={`p-4 rounded-2xl border-2 text-left transition cursor-pointer flex items-center justify-between gap-3 ${
-              selectedSubject === 'fiqih'
-                ? 'border-emerald-600 bg-emerald-50 text-emerald-950 shadow-sm'
-                : 'border-slate-200 bg-white hover:bg-emerald-50/40 text-[#152440]'
-            }`}
-          >
-            <div>
-              <div className="font-display text-lg sm:text-xl font-extrabold flex items-center gap-2">
-                <BookOpenCheck className="w-5 h-5 text-emerald-700 shrink-0" />
-                Ujian PSAS Fiqih Islam
-              </div>
-              <div className="text-xs sm:text-sm font-semibold text-slate-600">
-                36 Soal Khusus Fiqih Kelas 5 (Bab 1–6)
-              </div>
-            </div>
-            <span
-              className={`font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg border shrink-0 ${
-                fqProgress.unlocked
-                  ? 'bg-emerald-100 border-emerald-300 text-emerald-800'
-                  : 'bg-amber-50 border-amber-300 text-amber-800'
-              }`}
-            >
-              {fqProgress.unlocked
-                ? 'Terbuka'
-                : `${fqProgress.done}/${fqProgress.total} Bab`}
-            </span>
-          </button>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          {psasSubjects.map((subject) => {
+            const stats = getSubjectProgress(completedTopics, subject.id);
+            const active = selectedSubject === subject.id;
+            return (
+              <button key={subject.id} type="button" onClick={() => handleSwitchSubject(subject.id)}
+                className={`p-4 rounded-2xl border-2 text-left transition cursor-pointer flex items-center justify-between gap-3 ${active ? 'border-[#152440] bg-sky-50 shadow-sm' : 'border-slate-200 bg-white hover:bg-slate-50'}`}>
+                <div className="min-w-0">
+                  <div className="font-display text-base sm:text-lg font-extrabold text-[#152440]">{subject.title}</div>
+                  <div className="text-xs font-semibold text-slate-600 mt-1">{subject.detail}</div>
+                </div>
+                <span className={`font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg border shrink-0 ${stats.unlocked ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : 'bg-amber-50 border-amber-300 text-amber-800'}`}>
+                  {stats.unlocked ? 'Terbuka' : `${stats.done}/${stats.total} Bab`}
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
 
