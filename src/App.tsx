@@ -58,6 +58,19 @@ interface UiPrefs {
   soundEnabled: boolean;
 }
 
+function sanitizeCloudAvatar(avatar: AvatarConfig, ownedItems: string[]): AvatarConfig {
+  const outfit = { ...avatar.outfit };
+  (Object.keys(DEFAULT_AVATAR_OUTFIT) as AvatarSlot[]).forEach((slot) => {
+    const itemId = outfit[slot];
+    if (itemId === 'none') return;
+    const item = findAvatarItem(slot, itemId);
+    if (!item || (item.exclusive && !ownedItems.includes(itemId))) {
+      outfit[slot] = DEFAULT_AVATAR_OUTFIT[slot];
+    }
+  });
+  return { ...avatar, outfit };
+}
+
 function loadUiPrefs(): UiPrefs {
   try {
     const raw = localStorage.getItem(UI_PREF_KEY);
@@ -213,11 +226,20 @@ export default function App() {
         const remote = await loadStudentProgress(accountUser.uid);
         if (cancelled) return;
         if (remote) {
-          setProgress((current) => ({ ...current, ...remote }));
+          setProgress((current) => ({
+            ...current,
+            ...remote,
+            avatar: sanitizeCloudAvatar(remote.avatar, remote.ownedItems),
+          }));
         } else {
-          await saveStudentProgress(accountUser.uid, localAtSignIn);
           const economy = await loadStudentEconomy(accountUser.uid);
-          if (!cancelled) setProgress((current) => ({ ...current, ...economy }));
+          const safeInitial = {
+            ...localAtSignIn,
+            ...economy,
+            avatar: sanitizeCloudAvatar(localAtSignIn.avatar, economy.ownedItems),
+          };
+          await saveStudentProgress(accountUser.uid, safeInitial);
+          if (!cancelled) setProgress((current) => ({ ...current, ...safeInitial }));
         }
         if (!cancelled) setCloudReady(true);
       } catch (error) {
