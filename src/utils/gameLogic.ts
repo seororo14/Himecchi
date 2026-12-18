@@ -288,8 +288,8 @@ export function makePsasScoreKey(subject: SubjectId, level: PsasDifficulty): Psa
 }
 
 export function getStudyProgressPercent(completedTopics: TopicId[]): number {
-  const valid = completedTopics.filter((id) => ALL_TOPICS.includes(id));
-  return Math.round((valid.length / ALL_TOPICS.length) * 100);
+  const valid = completedTopics.filter((id) => CURRICULUM_2026_TOPICS.includes(id));
+  return Math.round((valid.length / CURRICULUM_2026_TOPICS.length) * 100);
 }
 
 export function awardTopicCompletion(
