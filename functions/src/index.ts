@@ -38,7 +38,7 @@ function publicQuestions(rows: Array<{id:string; prompt?:string; narratives?:str
   return {stored,visible:stored.map(({id,prompt,options})=>({id,prompt,options}))};
 }
 function validateSubject(value: unknown): SubjectId {
-  if (value !== "pancasila" && value !== "fiqih") throw new HttpsError("invalid-argument","Mata pelajaran tidak valid.");
+  if (!["bahasa_indonesia","ipas","bahasa_inggris","pai","pancasila","fiqih"].includes(String(value))) throw new HttpsError("invalid-argument","Mata pelajaran tidak valid.");
   return value;
 }
 function selectRequested<T extends {id:string}>(pool:T[], requested:unknown, expected:number): T[] {
