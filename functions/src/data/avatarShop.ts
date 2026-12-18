@@ -1,0 +1,16 @@
+export const AVATAR_SHOP_ITEMS: Record<string,{slot:string;price:number}> = {
+  rx1:{slot:'rambut',price:110}, rx2:{slot:'rambut',price:115}, rx3:{slot:'rambut',price:90},
+  rx4:{slot:'rambut',price:95}, rx5:{slot:'rambut',price:95}, rx6:{slot:'rambut',price:100},
+  rx7:{slot:'rambut',price:110}, rx8:{slot:'rambut',price:85}, rx9:{slot:'rambut',price:95},
+  rx10:{slot:'rambut',price:75}, rx11:{slot:'rambut',price:120},
+  bx1:{slot:'baju',price:85}, bx2:{slot:'baju',price:75}, bx3:{slot:'baju',price:75},
+  bx4:{slot:'baju',price:95}, bx5:{slot:'baju',price:105}, bx6:{slot:'baju',price:135},
+  bx7:{slot:'baju',price:135}, bx8:{slot:'baju',price:125}, bx9:{slot:'baju',price:185},
+  px1:{slot:'punggung',price:210}, px2:{slot:'punggung',price:250}, px3:{slot:'punggung',price:230},
+  px4:{slot:'punggung',price:185}, px_surya:{slot:'punggung',price:195}, px5:{slot:'punggung',price:95},
+  px6:{slot:'punggung',price:165}, px7:{slot:'punggung',price:260}, px_dog:{slot:'punggung',price:120},
+  kx1:{slot:'kepala',price:175}, wx1:{slot:'wajah',price:60},
+  tx_mp:{slot:'tangan',price:90}, tx_salju:{slot:'tangan',price:150}, tx1:{slot:'tangan',price:115},
+  tx2:{slot:'tangan',price:130}, tx3:{slot:'tangan',price:170},
+  gx1:{slot:'pinggang',price:80}, gx2:{slot:'pinggang',price:165}, ax_es:{slot:'aura',price:135},
+};

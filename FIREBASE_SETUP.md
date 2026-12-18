@@ -33,9 +33,9 @@ Current browser permissions are intentionally limited:
 
 Google sign-in and sign-out are wired into the navigation. On first sign-in, the app creates a student profile. It loads cloud learning progress when available; otherwise, it migrates the current browser's learning progress to Firestore without clearing localStorage.
 
-The cloud progress record stores completed topics, topic scores, best PSAS scores, games played, achievements, and avatar configuration. Trusted Cloud Functions now validate chapter checkpoints, Arena quiz answers, and PSAS answers before awarding XP. XP claims are idempotent per question; chapter and PSAS bonuses are also one-time per chapter or PSAS level. The server updates `users/{uid}.xp` and `leaderboard/{uid}`. PSAS sessions are blocked until the backend has verified every chapter checkpoint for that subject.
+The cloud progress record stores completed topics, topic scores, best PSAS scores, games played, and avatar configuration. Trusted Cloud Functions validate chapter checkpoints, Arena quiz answers, and PSAS answers. XP is awarded as +2 per unique correct question, +10 for first chapter completion, +10 for completing each PSAS subject/difficulty once, and +15 for the first perfect PSAS at that subject/difficulty. Achievement progress is calculated on the server.
 
-Coin balance and purchased-item ownership are still local and are not yet part of the trusted economy backend. Do not treat local coins as a cloud balance or permit browser writes to coin/ownership fields.
+Cloud coins are awarded only from validated quiz/chapter/PSAS sessions: +1 per unique correct question, +10 for first chapter completion, +5 for a passing PSAS attempt, or +8 for a perfect PSAS attempt. A shared cap limits cloud coin earnings to 30 per Jakarta calendar day. Avatar purchases use server-owned prices and a Firestore transaction. The browser cannot write coin balances or purchased-item ownership. Spin, matching, word search, and Hangaroo rewards do not yet add cloud coins for signed-in students.
 
 ## 5. Deploy trusted Cloud Functions
 
@@ -55,4 +55,6 @@ The named Firestore database ID `leaderboard` must exist before deployment. The 
 
 The GitHub Actions workflow runs the web TypeScript check, production build, and Cloud Functions TypeScript build. Verify the latest run on the Actions tab before merging. After deployment, test a chapter checkpoint, a full Arena quiz, and a PSAS attempt while signed in; confirm XP changes in `users/{uid}` and `leaderboard/{uid}`, and confirm the same question/bonus cannot award XP twice.
 
-The leaderboard display UI, cloud coin balance, secure avatar purchases, and migration of existing local coins/owned items are not finished. Keep PR #1 as a draft until those pieces are implemented and tested.
+The achievement catalogue contains 50 Badge/Title definitions. Forty are currently awarded by trusted backend checks for learning milestones, XP thresholds, chapter completion/scores, PSAS attempts/scores, study days, coin milestones, and chapter-score improvement. Ten Arena mini-game achievements are marked Segera aktif until those game modes have server-verifiable sessions. The profile page allows one Title and up to three Badges to be displayed publicly; the public profile document contains only those selected fields and the student's display name. The leaderboard UI shows both XP and coins.
+
+Legacy local coin balances are not imported because browser storage is untrusted. Existing local owned items still need a controlled migration policy. Cloud Functions deployment, Firestore Rules publication/validation, and one-account Preview acceptance testing remain required before merge. PR #2 is a draft; do not merge it yet.

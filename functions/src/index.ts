@@ -6,6 +6,7 @@ import { logger } from "firebase-functions";
 import { ARENA_QUIZ_BANK } from "./data/arenaQuestions";
 import { PSAS_QUESTION_BANK } from "./data/psasBank";
 import { MATERI_CHAPTERS } from "./data/materiChapters";
+import { AVATAR_SHOP_ITEMS } from "./data/avatarShop";
 import type { SubjectId, PsasDifficulty, TopicId } from "./types/app";
 
 const app = getApps()[0] ?? initializeApp();
@@ -52,6 +53,60 @@ function selectRequested<T extends {id:string}>(pool:T[], requested:unknown, exp
 function validateDifficulty(value: unknown): PsasDifficulty {
   if (value !== "mudah" && value !== "sedang" && value !== "wni_sulit") throw new HttpsError("invalid-argument","Level PSAS tidak valid.");
   return value;
+}
+
+
+function jakartaDayKey(date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
+}
+
+type AchievementStats = {
+  activeDays: string[];
+  completedTopics: string[];
+  chapterScores: Record<string, number>;
+  chapterAttempts: Array<{sessionId:string;topicId:string;score:number}>;
+  psasAttempts: Array<{sessionId:string;score:number;subject:string;perfect:boolean}>;
+  correctAnswers: number;
+};
+
+function evaluateServerAchievements(stats: AchievementStats, xp: number, coins: number, lifetimeCoins: number): string[] {
+  const days = [...new Set(stats.activeDays)].sort();
+  const chapters = new Set(stats.completedTopics);
+  const psas = stats.psasAttempts;
+  const psasCount = (min:number) => psas.filter(x=>x.score>=min).length;
+  const perfectPsas = psas.filter(x=>x.perfect).length;
+  const allScores = [...Object.values(stats.chapterScores),...psas.map(x=>x.score)];
+  const scoreCount = (min:number) => allScores.filter(x=>x>=min).length;
+  const perfectCount = allScores.filter(x=>x===100).length;
+  const comeback = stats.chapterAttempts.some((first,index)=>first.score<75 && stats.chapterAttempts.slice(index+1).some(next=>next.topicId===first.topicId && next.score>=85));
+  const allChapters = chapters.size >= MATERI_CHAPTERS.length;
+  const everyChapterAtLeast = (min:number) => allChapters && MATERI_CHAPTERS.every(ch=>Number(stats.chapterScores[ch.id] ?? 0)>=min);
+  const daySpan = days.length >= 2
+    ? new Date(days[days.length-1]+"T00:00:00Z").getTime()-new Date(days[0]+"T00:00:00Z").getTime()
+    : 0;
+  const rules: Record<string,boolean> = {
+    first_step: chapters.size>=1, three_chapters:chapters.size>=3,
+    half_chapters:chapters.size>=Math.ceil(MATERI_CHAPTERS.length/2), all_chapters:allChapters,
+    master_of_knowledge:everyChapterAtLeast(90),
+    eternal_legend:everyChapterAtLeast(95) && psasCount(90)>=20 && perfectPsas>=10 && days.length>=30 && daySpan>=44*86400000 && xp>=500,
+    three_study_days:days.length>=3, seven_study_days:days.length>=7, fourteen_study_days:days.length>=14,
+    twenty_one_study_days:days.length>=21, thirty_study_days:days.length>=30 && daySpan>=44*86400000,
+    forty_five_study_days:days.length>=45 && daySpan>=89*86400000,
+    first_100_coins:lifetimeCoins>=100, '500_coin_savings':coins>=500, '1000_lifetime_coins':lifetimeCoins>=1000, '3000_lifetime_coins':lifetimeCoins>=3000,
+    first_25_correct:stats.correctAnswers>=25, '50_correct_answers':stats.correctAnswers>=50,
+    '100_correct_answers':stats.correctAnswers>=100,
+    first_100_xp:xp>=100, '200_xp':xp>=200, '350_xp':xp>=350, '450_xp':xp>=450,
+    first_psas:psas.length>=1, five_psas:psas.length>=5,
+    ten_psas_85:psasCount(85)>=10, five_psas_90:psasCount(90)>=5, twenty_psas_85:psasCount(85)>=20,
+    three_subject_perfect_psas:perfectPsas>=3,
+    five_scores_80:scoreCount(80)>=5, five_scores_90:scoreCount(90)>=5, ten_scores_90:scoreCount(90)>=10, twenty_scores_90:scoreCount(90)>=20,
+    comeback_85:comeback,
+    first_perfect_answer:perfectCount>=1, five_perfect_evaluations:perfectCount>=5, ten_perfect_evaluations:perfectCount>=10,
+    five_chapter_perfect:Object.values(stats.chapterScores).filter(x=>x===100).length>=5,
+    all_chapters_fifteen_psas:allChapters && psas.length>=15,
+    five_subject_psas:psas.filter(x=>x.subject==="pancasila"&&x.score>=85).length>=3 && psas.filter(x=>x.subject==="fiqih"&&x.score>=85).length>=3,
+  };
+  return Object.entries(rules).filter(([,earned])=>earned).map(([id])=>id);
 }
 
 export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, async (request) => {
@@ -144,12 +199,19 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
       if (perfect) bonusClaims.push({key:`psas_perfect_${session.metadata.subject}_${session.metadata.difficulty}`,amount:15});
     }
     const bonusRefs = bonusClaims.map(claim=>db.collection("xpClaims").doc(`${uid}_bonus_${claim.key}`));
+    const coinQuestionRefs = correctQuestions.map(q=>db.collection("coinClaims").doc(`${uid}_question_${q.id}`));
+    const chapterCoinRef = session.type === "chapter"
+      ? db.collection("coinClaims").doc(`${uid}_chapter_${session.metadata.topicId}`)
+      : null;
+    const coinClaimRefs = [...coinQuestionRefs,...(chapterCoinRef?[chapterCoinRef]:[])];
     const userRef = db.collection("users").doc(uid);
     const boardRef = db.collection("leaderboard").doc(uid);
-    // Read every claim before writing anything: transaction retries cannot award a claim twice.
-    const [userSnap,boardSnap,...claimSnaps] = await tx.getAll(userRef,boardRef,...claimRefs,...bonusRefs);
+    const statsRef = db.collection("achievementStats").doc(uid);
+    // Read every XP/coin claim and stats document before writing: transaction retries cannot duplicate rewards.
+    const [userSnap,boardSnap,statsSnap,...claimSnaps] = await tx.getAll(userRef,boardRef,statsRef,...claimRefs,...bonusRefs,...coinClaimRefs);
     const questionClaimSnaps = claimSnaps.slice(0,claimRefs.length);
-    const bonusClaimSnaps = claimSnaps.slice(claimRefs.length);
+    const bonusClaimSnaps = claimSnaps.slice(claimRefs.length,claimRefs.length+bonusRefs.length);
+    const coinClaimSnaps = claimSnaps.slice(claimRefs.length+bonusRefs.length);
     let xp = 0;
     correctQuestions.forEach((question,index)=>{
       if (!questionClaimSnaps[index].exists) {
@@ -165,13 +227,123 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     });
     const previousXp = Number(userSnap.get("xp") ?? boardSnap.get("xp") ?? 0);
     const totalXp = previousXp + xp;
+    const oldStats = (statsSnap.exists ? statsSnap.data() : {}) as Partial<AchievementStats>;
+    const activeDays = [...new Set([...(oldStats.activeDays ?? []),jakartaDayKey()])].sort();
+    const completedTopics = new Set(oldStats.completedTopics ?? []);
+    const chapterScores = {...(oldStats.chapterScores ?? {})};
+    const chapterAttempts = [...(oldStats.chapterAttempts ?? [])];
+    const psasAttempts = [...(oldStats.psasAttempts ?? [])];
+    if (session.type === "chapter") {
+      completedTopics.add(session.metadata.topicId);
+      const chapterScore = Math.round(correct/questions.length*100);
+      chapterScores[session.metadata.topicId] = Math.max(Number(chapterScores[session.metadata.topicId] ?? 0),chapterScore);
+      chapterAttempts.push({sessionId,topicId:session.metadata.topicId,score:chapterScore});
+    }
+    if (session.type === "psas") psasAttempts.push({sessionId,score:Math.round(correct/questions.length*100),subject:session.metadata.subject,perfect});
+    const newlyCorrectCount = correctQuestions.filter((_,i)=>!questionClaimSnaps[i].exists).length;
+    const scorePercent = Math.round(correct/questions.length*100);
+    const coinDate = jakartaDayKey();
+    const previousDailyCoins = userSnap.get("dailyCoinDate") === coinDate ? Number(userSnap.get("dailyCoinEarned") ?? 0) : 0;
+    let coinCapacity = Math.max(0,30-previousDailyCoins);
+    let coinAwarded = 0;
+    const coinQuestionClaimSnaps = coinClaimSnaps.slice(0,coinQuestionRefs.length);
+    const chapterCoinClaimSnap = chapterCoinRef ? coinClaimSnaps[coinQuestionRefs.length] : undefined;
+    // First-time chapter completion is a larger milestone; question rewards then use any remaining daily allowance.
+    if (chapterCoinRef && chapterCoinClaimSnap && !chapterCoinClaimSnap.exists && coinCapacity >= 10) {
+      tx.create(chapterCoinRef,{uid,kind:"chapter_completion",topicId:session.metadata.topicId,createdAt:FieldValue.serverTimestamp()});
+      coinCapacity -= 10;
+      coinAwarded += 10;
+    }
+    coinQuestionRefs.forEach((ref,index)=>{
+      if (!coinQuestionClaimSnaps[index].exists && coinCapacity > 0) {
+        tx.create(ref,{uid,kind:"correct_question",questionId:correctQuestions[index].id,createdAt:FieldValue.serverTimestamp()});
+        coinCapacity -= 1;
+        coinAwarded += 1;
+      }
+    });
+    if (session.type === "psas" && scorePercent >= 75) {
+      const psasCoinBonus = perfect ? 8 : 5;
+      if (coinCapacity >= psasCoinBonus) {
+        coinCapacity -= psasCoinBonus;
+        coinAwarded += psasCoinBonus;
+      }
+    }
+    const totalCoins = Number(userSnap.get("coins") ?? 0)+coinAwarded;
+    const totalCoinsEarned = Number(userSnap.get("totalCoinsEarned") ?? 0)+coinAwarded;
+    const newStats: AchievementStats = {
+      activeDays, completedTopics:[...completedTopics], chapterScores, chapterAttempts, psasAttempts,
+      correctAnswers:Number(oldStats.correctAnswers ?? 0)+newlyCorrectCount,
+    };
+    const newlyUnlocked = evaluateServerAchievements(newStats,totalXp,totalCoins,totalCoinsEarned);
+    const previousUnlocked = Array.isArray(userSnap.get("unlockedAchievements")) ? userSnap.get("unlockedAchievements") as string[] : [];
+    const unlockedAchievements = [...new Set([...previousUnlocked,...newlyUnlocked])];
+    const previousAwardTimes = (userSnap.get("achievementAwards") ?? {}) as Record<string,unknown>;
+    const newAwardTimes = Object.fromEntries(newlyUnlocked.filter(id=>!previousUnlocked.includes(id)).map(id=>[id,FieldValue.serverTimestamp()]));
+    const achievementAwards = {...previousAwardTimes,...newAwardTimes};
     const displayName = String(userSnap.get("displayName") ?? userSnap.get("name") ?? "Siswa");
     const totalScore = Number(userSnap.get("totalScore") ?? boardSnap.get("totalScore") ?? 0);
-    tx.update(sessionRef,{status:"submitted",submittedAt:FieldValue.serverTimestamp(),correct,total:questions.length,xpAwarded:xp});
-    tx.set(userRef,{xp:totalXp,updatedAt:FieldValue.serverTimestamp()},{merge:true});
-    tx.set(boardRef,{uid,displayName,xp:totalXp,totalScore,updatedAt:FieldValue.serverTimestamp()},{merge:true});
-    return {correct,total:questions.length,perfect,xpAwarded:xp,totalXp,activityType:session.type,metadata:session.metadata};
+    tx.update(sessionRef,{status:"submitted",submittedAt:FieldValue.serverTimestamp(),correct,total:questions.length,xpAwarded:xp,coinAwarded});
+    tx.set(statsRef,{...newStats,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    tx.set(userRef,{xp:totalXp,coins:totalCoins,totalCoinsEarned,dailyCoinDate:coinDate,dailyCoinEarned:previousDailyCoins+coinAwarded,unlockedAchievements,achievementAwards,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    tx.set(boardRef,{uid,displayName,xp:totalXp,coins:totalCoins,totalScore,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    return {correct,total:questions.length,perfect,xpAwarded:xp,totalXp,coinAwarded,totalCoins,totalCoinsEarned,newlyUnlockedAchievements:newlyUnlocked.filter(id=>!previousUnlocked.includes(id)),activityType:session.type,metadata:session.metadata};
   });
   logger.info("Activity reward granted",{uid,sessionId,xpAwarded:result.xpAwarded,type:result.activityType});
   return result;
+});
+
+/** Public showcase is updated only after checking server-owned achievement ownership. */
+export const setAchievementShowcase = onCall({region:REGION, timeoutSeconds:30}, async (request) => {
+  const uid = requireUid(request);
+  const titleId = request.data?.titleId;
+  const badgeIds = request.data?.badgeIds;
+  if (!(titleId === null || typeof titleId === "string") || !Array.isArray(badgeIds) || badgeIds.length > 3 ||
+      badgeIds.some((id:unknown)=>typeof id!=="string") || new Set(badgeIds).size !== badgeIds.length) {
+    throw new HttpsError("invalid-argument","Pilihan Title atau Badge tidak valid.");
+  }
+  const userRef = db.collection("users").doc(uid);
+  const profileRef = db.collection("publicProfiles").doc(uid);
+  await db.runTransaction(async tx => {
+    const userSnap = await tx.get(userRef);
+    if (!userSnap.exists) throw new HttpsError("failed-precondition","Profil siswa belum tersedia.");
+    const unlocked = new Set(Array.isArray(userSnap.get("unlockedAchievements")) ? userSnap.get("unlockedAchievements") as string[] : []);
+    if (titleId !== null && !unlocked.has(titleId)) throw new HttpsError("permission-denied","Title tersebut belum diperoleh.");
+    if (badgeIds.some((id:string)=>!unlocked.has(id))) throw new HttpsError("permission-denied","Badge yang dipilih belum diperoleh.");
+    tx.set(profileRef,{
+      uid,
+      displayName:String(userSnap.get("displayName") ?? "Siswa"),
+      titleId,
+      badgeIds,
+      updatedAt:FieldValue.serverTimestamp(),
+    },{merge:true});
+  });
+  return {success:true};
+});
+
+/** Purchases use server-owned prices and a transaction over the account's coin balance. */
+export const purchaseAvatarItem = onCall({region:REGION, timeoutSeconds:30}, async (request) => {
+  const uid = requireUid(request);
+  const itemId = request.data?.itemId;
+  if (typeof itemId !== "string" || !Object.prototype.hasOwnProperty.call(AVATAR_SHOP_ITEMS,itemId)) {
+    throw new HttpsError("invalid-argument","Barang toko tidak dikenal.");
+  }
+  const item = AVATAR_SHOP_ITEMS[itemId];
+  const userRef = db.collection("users").doc(uid);
+  const boardRef = db.collection("leaderboard").doc(uid);
+  return db.runTransaction(async tx => {
+    const userSnap = await tx.get(userRef);
+    if (!userSnap.exists) throw new HttpsError("failed-precondition","Profil siswa belum tersedia.");
+    const owned = Array.isArray(userSnap.get("ownedItems")) ? userSnap.get("ownedItems") as string[] : [];
+    if (owned.includes(itemId)) throw new HttpsError("already-exists","Barang ini sudah dimiliki.");
+    const balance = Number(userSnap.get("coins") ?? 0);
+    if (balance < item.price) throw new HttpsError("failed-precondition",`Koin tidak cukup. Dibutuhkan ${item.price-balance} koin lagi.`);
+    const nextBalance = balance-item.price;
+    const nextOwned = [...owned,itemId];
+    const displayName = String(userSnap.get("displayName") ?? "Siswa");
+    const xp = Number(userSnap.get("xp") ?? 0);
+    const totalScore = Number(userSnap.get("totalScore") ?? 0);
+    tx.update(userRef,{coins:nextBalance,ownedItems:nextOwned,updatedAt:FieldValue.serverTimestamp()});
+    tx.set(boardRef,{uid,displayName,xp,coins:nextBalance,totalScore,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    return {success:true,coins:nextBalance,ownedItems:nextOwned,itemId};
+  });
 });

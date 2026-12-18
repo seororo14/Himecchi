@@ -1,6 +1,8 @@
 import React from 'react';
 import {
   BookOpen,
+  Award,
+  Trophy,
   Coins,
   Gamepad2,
   GraduationCap,
@@ -60,6 +62,8 @@ export const Navbar: React.FC<NavbarProps> = ({
       locked: !psasUnlocked,
     },
     { id: 'avatar', label: 'Avatar 3D', icon: <Sparkles className="w-4 h-4 shrink-0" /> },
+    { id: 'profile', label: 'Profil', icon: <Award className="w-4 h-4 shrink-0" /> },
+    { id: 'leaderboard', label: 'Leaderboard', icon: <Trophy className="w-4 h-4 shrink-0" /> },
   ];
 
   const mobileLabels: Record<AppTab, string> = {
@@ -67,6 +71,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     game: 'Arena',
     psas: 'PSAS',
     avatar: 'Avatar',
+    profile: 'Profil',
+    leaderboard: 'Rank',
   };
 
   return (
@@ -181,7 +187,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Mobile Nav Strip (4 tabs cleanly sized) */}
       <nav
         aria-label="Navigasi Mobile"
-        className="md:hidden grid grid-cols-4 gap-1 px-2 py-1.5 border-t border-slate-100 bg-white"
+        className="md:hidden grid grid-cols-3 sm:grid-cols-6 gap-1 px-2 py-1.5 border-t border-slate-100 bg-white"
       >
         {navItems.map((item) => {
           const isActive = activeTab === item.id;

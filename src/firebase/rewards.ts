@@ -24,6 +24,10 @@ export interface ActivityResult {
   perfect: boolean;
   xpAwarded: number;
   totalXp: number;
+  coinAwarded: number;
+  totalCoins: number;
+  totalCoinsEarned: number;
+  newlyUnlockedAchievements?: string[];
   activityType: 'quiz' | 'psas' | 'chapter';
   metadata: Record<string, string>;
 }
@@ -55,4 +59,16 @@ export async function submitTrustedActivity(
   );
   const response = await call({ sessionId, answers });
   return response.data;
+}
+
+export async function saveAchievementShowcase(input: {titleId: string | null; badgeIds: string[]}): Promise<void> {
+  const call = httpsCallable<typeof input, {success:boolean}>(functionsClient(), 'setAchievementShowcase');
+  await call(input);
+}
+
+export async function purchaseTrustedAvatarItem(itemId: string): Promise<{coins:number;ownedItems:string[]}> {
+  const input = {itemId};
+  const call = httpsCallable<typeof input, {success:boolean;coins:number;ownedItems:string[];itemId:string}>(functionsClient(), 'purchaseAvatarItem');
+  const response = await call(input);
+  return {coins:response.data.coins,ownedItems:response.data.ownedItems};
 }
