@@ -142,6 +142,12 @@ export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, a
     metadata = {subject,difficulty};
   } else if (type === "assessment") {
     const subject = validateSubject(request.data?.subject);
+    const mode = request.data?.mode === "psas" ? "psas" : "practice";
+    if (mode === "psas") {
+      const subjectChapters = MATERI_CHAPTERS.filter(chapter=>chapter.subject===subject);
+      const chapterClaims = await db.getAll(...subjectChapters.map(chapter=>db.collection("xpClaims").doc(`${uid}_bonus_chapter_${chapter.id}`)));
+      if (chapterClaims.some(claim=>!claim.exists)) throw new HttpsError("failed-precondition","Selesaikan semua bab mata pelajaran ini sebelum membuka PSAS.");
+    }
     const pool = ASSESSMENT_BANK_2026.filter(question=>question.subject===subject);
     if (pool.length !== 40) throw new HttpsError("failed-precondition","Bank latihan mata pelajaran belum lengkap.");
     const chosen = selectRequested(pool,request.data?.questionIds,8);
@@ -153,7 +159,7 @@ export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, a
       correctIndexes:question.type==="multiple_select" ? question.correctOptionIndexes : undefined,
       correctBoolean:question.type==="true_false" ? question.correctBoolean : undefined,
     }));
-    metadata = {subject};
+    metadata = {subject,mode};
   } else if (type === "chapter") {
     const topicId = request.data?.topicId as TopicId;
     const chapter = MATERI_CHAPTERS.find(c=>c.id===topicId);
@@ -226,9 +232,10 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     const bonusClaims: Array<{key:string;amount:number}> = [];
     // The agreed chapter reward is for completing the checkpoint, not only for a perfect score.
     if (session.type === "chapter") bonusClaims.push({key:`chapter_${session.metadata.topicId}`,amount:10});
-    if (session.type === "psas") {
-      bonusClaims.push({key:`psas_complete_${session.metadata.subject}_${session.metadata.difficulty}`,amount:10});
-      if (perfect) bonusClaims.push({key:`psas_perfect_${session.metadata.subject}_${session.metadata.difficulty}`,amount:15});
+    const isPsasSession = session.type === "psas" || (session.type === "assessment" && session.metadata.mode === "psas");
+    if (isPsasSession) {
+      bonusClaims.push({key:`psas_complete_${session.metadata.subject}_${session.metadata.difficulty ?? "mixed"}`,amount:10});
+      if (perfect) bonusClaims.push({key:`psas_perfect_${session.metadata.subject}_${session.metadata.difficulty ?? "mixed"}`,amount:15});
     }
     const bonusRefs = bonusClaims.map(claim=>db.collection("xpClaims").doc(`${uid}_bonus_${claim.key}`));
     const coinQuestionRefs = correctQuestions.map(q=>db.collection("coinClaims").doc(`${uid}_question_${q.id}`));
@@ -271,7 +278,7 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
       chapterScores[session.metadata.topicId] = Math.max(Number(chapterScores[session.metadata.topicId] ?? 0),chapterScore);
       chapterAttempts.push({sessionId,topicId:session.metadata.topicId,score:chapterScore});
     }
-    if (session.type === "psas") psasAttempts.push({sessionId,score:Math.round(correct/questions.length*100),subject:session.metadata.subject,perfect});
+    if (isPsasSession) psasAttempts.push({sessionId,score:Math.round(correct/questions.length*100),subject:session.metadata.subject,perfect});
     const newlyCorrectCount = correctQuestions.filter((_,i)=>!questionClaimSnaps[i].exists).length;
     const scorePercent = Math.round(correct/questions.length*100);
     const coinDate = jakartaDayKey();
@@ -293,7 +300,7 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
         coinAwarded += 1;
       }
     });
-    if (session.type === "psas" && scorePercent >= 75) {
+    if (isPsasSession && scorePercent >= 75) {
       const psasCoinBonus = perfect ? 8 : 5;
       if (coinCapacity >= psasCoinBonus) {
         coinCapacity -= psasCoinBonus;
