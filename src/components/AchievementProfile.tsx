@@ -17,7 +17,7 @@ interface PublicProfile {
 const PENDING_ACHIEVEMENT_IDS = new Set([
   'first_100_coins','first_arena_game','first_matching','first_word_search','first_hangaroo',
   '500_coin_savings','ten_arena_games','five_matching_games','five_word_search_games',
-  'comeback_85','1000_lifetime_coins','all_game_modes','ten_hangaroo_games',
+  '1000_lifetime_coins','all_game_modes','ten_hangaroo_games',
   '3000_lifetime_coins','all_modes_ten_times',
 ]);
 const tierLabels: Record<AchievementTier,string> = {
