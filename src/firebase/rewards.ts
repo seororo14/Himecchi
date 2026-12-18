@@ -43,7 +43,7 @@ export async function startTrustedActivity(input:
   | { type: 'quiz'; subject: SubjectId | 'campur'; questionIds?: string[] }
   | { type: 'psas'; subject: SubjectId; difficulty: PsasDifficulty; questionIds?: string[] }
   | { type: 'chapter'; topicId: TopicId; questionIds?: string[] }
-  | { type: 'assessment'; subject: SubjectId; questionIds: string[]; mode?: 'practice' | 'psas' }
+  | { type: 'assessment'; subject: SubjectId; questionIds: string[]; mode?: 'practice' | 'psas'; difficulty?: PsasDifficulty }
 ): Promise<ActivitySession> {
   const call = httpsCallable<typeof input, ActivitySession>(functionsClient(), 'startActivitySession');
   const response = await call(input);
