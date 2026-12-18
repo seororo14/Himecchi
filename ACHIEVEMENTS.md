@@ -72,7 +72,7 @@ A simulation attempt must have a unique server-created session ID. Duplicate sub
 
 ## Implementation notes
 
-The catalogue is data-only. It does not itself award achievements. Before enabling it in the UI, wire each `rule` to trusted Cloud Functions and persist awards server-side. Game-mode and daily-activity achievements require server-verifiable telemetry; do not award them from localStorage or client-reported counters. The profile UI must read public equipped fields separately from private collection data.
+The catalogue defines the canonical labels and requirements. Trusted Cloud Functions evaluate supported learning, XP, coin, and study-day rules and persist awards server-side. The ten game-mode achievements remain disabled until matching, word-search, Hangaroo, and game-mode results have server-verifiable telemetry. Never award them from localStorage or client-reported counters. The profile UI reads public equipped fields separately from private collection data.
 
 This branch remains a draft; do not merge to production until backend validation, Firestore rules, profile visibility, and Preview testing are complete.
 
@@ -85,7 +85,7 @@ This branch remains a draft; do not merge to production until backend validation
 - Other signed-in students can read only the public showcase document; private achievement history and account details remain in the owner's `users/{uid}` document.
 - Client Firestore writes to `unlockedAchievements` have been removed. Achievement ownership and progress statistics are server-owned.
 
-The following 10 achievement types remain catalogued but are not yet awardable: Arena/matching/word-search/Hangaroo completion milestones and all-game-mode mastery. Coin-earned and coin-balance milestones are now server-validated. Chapter score improvement is also server-validated. They must remain unavailable until coin transactions and those mini-games have server-verifiable result submissions. Do not infer them from localStorage or client-supplied counters.
+The following 10 achievement types remain catalogued but are not yet awardable: Arena/matching/word-search/Hangaroo completion milestones and all-game-mode mastery. Coin-earned and coin-balance milestones are now server-validated. Chapter score improvement is also server-validated. They must remain unavailable until those mini-games have server-verifiable result submissions. Do not infer them from localStorage or client-supplied counters.
 
 Cloud Functions have not yet been deployed, Firestore rules have not yet been published for this revision, and end-to-end Preview acceptance testing is still required. Do not merge or publish this branch until those steps are complete.
 
