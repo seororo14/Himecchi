@@ -5,6 +5,7 @@ import { onCall, HttpsError, type CallableRequest } from "firebase-functions/v2/
 import { logger } from "firebase-functions";
 import { ARENA_QUIZ_BANK } from "./data/arenaQuestions";
 import { PSAS_QUESTION_BANK } from "./data/psasBank";
+import { ASSESSMENT_BANK_2026 } from "./data/assessmentBank2026";
 import { MATERI_CHAPTERS } from "./data/materiChapters";
 import { AVATAR_SHOP_ITEMS } from "./data/avatarShop";
 import type { SubjectId, PsasDifficulty, TopicId } from "./types/app";
@@ -17,8 +18,9 @@ const SESSION_TTL_MS = 20 * 60 * 1000;
 const MAX_OPEN_SESSIONS = 3;
 
 type ActivityType = "quiz" | "psas" | "chapter";
-type PublicQuestion = { id: string; prompt: string; options: string[] };
-type StoredQuestion = PublicQuestion & { correctIndex: number };
+type QuestionKind = "single_choice" | "multiple_select" | "true_false";
+type PublicQuestion = { id: string; prompt: string; options: string[]; type?: QuestionKind };
+type StoredQuestion = PublicQuestion & { correctIndex?: number; correctIndexes?: number[]; correctBoolean?: boolean };
 
 function requireUid(request: CallableRequest<unknown>): string {
   const uid = request.auth?.uid;
@@ -33,9 +35,13 @@ function shuffle<T>(items: T[]): T[] {
   }
   return result;
 }
-function publicQuestions(rows: Array<{id:string; prompt?:string; narratives?:string[]; options:string[]; correctIndex:number}>): {stored:StoredQuestion[]; visible:PublicQuestion[]} {
-  const stored = rows.map((q) => ({id:q.id,prompt:q.prompt ?? q.narratives?.[0] ?? "Pilih jawaban yang benar.",options:q.options,correctIndex:q.correctIndex}));
-  return {stored,visible:stored.map(({id,prompt,options})=>({id,prompt,options}))};
+function publicQuestions(rows: Array<{id:string; prompt?:string; narratives?:string[]; options:string[]; correctIndex?:number; correctIndexes?:number[]; correctBoolean?:boolean; type?:QuestionKind}>): {stored:StoredQuestion[]; visible:PublicQuestion[]} {
+  const stored: StoredQuestion[] = rows.map((q) => ({
+    id:q.id,prompt:q.prompt ?? q.narratives?.[0] ?? "Pilih jawaban yang benar.",
+    options:q.options,correctIndex:q.correctIndex,correctIndexes:q.correctIndexes,
+    correctBoolean:q.correctBoolean,type:q.type,
+  }));
+  return {stored,visible:stored.map(({id,prompt,options,type})=>({id,prompt,options,type}))};
 }
 function validateSubject(value: unknown): SubjectId {
   if (!["bahasa_indonesia","ipas","bahasa_inggris","pai","pancasila","fiqih"].includes(String(value))) throw new HttpsError("invalid-argument","Mata pelajaran tidak valid.");
@@ -112,7 +118,7 @@ function evaluateServerAchievements(stats: AchievementStats, xp: number, coins: 
 export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, async (request) => {
   const uid = requireUid(request);
   const type = request.data?.type as ActivityType;
-  let selected: Array<{id:string;prompt?:string;narratives?:string[];options:string[];correctIndex:number}> = [];
+  let selected: Array<{id:string;prompt?:string;narratives?:string[];options:string[];correctIndex?:number;correctIndexes?:number[];correctBoolean?:boolean;type?:QuestionKind}> = [];
   let metadata: Record<string,string> = {};
 
   if (type === "quiz") {
@@ -134,6 +140,20 @@ export const startActivitySession = onCall({region:REGION, timeoutSeconds:30}, a
     if (pool.length < 1) throw new HttpsError("failed-precondition","Soal PSAS untuk pilihan ini tidak ditemukan.");
     selected = request.data?.questionIds ? selectRequested(pool,request.data.questionIds,12) : shuffle(pool).slice(0,12);
     metadata = {subject,difficulty};
+  } else if (type === "assessment") {
+    const subject = validateSubject(request.data?.subject);
+    const pool = ASSESSMENT_BANK_2026.filter(question=>question.subject===subject);
+    if (pool.length !== 40) throw new HttpsError("failed-precondition","Bank latihan mata pelajaran belum lengkap.");
+    const chosen = selectRequested(pool,request.data?.questionIds,8);
+    selected = chosen.map(question=>({
+      id:question.id,prompt:question.prompt,
+      options:question.options ?? ["Benar","Salah"],
+      type:question.type,
+      correctIndex:question.type==="single_choice" ? question.correctOptionIndexes?.[0] : undefined,
+      correctIndexes:question.type==="multiple_select" ? question.correctOptionIndexes : undefined,
+      correctBoolean:question.type==="true_false" ? question.correctBoolean : undefined,
+    }));
+    metadata = {subject};
   } else if (type === "chapter") {
     const topicId = request.data?.topicId as TopicId;
     const chapter = MATERI_CHAPTERS.find(c=>c.id===topicId);
@@ -187,9 +207,21 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     if (answerMap.size !== questions.length || questions.some(q=>!answerMap.has(q.id))) {
       throw new HttpsError("invalid-argument","Semua soal harus dijawab tepat satu kali.");
     }
-    const correct = questions.reduce((sum,q)=>sum+(answerMap.get(q.id)===q.options[q.correctIndex]?1:0),0);
+    const isCorrect = (question:StoredQuestion):boolean => {
+      const answer = answerMap.get(question.id) ?? "";
+      if (question.type === "multiple_select") {
+        try {
+          const picked = JSON.parse(answer) as string[];
+          const expected = (question.correctIndexes ?? []).map(index=>question.options[index]).sort();
+          return Array.isArray(picked) && picked.length===expected.length && [...picked].sort().every((value,index)=>value===expected[index]);
+        } catch { return false; }
+      }
+      if (question.type === "true_false") return answer === (question.correctBoolean ? "Benar" : "Salah");
+      return answer === question.options[question.correctIndex ?? -1];
+    };
+    const correct = questions.reduce((sum,q)=>sum+(isCorrect(q)?1:0),0);
     const perfect = correct === questions.length;
-    const correctQuestions = questions.filter(q=>answerMap.get(q.id)===q.options[q.correctIndex]);
+    const correctQuestions = questions.filter(isCorrect);
     const claimRefs = correctQuestions.map(q=>db.collection("xpClaims").doc(`${uid}_question_${q.id}`));
     const bonusClaims: Array<{key:string;amount:number}> = [];
     // The agreed chapter reward is for completing the checkpoint, not only for a perfect score.
