@@ -1,18 +1,15 @@
 export type AppTab = 'materi' | 'game' | 'psas' | 'avatar' | 'profile' | 'leaderboard';
 
-export type SubjectId = 'pancasila' | 'fiqih';
+export type SubjectId = 'bahasa_indonesia' | 'ipas' | 'bahasa_inggris' | 'pai' | 'pancasila' | 'fiqih';
 
 export type TopicId =
-  | 'pkn_bab1'
-  | 'pkn_bab2'
-  | 'pkn_bab3'
-  | 'pkn_bab4'
-  | 'fq_bab1'
-  | 'fq_bab2'
-  | 'fq_bab3'
-  | 'fq_bab4'
-  | 'fq_bab5'
-  | 'fq_bab6';
+  | 'pkn_bab1' | 'pkn_bab2' | 'pkn_bab3' | 'pkn_bab4'
+  | 'fq_bab1' | 'fq_bab2' | 'fq_bab3' | 'fq_bab4' | 'fq_bab5' | 'fq_bab6'
+  | 'bi_bab4' | 'bi_bab5' | 'bi_bab6'
+  | 'ipas_ipa_bab3' | 'ipas_ipa_bab6' | 'ipas_ips_bab4' | 'ipas_ips_bab5'
+  | 'en_bab4' | 'en_bab5' | 'en_bab6'
+  | 'pai_bab6' | 'pai_bab7' | 'pai_bab8' | 'pai_bab9' | 'pai_bab10'
+  | 'pp_bab3' | 'pp_bab4';
 
 export type PsasDifficulty = 'mudah' | 'sedang' | 'wni_sulit';
 
