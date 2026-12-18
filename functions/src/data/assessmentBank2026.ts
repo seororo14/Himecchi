@@ -13,6 +13,9 @@ const bank: AssessmentQuestion[] = [];
 for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasila'] as SubjectId[]) {
   const chapters = MATERI_CHAPTERS.filter((chapter)=>chapter.subject===subject);
   const subjectQuestions: AssessmentQuestion[] = [];
+  const wrongOptions = subject==='bahasa_inggris'
+    ? ['Ignore the price or library sign.','Use an impolite expression.','Choose without reading or listening.','Disrespect the story or other readers.']
+    : distractors;
 
   // 20 pilihan tunggal: checkpoint resmi dan penerapan fakta inti setiap bab.
   for (const chapter of chapters) {
@@ -31,7 +34,7 @@ for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasi
         id:`${chapter.id}_bank_mc_${subjectQuestions.length+1}`,subject,topic:chapter.id,
         type:'single_choice',difficulty:subjectQuestions.length>=16?'HOTS':'sedang',
         prompt:subject==='bahasa_inggris' ? `Which statement matches the lesson “${chapter.sections[subjectQuestions.length % chapter.sections.length].heading}”?` : `Saat mempelajari bagian “${chapter.sections[subjectQuestions.length % chapter.sections.length].heading}” pada bab “${chapter.title}”, informasi yang sesuai adalah ...`,
-        options:[fact,'Informasi tersebut tidak berkaitan dengan topik bab.','Semua tindakan boleh dilakukan tanpa mempertimbangkan akibat.','Pendapat pribadi selalu lebih kuat daripada bukti.'],
+        options:[fact,wrongOptions[0],wrongOptions[1],wrongOptions[2]],
         correctOptionIndexes:[0],
         explanation:`Pernyataan yang sesuai dengan materi adalah: ${fact}`,
       });
@@ -45,7 +48,7 @@ for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasi
       id:`${chapter.id}_bank_mc_${subjectQuestions.length+1}`,subject,topic:chapter.id,
       type:'single_choice',difficulty:'HOTS',
       prompt:subject==='bahasa_inggris' ? `In a situation related to “${chapter.title}”, which response is the most appropriate?` : `Kamu menemukan masalah yang berkaitan dengan bab “${chapter.title}”. Tindakan yang paling sesuai dengan materi adalah ...`,
-      options:[fact,distractors[0],distractors[1],distractors[2]],
+      options:[fact,wrongOptions[0],wrongOptions[1],wrongOptions[2]],
       correctOptionIndexes:[0],explanation:`Prinsip tersebut sejalan dengan materi: ${fact}`,
     });
   }
@@ -70,8 +73,8 @@ for (const subject of ['bahasa_indonesia','ipas','bahasa_inggris','pai','pancasi
       `Pilih DUA informasi yang mendukung pemahaman tentang “${section.heading}”.`,
       `Pilih DUA contoh penerapan materi “${chapter.title}” dalam kehidupan sehari-hari.`,
     ];
-    const d1=distractors[i%distractors.length];
-    const d2=distractors[(i+1)%distractors.length];
+    const d1=wrongOptions[i%wrongOptions.length];
+    const d2=wrongOptions[(i+1)%wrongOptions.length];
     subjectQuestions.push({
       id:`${chapter.id}_bank_ms_${i+1}`,subject,topic:chapter.id,type:'multiple_select',
       difficulty:i>=4?'HOTS':'sedang',
