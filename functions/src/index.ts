@@ -39,7 +39,7 @@ function publicQuestions(rows: Array<{id:string; prompt?:string; narratives?:str
 }
 function validateSubject(value: unknown): SubjectId {
   if (!["bahasa_indonesia","ipas","bahasa_inggris","pai","pancasila","fiqih"].includes(String(value))) throw new HttpsError("invalid-argument","Mata pelajaran tidak valid.");
-  return value;
+  return value as SubjectId;
 }
 function selectRequested<T extends {id:string}>(pool:T[], requested:unknown, expected:number): T[] {
   if (!Array.isArray(requested) || requested.length !== expected || requested.some(id=>typeof id !== "string") || new Set(requested).size !== expected) {
