@@ -62,7 +62,7 @@ export interface CheckpointQuestion {
   prompt: string;
   options: string[];
   correctIndex?: number;
-  explanation: string;
+  explanation?: string;
 }
 
 export interface MateriChapter {
