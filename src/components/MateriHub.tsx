@@ -17,7 +17,8 @@ import { MATERI_CHAPTERS } from '../data/materiChapters';
 import type { MateriChapter, SubjectId, TopicId } from '../types/app';
 import { getSubjectProgress, TOPIC_COMPLETION_COINS } from '../utils/gameLogic';
 import { Suara } from '../utils/soundEngine';
-import type { ActivityAnswer } from '../firebase/rewards';
+import type { ActivityAnswer, ActivityResult } from '../firebase/rewards';
+import { LatihanMateri } from './LatihanMateri';
 
 interface MateriHubProps {
   completedTopics: TopicId[];
@@ -25,6 +26,8 @@ interface MateriHubProps {
   onOpenPsas: (subject: SubjectId) => void;
   onOpenArena: () => void;
   initialTopicId?: TopicId;
+  accountMode: boolean;
+  onAssessmentValidated: (result: ActivityResult) => void;
 }
 
 const TopicDiagram: React.FC<{ type: MateriChapter['diagramType'] }> = ({
@@ -312,6 +315,8 @@ export const MateriHub: React.FC<MateriHubProps> = ({
   onOpenPsas,
   onOpenArena,
   initialTopicId,
+  accountMode,
+  onAssessmentValidated,
 }) => {
   const initialChapter = MATERI_CHAPTERS.find((chapter) => chapter.id === initialTopicId);
   const [selectedSubject, setSelectedSubject] = useState<SubjectId>(
@@ -682,6 +687,13 @@ export const MateriHub: React.FC<MateriHubProps> = ({
           </div>
         </div>
       </article>
+
+      <LatihanMateri
+        key={selectedSubject}
+        subject={selectedSubject}
+        accountMode={accountMode}
+        onValidated={onAssessmentValidated}
+      />
     </div>
   );
 };
