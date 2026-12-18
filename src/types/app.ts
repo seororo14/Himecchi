@@ -61,7 +61,7 @@ export interface CheckpointQuestion {
   id: string;
   prompt: string;
   options: string[];
-  correctIndex: number;
+  correctIndex?: number;
   explanation: string;
 }
 
