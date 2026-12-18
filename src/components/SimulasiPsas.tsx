@@ -56,11 +56,17 @@ export const SimulasiPsas:React.FC<SimulasiPsasProps>=({completedTopics,bestPsas
   const best=bestPsasScores[makePsasScoreKey(subject,level)];
 
   const startExam=(nextLevel:PsasDifficulty)=>{
-    const pool=ASSESSMENT_BANK_2026.filter(question=>question.subject===subject);
-    const single=shuffle(pool.filter(q=>q.type==='single_choice')).slice(0,4);
-    const multi=shuffle(pool.filter(q=>q.type==='multiple_select')).slice(0,2);
-    const truth=shuffle(pool.filter(q=>q.type==='true_false')).slice(0,2);
-    const selected=shuffle([...single,...multi,...truth]);
+    const difficulty=nextLevel==='wni_sulit'?'HOTS':nextLevel;
+    const pool=ASSESSMENT_BANK_2026.filter(question=>question.subject===subject&&question.difficulty===difficulty);
+    const single=pool.filter(q=>q.type==='single_choice');
+    const multi=pool.filter(q=>q.type==='multiple_select');
+    const truth=pool.filter(q=>q.type==='true_false');
+    const selected=nextLevel==='mudah'
+      ? shuffle([...shuffle(single).slice(0,3),...shuffle(truth).slice(0,5)])
+      : nextLevel==='sedang'
+        ? shuffle([...shuffle(single).slice(0,5),...shuffle(multi).slice(0,3)])
+        : shuffle([...shuffle(single).slice(0,3),...shuffle(multi).slice(0,3),...shuffle(truth).slice(0,2)]);
+    if(selected.length!==8) throw new Error('Bank soal untuk level ini belum lengkap.');
     setLevel(nextLevel);setQuestions(selected);setAnswers({});setScore(0);setEarnedCoins(0);setPhase('exam');
     Suara.playTone(587.33,0.12,'triangle',0.1);
   };
