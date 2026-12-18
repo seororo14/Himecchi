@@ -77,6 +77,7 @@ type AchievementStats = {
 
 function evaluateServerAchievements(stats: AchievementStats, xp: number, coins: number, lifetimeCoins: number): string[] {
   const days = [...new Set(stats.activeDays)].sort();
+  const activeChapters = MATERI_CHAPTERS.filter(chapter=>!chapter.id.startsWith("pkn_") && !chapter.id.startsWith("fq_"));
   const chapters = new Set(stats.completedTopics);
   const psas = stats.psasAttempts;
   const psasCount = (min:number) => psas.filter(x=>x.score>=min).length;
@@ -85,8 +86,8 @@ function evaluateServerAchievements(stats: AchievementStats, xp: number, coins: 
   const scoreCount = (min:number) => allScores.filter(x=>x>=min).length;
   const perfectCount = allScores.filter(x=>x===100).length;
   const comeback = stats.chapterAttempts.some((first,index)=>first.score<75 && stats.chapterAttempts.slice(index+1).some(next=>next.topicId===first.topicId && next.score>=85));
-  const allChapters = chapters.size >= MATERI_CHAPTERS.length;
-  const everyChapterAtLeast = (min:number) => allChapters && MATERI_CHAPTERS.every(ch=>Number(stats.chapterScores[ch.id] ?? 0)>=min);
+  const allChapters = activeChapters.every(chapter=>chapters.has(chapter.id));
+  const everyChapterAtLeast = (min:number) => allChapters && activeChapters.every(ch=>Number(stats.chapterScores[ch.id] ?? 0)>=min);
   const daySpan = days.length >= 2
     ? new Date(days[days.length-1]+"T00:00:00Z").getTime()-new Date(days[0]+"T00:00:00Z").getTime()
     : 0;
@@ -110,7 +111,7 @@ function evaluateServerAchievements(stats: AchievementStats, xp: number, coins: 
     first_perfect_answer:perfectCount>=1, five_perfect_evaluations:perfectCount>=5, ten_perfect_evaluations:perfectCount>=10,
     five_chapter_perfect:Object.values(stats.chapterScores).filter(x=>x===100).length>=5,
     all_chapters_fifteen_psas:allChapters && psas.length>=15,
-    five_subject_psas:psas.filter(x=>x.subject==="pancasila"&&x.score>=85).length>=3 && psas.filter(x=>x.subject==="fiqih"&&x.score>=85).length>=3,
+    five_subject_psas:["bahasa_indonesia","ipas","bahasa_inggris","pai","pancasila"].every(subject=>psas.some(attempt=>attempt.subject===subject&&attempt.score>=85)),
   };
   return Object.entries(rules).filter(([,earned])=>earned).map(([id])=>id);
 }
