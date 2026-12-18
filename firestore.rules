@@ -68,7 +68,16 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    match /achievementStats/{userId} {\n      allow read, write: if false;\n    }\n\n    match /publicProfiles/{userId} {\n      allow read: if signedIn();\n      allow write: if false;\n    }\n\n    match /leaderboard/{userId} {
+    match /achievementStats/{userId} {
+      allow read, write: if false;
+    }
+
+    match /publicProfiles/{userId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    match /leaderboard/{userId} {
       allow read: if signedIn();
       allow write: if false;
     }
