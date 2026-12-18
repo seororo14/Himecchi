@@ -17,6 +17,7 @@ import { Navbar } from './components/Navbar';
 import { AchievementProfile } from './components/AchievementProfile';
 import { SimulasiPsas } from './components/SimulasiPsas';
 import { findAvatarItem } from './data/avatar3dCatalog';
+import { ACHIEVEMENTS } from './data/achievements';
 import type {
   AppTab,
   AvatarColors,
@@ -275,6 +276,12 @@ export default function App() {
     }, 3200);
   };
 
+  const announceAchievements = (ids: string[] = []) => {
+    if (!ids.length) return;
+    const names = ids.map((id) => ACHIEVEMENTS.find((item) => item.id === id)?.name).filter(Boolean);
+    if (names.length) showToast(`Achievement baru diperoleh: ${names.join(', ')}!`);
+  };
+
   const psasUnlocked =
     isPsasUnlocked(progress.completedTopics, 'pancasila') ||
     isPsasUnlocked(progress.completedTopics, 'fiqih');
@@ -299,6 +306,7 @@ export default function App() {
       });
       const result = await submitTrustedActivity(session.sessionId, answers);
       if (result.xpAwarded > 0) showToast(`Kuis tervalidasi! +${result.xpAwarded} XP.`);
+      announceAchievements(result.newlyUnlockedAchievements);
     })().catch((error) => {
       console.error('Validasi XP kuis gagal:', error);
       showToast('Kuis selesai, tetapi XP belum tersinkron.');
@@ -324,6 +332,7 @@ export default function App() {
         });
         const result = await submitTrustedActivity(session.sessionId, answers);
         if (result.xpAwarded > 0) showToast(`Bab tervalidasi! +${result.xpAwarded} XP.`);
+        announceAchievements(result.newlyUnlockedAchievements);
       })().catch((error) => {
         console.error('Validasi XP bab gagal:', error);
         showToast('Bab tersimpan, tetapi XP belum tersinkron. Silakan coba lagi nanti.');
@@ -363,6 +372,7 @@ export default function App() {
         });
         const result = await submitTrustedActivity(session.sessionId, answers);
         if (result.xpAwarded > 0) showToast(`PSAS tervalidasi! +${result.xpAwarded} XP.`);
+        announceAchievements(result.newlyUnlockedAchievements);
       })().catch((error) => {
         console.error('Validasi XP PSAS gagal:', error);
         showToast('Hasil PSAS tersimpan, tetapi XP belum tersinkron.');
