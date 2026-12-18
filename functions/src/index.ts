@@ -250,7 +250,7 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     const claimRefs = correctQuestions.map(q=>db.collection("xpClaims").doc(`${uid}_question_${q.id}`));
     const bonusClaims: Array<{key:string;amount:number}> = [];
     // The agreed chapter reward is for completing the checkpoint, not only for a perfect score.
-    if (session.type === "chapter") bonusClaims.push({key:`chapter_${session.metadata.topicId}`,amount:10});
+    if (session.type === "chapter" && perfect) bonusClaims.push({key:`chapter_${session.metadata.topicId}`,amount:10});
     const isPsasSession = session.type === "psas" || (session.type === "assessment" && session.metadata.mode === "psas");
     if (isPsasSession) {
       bonusClaims.push({key:`psas_complete_${session.metadata.subject}_${session.metadata.difficulty ?? "mixed"}`,amount:10});
@@ -292,7 +292,7 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     const chapterAttempts = [...(oldStats.chapterAttempts ?? [])];
     const psasAttempts = [...(oldStats.psasAttempts ?? [])];
     if (session.type === "chapter") {
-      completedTopics.add(session.metadata.topicId);
+      if (perfect) completedTopics.add(session.metadata.topicId);
       const chapterScore = Math.round(correct/questions.length*100);
       chapterScores[session.metadata.topicId] = Math.max(Number(chapterScores[session.metadata.topicId] ?? 0),chapterScore);
       chapterAttempts.push({sessionId,topicId:session.metadata.topicId,score:chapterScore});
@@ -307,7 +307,7 @@ export const submitActivitySession = onCall({region:REGION, timeoutSeconds:30}, 
     const coinQuestionClaimSnaps = coinClaimSnaps.slice(0,coinQuestionRefs.length);
     const chapterCoinClaimSnap = chapterCoinRef ? coinClaimSnaps[coinQuestionRefs.length] : undefined;
     // First-time chapter completion is a larger milestone; question rewards then use any remaining daily allowance.
-    if (chapterCoinRef && chapterCoinClaimSnap && !chapterCoinClaimSnap.exists && coinCapacity >= 10) {
+    if (chapterCoinRef && perfect && chapterCoinClaimSnap && !chapterCoinClaimSnap.exists && coinCapacity >= 10) {
       tx.create(chapterCoinRef,{uid,kind:"chapter_completion",topicId:session.metadata.topicId,createdAt:FieldValue.serverTimestamp()});
       coinCapacity -= 10;
       coinAwarded += 10;
