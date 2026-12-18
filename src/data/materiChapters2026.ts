@@ -226,5 +226,5 @@ export const CURRICULUM_2026_MATERI: MateriChapter[] = seeds.map((seed) => ({
   keyFacts:seed.facts,
   activityTip:{title:'Aktivitas Belajar',steps:['Baca materi dan tandai informasi penting.','Diskusikan contoh yang dekat dengan kehidupan sehari-hari.','Kerjakan Pos Pemahaman dan periksa kembali alasan jawaban.']},
   diagramType:seed.id,
-  checkpointQuestions:seed.questions.map(({correctIndex: _answerKey, ...question},index)=>({...question,id:`${seed.id}_cp${index+1}`})),
+  checkpointQuestions:seed.questions.map(({correctIndex: _answerKey, explanation: _explanation, ...question},index)=>({...question,id:`${seed.id}_cp${index+1}`})),
 }));
