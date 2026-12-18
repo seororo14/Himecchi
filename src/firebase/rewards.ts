@@ -56,3 +56,8 @@ export async function submitTrustedActivity(
   const response = await call({ sessionId, answers });
   return response.data;
 }
+
+export async function saveAchievementShowcase(input: {titleId: string | null; badgeIds: string[]}): Promise<void> {
+  const call = httpsCallable<typeof input, {success:boolean}>(functionsClient(), 'setAchievementShowcase');
+  await call(input);
+}
